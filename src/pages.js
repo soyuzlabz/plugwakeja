@@ -11,7 +11,7 @@ export async function home(c) {
   const towns = await db.all(`SELECT loc.town_slug AS slug, loc.town AS name, COUNT(l.id) AS n FROM locations loc LEFT JOIN listings l ON l.location_id=loc.id AND ${LIVE} GROUP BY loc.town_slug ORDER BY n DESC, loc.town LIMIT 12`, now);
   const locs = await db.all("SELECT slug,name,town FROM locations WHERE hidden=0 ORDER BY town='Nairobi' DESC, name");
   const body = `
-<section class="hero"><img class="skyline" src="/img/skyline.svg" alt="" aria-hidden="true"><div class="wrap">
+<section class="hero"><img class="skyline" src="/img/skyline-__THEME__.svg" alt="" aria-hidden="true"><div class="wrap">
 <h1>Find your next keja.<br><span>No viewing fees. No fake listings.</span></h1>
 <p class="lead">Homes for rent and sale across Kenya, posted by owners, outgoing tenants and registered agents we have checked.</p>
 <form class="search" action="/search" method="get">
@@ -29,8 +29,8 @@ export async function home(c) {
 <div><h3>Real availability</h3><p>Listings expire after 30 days unless the lister confirms the house is still free.</p></div>
 </section>
 <section class="wrap showcase">
-<a href="/apartments-for-rent/" class="show-t"><img src="/img/skyline.svg" alt="" style="object-position:42% 100%"><div><h2>High-rise apartments</h2><p>Modern towers with lifts, gyms and city views, from Kilimani to Nyali.</p><span class="btn btn-sun sm">Browse apartments</span></div></a>
-<a href="/mansions-for-sale/" class="show-t"><img src="/img/skyline.svg" alt="" style="object-position:100% 100%"><div><h2>Mansions &amp; villas</h2><p>Family homes with gardens, pools and space, in Karen, Runda and beyond.</p><span class="btn btn-sun sm">Browse mansions</span></div></a>
+<a href="/apartments-for-rent/" class="show-t"><img src="/img/skyline-__THEME__.svg" alt="" style="object-position:42% 100%"><div><h2>High-rise apartments</h2><p>Modern towers with lifts, gyms and city views, from Kilimani to Nyali.</p><span class="btn btn-sun sm">Browse apartments</span></div></a>
+<a href="/mansions-for-sale/" class="show-t"><img src="/img/skyline-__THEME__.svg" alt="" style="object-position:100% 100%"><div><h2>Mansions &amp; villas</h2><p>Family homes with gardens, pools and space, in Karen, Runda and beyond.</p><span class="btn btn-sun sm">Browse mansions</span></div></a>
 </section>
 <section class="wrap sec"><div class="sec-h"><h2>Latest homes</h2><a href="/houses-for-rent/">See all</a></div>
 ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : empty("We are just opening. Be among the first to list a house.", `<a class="btn" href="/post">Post a property free</a>`)}</section>
@@ -215,7 +215,7 @@ ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>
 <p class="muted small">${pt.exact ? "The pin shows the exact building." : "The circle shows the general area. The agent shares the exact building when you book a viewing."}</p>
 </div><aside class="side"><div class="box" id="contact">${contact}
 <form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide">${fav ? "Saved ✓" : "Save home"}</button></form></div>
-<div class="box warn"><b>Stay safe.</b> Never pay a viewing fee, booking fee or deposit before you have seen the house, met the owner or agent, and signed an agreement.</div>
+<div class="box warn"><b>Stay safe.</b> Never pay a viewing fee, booking fee or deposit before you have seen the house, met the owner or agent, and signed an agreement. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a> before you pay.</div>
 <div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>
 <details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">
 <select name="reason">${opts([["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]])}</select>
@@ -250,7 +250,7 @@ const INFO = {
 <li><b>Meet the caretaker and neighbours.</b> Ask a tenant in the building who the landlord is.</li>
 <li><b>Too cheap is a warning.</b> A two-bedroom in Kilimani for half the usual rent is almost always a scam.</li>
 <li><b>Get it in writing.</b> Agree in writing how and when your deposit will be refunded, and photograph the house when you move in.</li></ol>
-<p>Seen something wrong? Use "Report this listing" on any listing page or <a href="/contact">contact us</a>.</p>`],
+<p>Lost money or nearly did? <a href="/mulika-mwizi/report">Report the scammer on Mulika Mwizi</a> so others are warned, and <a href="/mulika-mwizi">check any number</a> before you pay.</p>`],
   about: ["About House Hunting Kenya", "House Hunting Kenya (Plug wa Keja) connects tenants and buyers with checked owners, outgoing tenants and registered agents.", `
 <p class="lead">${SITE.tagline}.</p>
 <p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, viewing fees and houses that are suddenly "taken". House Hunting Kenya keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>

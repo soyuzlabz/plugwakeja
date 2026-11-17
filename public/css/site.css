@@ -195,3 +195,35 @@ legend{font-family:var(--h);font-weight:800;font-size:1.1rem;padding:0 6px}
 .show-t:hover img{transform:scale(1.04)}.show-t:hover{color:#fff}
 @media(max-width:760px){.showcase{grid-template-columns:1fr}.show-t{min-height:260px}}
 .foot a{overflow-wrap:anywhere}
+/* themes */
+:root{--hero:linear-gradient(#14213d 0%,#162750 60%,#14213d 100%);--hero-t:#fff;--hero-l:#c9d2e3;--hero-acc:var(--sun)}
+[data-theme=jacaranda]{--ink:#2e1a47;--ink2:#4a2d6e;--sun:#b98cf0;--sun2:#cfb0f6;--mist:#f4eefb;--line:#e4d9f1;--muted:#65587a;
+--h:"DM Serif Display",Georgia,serif;--f:"Manrope",system-ui,sans-serif;--hero:linear-gradient(#2e1a47 0%,#3d2560 70%,#2e1a47 100%);--hero-l:#ddd0ee;--hero-acc:#d9b8ff}
+[data-theme=jacaranda] h1,[data-theme=jacaranda] h2{font-weight:400;letter-spacing:0}
+[data-theme=jacaranda] .brand b{font-weight:400;letter-spacing:0}
+[data-theme=coast]{--ink:#0b3c49;--ink2:#0f6b78;--sun:#ff9f1c;--sun2:#ffb84d;--mist:#eaf6f7;--line:#cfe5e7;--muted:#4d6b72;
+--h:"Manrope",system-ui,sans-serif;--f:"Manrope",system-ui,sans-serif;--hero:linear-gradient(#bfe6f0 0%,#e3f4f8 70%,#d8eff5 100%);--hero-t:#0b3c49;--hero-l:#2f5d68;--hero-acc:#0f6b78}
+[data-theme=coast] h1,[data-theme=coast] h2{font-weight:800;letter-spacing:-.02em}
+.hero{background:var(--hero);color:var(--hero-t)}.hero .lead{color:var(--hero-l)}.hero h1 span{color:var(--hero-acc)}
+[data-theme=coast] .chips a{color:var(--ink);border-color:rgba(11,60,73,.25)}
+[data-theme=coast] .search{box-shadow:0 18px 40px rgba(11,60,73,.18)}
+[data-theme=coast] .show-t::after{background:linear-gradient(180deg,rgba(11,60,73,0) 30%,rgba(11,60,73,.9) 100%)}
+[data-theme=coast] .show-t{background:#d8eff5}
+.theme-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:20px}
+.tp{border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:10px}
+.tp-sw{height:110px;border-radius:10px;background-size:cover;background-position:50% 100%}
+.tp-night .tp-sw{background-color:#14213d;background-image:url(/img/skyline-night.svg)}
+.tp-jacaranda .tp-sw{background-color:#2e1a47;background-image:url(/img/skyline-jacaranda.svg)}
+.tp-coast .tp-sw{background-color:#d8eff5;background-image:url(/img/skyline-coast.svg)}
+/* Mulika Mwizi */
+.nav-mm{color:#b3261e!important}
+.mm-hero{background:#1a1a1a;color:#fff;padding:44px 0 36px;background-image:radial-gradient(circle at 85% 20%,rgba(245,183,0,.35),transparent 40%)}
+.mm-hero .lead{color:#d7d7d7}.mm-kicker{display:inline-block;background:#b3261e;color:#fff;font-weight:800;padding:3px 12px;border-radius:999px;margin-bottom:12px}
+.mm-hero .mm-kicker{background:var(--sun);color:#1a1a1a}
+.mm-check{display:flex;gap:8px;max-width:620px;margin-top:8px;flex-wrap:wrap}.mm-check input{flex:1;min-width:220px;font-size:1.1rem;padding:14px}
+.mm-rep{margin-top:14px;color:#fff;border-color:#fff}.mm-rep:hover{background:rgba(255,255,255,.1);color:#fff}
+.mm-result{border-radius:12px;padding:20px;margin-bottom:24px}.mm-result h2{margin-bottom:6px}
+.mm-result.bad{background:#fdecea;border:2px solid #b3261e;color:#7a1a14}.mm-result.mid{background:#fff8e1;border:2px solid #f3c74d}.mm-result.ok{background:#e5f4ec;border:2px solid #9fd3b5}
+.mm-grid{display:grid;grid-template-columns:1fr 340px;gap:32px}@media(max-width:900px){.mm-grid{grid-template-columns:1fr}}
+.mm-num{font-family:var(--h);font-size:1.15rem;letter-spacing:.02em}
+.box h3{margin-bottom:6px}

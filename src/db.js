@@ -36,6 +36,10 @@ const SCHEMA = [
     to_loc INTEGER, move_date TEXT, size TEXT, items TEXT, packing INTEGER DEFAULT 0, status TEXT DEFAULT 'open', created INTEGER)`,
   `CREATE TABLE IF NOT EXISTS move_bids (id INTEGER PRIMARY KEY, request_id INTEGER, mover_id INTEGER,
     price INTEGER, message TEXT, created INTEGER, status TEXT DEFAULT 'sent')`,
+  `CREATE TABLE IF NOT EXISTS scam_reports (id INTEGER PRIMARY KEY, number TEXT, used_name TEXT, kind TEXT, platform TEXT, link TEXT,
+    location_id INTEGER, amount INTEGER DEFAULT 0, happened TEXT, story TEXT, reporter_id INTEGER, status TEXT DEFAULT 'pending', created INTEGER, verified_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS ix_scam ON scam_reports(number, status)`,
+  `CREATE TABLE IF NOT EXISTS scam_evidence (id INTEGER PRIMARY KEY, report_id INTEGER, mime TEXT, data BLOB)`,
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, admin_id INTEGER, action TEXT, target TEXT, created INTEGER)`,
 ];

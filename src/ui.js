@@ -51,18 +51,18 @@ export function page({ title, desc = SITE.tagline + ". Verified homes for rent a
   const nav = user
     ? `<a href="/account">My account</a>${user.admin ? `<a href="/admin">Admin</a>` : ""}<a class="btn btn-sun" href="/post">Post a property</a>`
     : `<a href="/login">Sign in</a><a class="btn btn-sun" href="/post">Post a property</a>`;
-  return `<!doctype html><html lang="en-KE"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="en-KE" data-theme="__THEME__"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta name="description" content="${esc(desc)}">
 ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noindex ? `<meta name="robots" content="noindex">` : ""}
 <meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}">
 <meta name="theme-color" content="#14213d"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=3">${head}</head><body>
+__FONTS__
+<link rel="stylesheet" href="/css/site.css?v=5">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a>
-<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a>${nav}</nav>
+<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>
 <button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
 <main>${body}</main>
@@ -70,12 +70,19 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <div><a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a><p>${SITE.tagline}.</p>
 <p class="safe">Never pay a viewing fee or deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
 <div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
-<div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/safety">Avoid scams</a></div>
+<div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/safety">Avoid scams</a><a href="/mulika-mwizi">Mulika Mwizi: report a scammer</a></div>
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/contact">Contact</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
 <script src="/js/app.js?v=2" defer></script></body></html>`;
 }
+
+export const THEMES = {
+  night: { name: "Nairobi Night", fonts: "family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700", color: "#14213d" },
+  jacaranda: { name: "Jacaranda", fonts: "family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800", color: "#2e1a47" },
+  coast: { name: "Coast Daylight", fonts: "family=Manrope:wght@400;500;600;700;800", color: "#0b3c49" },
+};
+export const themeHead = (t) => `<link href="https://fonts.googleapis.com/css2?${THEMES[t].fonts}&display=swap" rel="stylesheet">`;
 
 export function card(l) {
   const photo = l.cover ? `<img src="/photo/${l.cover}" alt="" loading="lazy">` : `<div class="noimg">No photo yet</div>`;

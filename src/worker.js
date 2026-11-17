@@ -1,5 +1,7 @@
 import { currentUser, html, redirect, sameOrigin } from "./auth.js";
-import { page, empty, TYPE_ONE } from "./ui.js";
+import { page, empty, TYPE_ONE, THEMES, themeHead } from "./ui.js";
+import { cookie } from "./auth.js";
+import * as MM from "./mulika.js";
 import * as P from "./pages.js";
 import * as A from "./account.js";
 import * as S from "./services.js";
@@ -35,12 +37,28 @@ export default {
       res = html(page({ title: "Something went wrong", user: c.user, noindex: true, body: `<div class="wrap narrow">${empty("Something went wrong on our side. Please try again.", `<a class="btn" href="/">Home</a>`)}</div>` }), 500);
     }
     res = res || notFound(c);
-    const r = new Response(res.body, res);
+    let r = new Response(res.body, res);
+    if ((r.headers.get("content-type") || "").includes("text/html")) {
+      // Theme: ?theme= preview link sets a cookie; otherwise the cookie; otherwise the admin's default.
+      const q = url.searchParams.get("theme");
+      let t = THEMES[q] ? q : THEMES[cookie(req, "hh_theme")] ? cookie(req, "hh_theme") : await defaultTheme(db);
+      const body = (await r.text()).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replace('content="#14213d"', `content="${THEMES[t].color}"`);
+      r = new Response(body, r);
+      if (THEMES[q]) r.headers.append("set-cookie", `hh_theme=${q}; Path=/; Max-Age=2592000; SameSite=Lax`);
+    }
     for (const [k, v] of Object.entries(SEC)) r.headers.set(k, v);
     if (c.user && (r.headers.get("content-type") || "").includes("text/html")) r.headers.set("cache-control", "private, no-store");
     return r;
   },
 };
+
+let themeCache = { t: null, at: 0 };
+async function defaultTheme(db) {
+  if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;
+  const v = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v;
+  themeCache = { t: THEMES[v] ? v : "night", at: Date.now() };
+  return themeCache.t;
+}
 
 async function route(c, path) {
   const m = (re) => path.match(re);
@@ -86,7 +104,17 @@ async function route(c, path) {
   if (path === "/moving-request") return S.moveRequestForm(c);
   if ((x = m(/^\/moving-request\/(\d+)$/))) return S.moveRequestView(c, +x[1]);
 
+  if (path === "/mulika-mwizi") return MM.page_(c);
+  if (path === "/mulika-mwizi/report") return MM.report(c);
+  if ((x = m(/^\/mulika-mwizi\/evidence\/(\d+)$/))) return MM.evidence(c, +x[1]);
+  if (path === "/themes") return html(themesPage(c));
   if (path === "/admin/claim") return claim(c);
   if ((x = m(/^\/admin(?:\/([a-z]+))?\/?$/))) return admin(c, x[1] || "");
   return null;
+}
+
+function themesPage(c) {
+  const body = `<div class="wrap sec"><h1>Choose a look</h1><p class="lead">Tap a theme to preview the whole site in it. Your choice is remembered on this device for 30 days.</p>
+<div class="theme-pick">${Object.entries(THEMES).map(([k, t]) => `<a href="/?theme=${k}" class="tp tp-${k}"><span class="tp-sw"></span><b>${t.name}</b></a>`).join("")}</div></div>`;
+  return page({ title: "Themes", body, user: c.user, noindex: true });
 }

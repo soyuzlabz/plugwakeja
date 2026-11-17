@@ -2,9 +2,11 @@
 import { page, esc, kes, ago, listingUrl, field, opts, empty, plural } from "./ui.js";
 import { html, redirect, sha256 } from "./auth.js";
 import { slugify } from "./locations.js";
+import { THEMES } from "./ui.js";
+import * as MM from "./mulika.js";
 
 const CLAIM_HASH = "2bb86d708648b3a1aa4ebc6376dc3170a4df6209d927402c5e0c160c83cb4f2e";
-const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["movers", "Movers"], ["users", "Users"], ["reports", "Reports & messages"], ["locations", "Locations"], ["settings", "Settings"]];
+const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["settings", "Settings"]];
 
 export async function claim(c) {
   if (!c.user) return redirect("/login?next=/admin/claim");
@@ -44,6 +46,7 @@ export async function admin(c, tab) {
       ["Agents waiting", await n("SELECT COUNT(*) AS n FROM agents WHERE status='pending'")],
       ["Movers waiting", await n("SELECT COUNT(*) AS n FROM movers WHERE status='pending'")],
       ["Open reports", await n("SELECT COUNT(*) AS n FROM reports WHERE status='open'")],
+      ["Scam reports waiting", await n("SELECT COUNT(*) AS n FROM scam_reports WHERE status='pending'")],
       ["Open agent requests", await n("SELECT COUNT(*) AS n FROM agent_requests WHERE status='open'")],
       ["Open moving requests", await n("SELECT COUNT(*) AS n FROM move_requests WHERE status='open'")],
     ];
@@ -116,11 +119,14 @@ ${r.status === "open" ? `<form method="post" class="row-a"><input type="hidden" 
 ${field("Estate name", `<input name="name" required>`)}<div class="f2">${field("Latitude", `<input name="lat" required>`)}${field("Longitude", `<input name="lng" required>`)}</div><p class="small muted">Right-click the place in Google Maps to copy its coordinates.</p><button class="btn">Add</button></form>`);
   }
 
+  if (tab === "mulika") return shell(c, tab, await MM.adminTab(c));
   if (tab === "settings") {
+    const theme = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v || "night";
     const auto = (await db.one("SELECT v FROM settings WHERE k='auto_approve'"))?.v === "1";
     return shell(c, tab, `<form method="post" class="form narrow"><input type="hidden" name="act" value="settings">
 <label class="chk"><input type="checkbox" name="auto_approve" value="1"${auto ? " checked" : ""}> Publish new listings without review (not recommended at launch)</label>
-<p class="small muted">Listings with a photo used in another user's listing always wait for review.</p><button class="btn">Save settings</button></form>
+<p class="small muted">Listings with a photo used in another user's listing always wait for review.</p>
+${field("Website theme for everyone", `<select name="theme">${opts(Object.entries(THEMES).map(([k, t]) => [k, t.name]), theme)}</select>`, 'Preview them all at <a href="/themes" target="_blank">/themes</a>.')}<button class="btn">Save settings</button></form>
 <h2 class="mt">Payments</h2><p class="muted">Everything is free. Paid features (featured listings, agent fees, mover plans) will be switched on here once M-Pesa payments are added.</p>`);
   }
   return null;
@@ -173,6 +179,11 @@ async function act(c, tab) {
     }
     await log(`location #${id}`);
   }
-  if (tab === "settings") { await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('auto_approve',?)", f.get("auto_approve") ? "1" : "0"); await log("settings"); }
+  if (tab === "settings") {
+    await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('auto_approve',?)", f.get("auto_approve") ? "1" : "0");
+    if (THEMES[f.get("theme")]) await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('theme',?)", f.get("theme"));
+    await log("settings");
+  }
+  if (tab === "mulika") { await MM.adminAct(c, f); await log(`scam report #${id}`); }
   return redirect(c.req.headers.get("referer") || `/admin/${tab}`);
 }
