@@ -1,12 +1,13 @@
 // Admin panel. Only users with admin=1. The first admin claims access with a one-time key.
 import { page, esc, kes, ago, listingUrl, field, opts, empty, plural } from "./ui.js";
-import { html, redirect, sha256 } from "./auth.js";
+import { html, redirect, sha256, cleanPhone } from "./auth.js";
 import { slugify } from "./locations.js";
 import { THEMES } from "./ui.js";
 import * as MM from "./mulika.js";
+import * as TEAM from "./team.js";
 
 const CLAIM_HASH = "2bb86d708648b3a1aa4ebc6376dc3170a4df6209d927402c5e0c160c83cb4f2e";
-const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["settings", "Settings"]];
+const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"]];
 
 export async function claim(c) {
   if (!c.user) return redirect("/login?next=/admin/claim");
@@ -120,12 +121,14 @@ ${field("Estate name", `<input name="name" required>`)}<div class="f2">${field("
   }
 
   if (tab === "mulika") return shell(c, tab, await MM.adminTab(c));
+  if (tab === "team") return shell(c, tab, await TEAM.adminTab(c));
   if (tab === "settings") {
     const theme = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v || "night";
     const auto = (await db.one("SELECT v FROM settings WHERE k='auto_approve'"))?.v === "1";
     return shell(c, tab, `<form method="post" class="form narrow"><input type="hidden" name="act" value="settings">
 <label class="chk"><input type="checkbox" name="auto_approve" value="1"${auto ? " checked" : ""}> Publish new listings without review (not recommended at launch)</label>
 <p class="small muted">Listings with a photo used in another user's listing always wait for review.</p>
+${field("WhatsApp number shown on Contact us and in the footer", `<input name="whatsapp" value="${esc((await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v ? "+" + (await db.one("SELECT v FROM settings WHERE k='whatsapp'")).v : "")}" placeholder="e.g. 0712 345 678">`, "Leave empty to hide WhatsApp. Changes show within a minute.")}
 ${field("Website theme for everyone", `<select name="theme">${opts(Object.entries(THEMES).map(([k, t]) => [k, t.name]), theme)}</select>`, 'Preview them all at <a href="/themes" target="_blank">/themes</a>.')}<button class="btn">Save settings</button></form>
 <h2 class="mt">Payments</h2><p class="muted">Everything is free. Paid features (featured listings, agent fees, mover plans) will be switched on here once M-Pesa payments are added.</p>`);
   }
@@ -181,9 +184,12 @@ async function act(c, tab) {
   }
   if (tab === "settings") {
     await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('auto_approve',?)", f.get("auto_approve") ? "1" : "0");
+    const wa = cleanPhone(f.get("whatsapp"));
+    await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('whatsapp',?)", wa);
     if (THEMES[f.get("theme")]) await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('theme',?)", f.get("theme"));
     await log("settings");
   }
   if (tab === "mulika") { await MM.adminAct(c, f); await log(`scam report #${id}`); }
+  if (tab === "team") { await TEAM.adminAct(c, f); await log(`team ${a}`); return redirect("/admin/team"); }
   return redirect(c.req.headers.get("referer") || `/admin/${tab}`);
 }

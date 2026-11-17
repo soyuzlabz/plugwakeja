@@ -295,8 +295,12 @@ const INFO = {
 <h2>What is deleted</h2><p>Your account (name, email, phone number, password), your listings and their photos, your saved homes, and your agent or mover profile are deleted straight away.</p>
 <h2>What is kept</h2><p>Messages you already sent stay with the people you sent them to. Stories you shared on Mulika Mwizi stay published as “Anonymous” without your name or contact details; ask us if you want them removed too. Records of admin actions are kept for up to 12 months for security.</p>
 <h2>Delete only some data</h2><p>You can delete any single listing from <b>My account</b>, or email us to remove a specific story, comment or message.</p>`],
-  contact: ["Contact us", "Contact the House Hunting Kenya team.", `
-<p class="lead">Questions, reports or partnerships: we would like to hear from you.</p><p>Email: <a href="mailto:${SITE.email}">${SITE.email}</a></p>
+  contact: ["Contact us", "Contact House Hunting Kenya (Plug wa Keja) by email or WhatsApp.", `
+<p class="lead">Questions about a listing, your account, agents, movers or Mulika Mwizi? We are happy to help.</p>
+<div class="contact-cards"><div class="box"><h3>Email</h3><p><a href="mailto:${SITE.email}">${SITE.email}</a></p><p class="small muted">We reply within one working day.</p></div>
+<div class="box"><h3>WhatsApp</h3>__WA_CONTACT__<p class="small muted">Monday to Saturday, 8 am – 6 pm.</p></div></div>
+<p class="small">To report a scam, use <a href="/mulika-mwizi/report">Mulika Mwizi</a>. To report a listing, open it and tap "Report this listing". We never ask for your password or for payment by phone.</p>
+<h2>Send us a message</h2>
 <form method="post" action="/contact" class="form"><label class="f"><span>Your name</span><input name="name" required></label>
 <label class="f"><span>Email or phone</span><input name="reply" required></label><label class="f"><span>Message</span><textarea name="message" rows="5" required></textarea></label>
 <button class="btn btn-sun">Send</button></form>`],

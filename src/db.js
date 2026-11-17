@@ -42,6 +42,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS mm_comments (id INTEGER PRIMARY KEY, post_id INTEGER, user_id INTEGER, body TEXT, created INTEGER, hidden INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS ix_mmc ON mm_comments(post_id)`,
   `CREATE TABLE IF NOT EXISTS scam_evidence (id INTEGER PRIMARY KEY, report_id INTEGER, mime TEXT, data BLOB)`,
+  `CREATE TABLE IF NOT EXISTS team_checks (date TEXT, task_id TEXT, done INTEGER DEFAULT 0, note TEXT, at INTEGER, PRIMARY KEY(date, task_id))`,
+  `CREATE TABLE IF NOT EXISTS team_days (date TEXT PRIMARY KEY, log TEXT, completed_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, admin_id INTEGER, action TEXT, target TEXT, created INTEGER)`,
 ];

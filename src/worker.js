@@ -7,6 +7,7 @@ import * as A from "./account.js";
 import * as S from "./services.js";
 import { admin, claim } from "./admin.js";
 import * as BL from "./blog.js";
+import * as TEAM from "./team.js";
 export { Database } from "./db.js";
 
 const notFound = (c) => html(page({ title: "Page not found", user: c.user, noindex: true,
@@ -23,7 +24,7 @@ export default {
     const path = url.pathname;
     // Static files
     if (/^\/(css|js|img)\/|^\/(manifest\.json|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
-    if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nSitemap: ${url.origin}/sitemap.xml\n`);
+    if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${url.origin}/sitemap.xml\n`);
     // Old temporary address -> real domain
     if (url.hostname.endsWith(".workers.dev")) return Response.redirect("https://househuntingkenya.com" + path + url.search, 301);
     // Canonical host: drop www.
@@ -44,8 +45,11 @@ export default {
     if ((r.headers.get("content-type") || "").includes("text/html")) {
       // Theme: ?theme= preview link sets a cookie; otherwise the cookie; otherwise the admin's default.
       const q = url.searchParams.get("theme");
-      let t = THEMES[q] ? q : THEMES[cookie(req, "hh_theme")] ? cookie(req, "hh_theme") : await defaultTheme(db);
-      const body = (await r.text()).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
+      const def = await defaultTheme(db);
+      let t = THEMES[q] ? q : THEMES[cookie(req, "hh_theme")] ? cookie(req, "hh_theme") : def;
+      const wa = themeCache.wa || "";
+      const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent("Hello House Hunting Kenya, ")}` : "";
+      const body = (await r.text()).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
       r = new Response(body, r);
       if (THEMES[q]) r.headers.append("set-cookie", `hh_theme=${q}; Path=/; Max-Age=2592000; SameSite=Lax`);
     }
@@ -59,7 +63,8 @@ let themeCache = { t: null, at: 0 };
 async function defaultTheme(db) {
   if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;
   const v = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v;
-  themeCache = { t: THEMES[v] ? v : "night", at: Date.now() };
+  const wa = (await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v || "";
+  themeCache = { t: THEMES[v] ? v : "night", wa, at: Date.now() };
   return themeCache.t;
 }
 
@@ -117,6 +122,7 @@ async function route(c, path) {
   if (path === "/mulika-mwizi/mod" && M === "POST") return MM.mod(c);
   if ((x = m(/^\/mulika-mwizi\/(\d+)$/))) return MM.post(c, +x[1]);
   if (path === "/themes") return html(themesPage(c));
+  if ((x = m(/^\/team\/([a-f0-9]{20})$/))) return TEAM.staff(c, x[1]);
   if (path === "/admin/claim") return claim(c);
   if ((x = m(/^\/admin(?:\/([a-z]+))?\/?$/))) return admin(c, x[1] || "");
   return null;
