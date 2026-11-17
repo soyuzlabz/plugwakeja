@@ -1,4 +1,6 @@
 // Public pages: home, search and location pages, listing details, info pages, sitemap.
+import { latestPosts, blogCards } from "./blog.js";
+import { sitemapUrls } from "./blog.js";
 import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
@@ -36,11 +38,17 @@ export async function home(c) {
 ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : empty("We are just opening. Be among the first to list a house.", `<a class="btn" href="/post">Post a property free</a>`)}</section>
 <section class="wrap sec"><div class="sec-h"><h2>Browse by town</h2><a href="/locations/">All locations</a></div>
 <div class="towns">${towns.map((t) => `<a href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
+${latestPosts(3).length ? `<section class="wrap sec"><div class="sec-h"><h2>House hunting guides</h2><a href="/blog/">All guides</a></div>${blogCards(latestPosts(3))}</section>` : ""}
 <section class="wrap services">
 <a href="/find-an-agent" class="svc"><h3>Too busy to house hunt?</h3><p>Tell us what you need and a verified agent in that area finds it for you.</p><span class="btn">Hire an agent</span></a>
 <a href="/moving-request" class="svc svc-alt"><h3>Moving soon?</h3><p>Get quotes from checked, insured movers and compare them in one place.</p><span class="btn">Request a move</span></a>
 </section>`;
-  return page({ body, user, canonical: "/", origin: c.origin });
+  const ld = [{ "@context": "https://schema.org", "@type": "Organization", name: SITE.brand, alternateName: SITE.name, url: c.origin, logo: `${c.origin}/img/icon-512.png`, email: SITE.email, slogan: SITE.tagline, areaServed: "KE",
+      parentOrganization: { "@type": "Organization", name: SITE.company } },
+    { "@context": "https://schema.org", "@type": "WebSite", name: SITE.brand, alternateName: SITE.name, url: c.origin + "/", inLanguage: "en-KE",
+      potentialAction: { "@type": "SearchAction", target: `${c.origin}/search?loc={search_term_string}`, "query-input": "required name=search_term_string" } }];
+  return page({ body, user, canonical: "/", origin: c.origin, title: "", desc: "House Hunting Kenya (Plug wa Keja): verified houses, apartments, bedsitters and land for rent and sale in Nairobi, Mombasa, Kisumu, Nakuru and every major town. No fake listings.",
+    head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
 }
 
 // Parse /{type}-for-{deal}/{loc}/{n}-bedroom/ or /search?...
@@ -122,6 +130,10 @@ export async function results(c, s) {
 <label class="chk"><input type="checkbox" name="furnished" value="1"${s.furnished ? " checked" : ""}> Furnished only</label>
 <details${s.amen.length ? " open" : ""}><summary>Amenities</summary><div class="amen">${AMENITIES.map(([k, t]) => `<label class="chk"><input type="checkbox" name="amen" value="${k}"${s.amen.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div></details>
 <button class="btn btn-sun">Show homes</button></form>`;
+  const word = s.deal === "rent" ? "rent" : "buy";
+  const intro = !loc || loc.level === "town" ? `<div class="guide"><h2>${esc(what)} for ${s.deal} in ${esc(where_)}</h2>
+<p>Looking to ${word} in ${esc(where_)}? ${SITE.brand} lists ${esc(what.toLowerCase())} posted by owners, outgoing tenants and EARB-registered agents, and our team checks every listing before it goes live.${estates.length ? ` Popular areas include ${estates.slice(0, 8).map((e) => `<a href="/${s.type}-for-${s.deal}/${e.slug}/">${esc(e.name)}</a>`).join(", ")}.` : ""}</p>
+<p>Filter by price, bedrooms, furnishing and amenities such as reliable water, backup power, parking and security. Agents show their viewing fee up front, and you can <a href="/mulika-mwizi">check any phone or M-Pesa number</a> before you pay. Too busy to search? <a href="/find-an-agent">Hire a verified agent</a> to find a home for you, and read our <a href="/blog/">house hunting guides</a>.</p></div>` : "";
   const pager = total > per ? `<nav class="pager">${s.page > 1 ? `<a href="${searchPath(s, { page: s.page - 1 })}">Previous</a>` : ""}<span>Page ${s.page} of ${Math.ceil(total / per)}</span>${s.page * per < total ? `<a href="${searchPath(s, { page: s.page + 1 })}">Next</a>` : ""}</nav>` : "";
   const sorts = [["new", "Newest"], ["cheap", "Cheapest"], ["dear", "Most expensive"], ["views", "Most viewed"]];
   const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${s.type}-for-${s.deal}/">${esc(TYPE_PLURAL[s.type])} for ${s.deal}</a>${loc ? (loc.level === "estate" ? ` › <a href="/${s.type}-for-${s.deal}/${loc.town_slug}/">${esc(loc.town)}</a> › ${esc(loc.name)}` : ` › ${esc(loc.name)}`) : ""}</div>
@@ -130,10 +142,16 @@ export async function results(c, s) {
 <div class="sort">${sorts.map(([k, t]) => `<a href="${searchPath(s, { sort: k, page: 1 })}"${s.sort === k ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div></div>
 ${estates.length ? `<div class="chips chips-l">${estates.map((e) => `<a href="/${s.type}-for-${s.deal}/${e.slug}/">${esc(e.name)}</a>`).join("")}</div>` : ""}
 ${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>${pager}` : empty(`No ${what.toLowerCase()} for ${s.deal} in ${esc(where_)} yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.slug : ""}">Ask a verified agent to find one</a> <a class="btn btn-ghost" href="/post">List a property here</a>`)}
-${loc?.guide ? `<div class="guide"><h2>Living in ${esc(loc.name)}</h2>${esc(loc.guide).replace(/\n/g, "<br>")}</div>` : ""}
+${loc?.guide ? `<div class="guide"><h2>Living in ${esc(loc.name)}</h2>${esc(loc.guide).replace(/\n/g, "<br>")}</div>` : intro}
 </section></div>`;
   const filtered = s.min || s.max || s.furnished || s.lister || s.amen.length || s.sort !== "new" || s.page > 1;
-  return page({ title: h1, desc, body, user, canonical: searchPath({ ...s, min: "", max: "", furnished: "", lister: "", amen: [], sort: "new", page: 1 }), noindex: filtered || !total, origin: c.origin });
+  const core = ["houses", "land", "commercial", "apartments", "bedsitters"].includes(s.type) && !s.beds && (!loc || loc.level === "town");
+  const cpath = searchPath({ ...s, min: "", max: "", furnished: "", lister: "", amen: [], sort: "new", page: 1 });
+  const crumbs = [["Home", "/"], [`${TYPE_PLURAL[s.type]} for ${s.deal}`, `/${s.type}-for-${s.deal}/`]];
+  if (loc) { if (loc.level === "estate") crumbs.push([loc.town, `/${s.type}-for-${s.deal}/${loc.town_slug}/`]); crumbs.push([loc.name, `/${s.type}-for-${s.deal}/${loc.slug}/`]); }
+  const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: c.origin + u })) };
+  return page({ title: h1, desc, body, user, canonical: cpath, noindex: filtered || (!total && !core), origin: c.origin,
+    head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
 }
 
 function groupLocs(locs, sel) {
@@ -301,7 +319,11 @@ export async function sitemap(c) {
     if (t === "houses") set.add(`/${h.type}-for-${h.deal}/${h.slug}/`);
   }
   urls.push(...set);
+  const towns = await c.db.all("SELECT slug FROM locations WHERE level='town' AND hidden=0");
+  for (const t of towns) for (const d of ["rent", "sale"]) urls.push(`/houses-for-${d}/${t.slug}/`);
+  for (const t of ["apartments", "bedsitters"]) urls.push(`/${t}-for-rent/`);
+  urls.push("/mulika-mwizi", "/movers/", "/moving-request", "/terms", "/privacy", "/contact");
   const ls = await c.db.all(`SELECT id,title,updated FROM listings l WHERE ${LIVE} ORDER BY id DESC LIMIT 20000`, now);
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${c.origin}${u}</loc></url>`).join("")}${ls.map((l) => `<url><loc>${c.origin}${listingUrl(l)}</loc><lastmod>${new Date(l.updated).toISOString().slice(0, 10)}</lastmod></url>`).join("")}</urlset>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...new Set(urls)].map((u) => `<url><loc>${c.origin}${u}</loc></url>`).join("")}${sitemapUrls(c.origin).join("")}${ls.map((l) => `<url><loc>${c.origin}${listingUrl(l)}</loc><lastmod>${new Date(l.updated).toISOString().slice(0, 10)}</lastmod></url>`).join("")}</urlset>`;
   return new Response(xml, { headers: { "content-type": "application/xml" } });
 }

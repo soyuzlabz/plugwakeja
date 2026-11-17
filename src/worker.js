@@ -6,6 +6,7 @@ import * as P from "./pages.js";
 import * as A from "./account.js";
 import * as S from "./services.js";
 import { admin, claim } from "./admin.js";
+import * as BL from "./blog.js";
 export { Database } from "./db.js";
 
 const notFound = (c) => html(page({ title: "Page not found", user: c.user, noindex: true,
@@ -22,7 +23,7 @@ export default {
     const path = url.pathname;
     // Static files
     if (/^\/(css|js|img)\/|^\/(manifest\.json|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
-    if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nSitemap: ${url.origin}/sitemap.xml\n`);
+    if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nSitemap: ${url.origin}/sitemap.xml\n`);
     // Old temporary address -> real domain
     if (url.hostname.endsWith(".workers.dev")) return Response.redirect("https://househuntingkenya.com" + path + url.search, 301);
     // Canonical host: drop www.
@@ -44,7 +45,7 @@ export default {
       // Theme: ?theme= preview link sets a cookie; otherwise the cookie; otherwise the admin's default.
       const q = url.searchParams.get("theme");
       let t = THEMES[q] ? q : THEMES[cookie(req, "hh_theme")] ? cookie(req, "hh_theme") : await defaultTheme(db);
-      const body = (await r.text()).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replace('content="#14213d"', `content="${THEMES[t].color}"`);
+      const body = (await r.text()).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
       r = new Response(body, r);
       if (THEMES[q]) r.headers.append("set-cookie", `hh_theme=${q}; Path=/; Max-Age=2592000; SameSite=Lax`);
     }
@@ -81,6 +82,10 @@ async function route(c, path) {
   if (["/safety", "/about", "/terms", "/privacy", "/delete-account"].includes(path)) return html(P.info(c, path.slice(1)));
   if (path === "/contact") return M === "POST" ? A.contactSave(c) : html(P.info(c, "contact"));
   if (path === "/sitemap.xml") return P.sitemap(c);
+  if (path === "/blog") return redirect("/blog/");
+  if (path === "/blog/") return html(BL.index(c));
+  if (path === "/blog/feed.xml") return BL.feed(c);
+  if ((x = m(/^\/blog\/([a-z0-9-]+)\/?$/))) { if (!path.endsWith("/")) return redirect(path + "/"); const out = BL.CATS[x[1]] ? BL.index(c, x[1]) : BL.post(c, x[1]); return out ? html(out) : null; }
 
   if (path === "/login") return A.login(c);
   if (path === "/signup") return A.signup(c);
