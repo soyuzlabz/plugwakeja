@@ -1,0 +1,295 @@
+// Public pages: home, search and location pages, listing details, info pages, sitemap.
+import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER } from "./ui.js";
+
+const LIVE = "l.status='live' AND l.expires>?";
+const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,loc.name AS loc_name,loc.town";
+
+export async function home(c) {
+  const { db, user } = c;
+  const now = Date.now();
+  const latest = await db.all(`SELECT ${LIST_COLS} FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE ${LIVE} ORDER BY l.featured DESC, l.created DESC LIMIT 8`, now);
+  const towns = await db.all(`SELECT loc.town_slug AS slug, loc.town AS name, COUNT(l.id) AS n FROM locations loc LEFT JOIN listings l ON l.location_id=loc.id AND ${LIVE} GROUP BY loc.town_slug ORDER BY n DESC, loc.town LIMIT 12`, now);
+  const locs = await db.all("SELECT slug,name,town FROM locations WHERE hidden=0 ORDER BY town='Nairobi' DESC, name");
+  const body = `
+<section class="hero"><div class="wrap">
+<h1>Find your next keja.<br><span>No viewing fees. No fake listings.</span></h1>
+<p class="lead">Homes for rent and sale across Kenya, posted by owners, outgoing tenants and registered agents we have checked.</p>
+<form class="search" action="/search" method="get">
+<div class="seg" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
+<input class="s-loc" name="loc" list="loclist" placeholder="Estate or town, e.g. Kilimani" autocomplete="off" aria-label="Location">
+<datalist id="loclist">${locs.map((l) => `<option value="${esc(l.name)}${l.name === l.town ? "" : ", " + esc(l.town)}">`).join("")}</datalist>
+<select name="type" aria-label="Property type">${opts(TYPES.map(([s, p]) => [s, p]), "houses")}</select>
+<input name="max" inputmode="numeric" placeholder="Max price (KES)" aria-label="Max price">
+<button class="btn btn-sun">Search</button></form>
+<div class="chips">${["kilimani", "kileleshwa", "westlands", "ruaka", "syokimau", "kasarani", "nyali", "milimani"].map((s) => `<a href="/houses-for-rent/${s}/">${esc(locs.find((l) => l.slug === s)?.name || s)}</a>`).join("")}</div>
+</div></section>
+<section class="wrap promise">
+<div><h3>Never pay to view</h3><p>Viewings are booked free here. Anyone asking for a viewing fee gets reported and removed.</p></div>
+<div><h3>Checked listers</h3><p>Every listing is reviewed before it goes live, and agents must be registered with EARB.</p></div>
+<div><h3>Real availability</h3><p>Listings expire after 30 days unless the lister confirms the house is still free.</p></div>
+</section>
+<section class="wrap sec"><div class="sec-h"><h2>Latest homes</h2><a href="/houses-for-rent/">See all</a></div>
+${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : empty("We are just opening. Be among the first to list a house.", `<a class="btn" href="/post">Post a property free</a>`)}</section>
+<section class="wrap sec"><div class="sec-h"><h2>Browse by town</h2><a href="/locations/">All locations</a></div>
+<div class="towns">${towns.map((t) => `<a href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
+<section class="wrap services">
+<a href="/find-an-agent" class="svc"><h3>Too busy to house hunt?</h3><p>Tell us what you need and a verified agent in that area finds it for you.</p><span class="btn">Hire an agent</span></a>
+<a href="/moving-request" class="svc svc-alt"><h3>Moving soon?</h3><p>Get quotes from checked, insured movers and compare them in one place.</p><span class="btn">Request a move</span></a>
+</section>`;
+  return page({ body, user, canonical: "/", origin: c.origin });
+}
+
+// Parse /{type}-for-{deal}/{loc}/{n}-bedroom/ or /search?...
+export function parseSearch(url, segs) {
+  const q = url.searchParams;
+  const s = { deal: "rent", type: "houses", loc: "", beds: "", min: q.get("min") || "", max: q.get("max") || "", furnished: q.get("furnished") || "",
+    lister: q.get("lister") || "", amen: q.getAll("amen"), sort: q.get("sort") || "new", page: Math.max(1, parseInt(q.get("page")) || 1), text: q.get("q") || "" };
+  if (segs) {
+    const m = segs[0].match(/^([a-z-]+)-for-(rent|sale)$/);
+    s.type = m[1]; s.deal = m[2];
+    s.loc = segs[1] || "";
+    const b = segs[2]?.match(/^(\d)-bedroom$/);
+    if (b) s.beds = b[1];
+    if (q.get("beds")) s.beds = q.get("beds");
+  } else {
+    s.deal = q.get("deal") === "sale" ? "sale" : "rent";
+    s.type = TYPE_ONE[q.get("type")] ? q.get("type") : "houses";
+    s.beds = q.get("beds") || "";
+  }
+  s.min = s.min.replace(/\D/g, ""); s.max = s.max.replace(/\D/g, "");
+  return s;
+}
+
+export function searchPath(s, extra = {}) {
+  const t = { ...s, ...extra };
+  let p = `/${t.type}-for-${t.deal}/`;
+  if (t.loc) p += `${t.loc}/`;
+  if (t.loc && t.beds && t.beds !== "0") p += `${t.beds}-bedroom/`;
+  const q = new URLSearchParams();
+  if (t.beds && (!t.loc || t.beds === "0")) q.set("beds", t.beds);
+  for (const k of ["min", "max", "furnished", "lister"]) if (t[k]) q.set(k, t[k]);
+  for (const a of t.amen || []) q.append("amen", a);
+  if (t.sort && t.sort !== "new") q.set("sort", t.sort);
+  if (t.page > 1) q.set("page", t.page);
+  const qs = q.toString();
+  return p + (qs ? "?" + qs : "");
+}
+
+export async function results(c, s) {
+  const { db, user } = c;
+  let loc = null;
+  if (s.loc) {
+    loc = await db.one("SELECT * FROM locations WHERE slug=?", s.loc);
+    if (!loc) return null;
+  }
+  const where = ["l.status='live'", "l.expires>?", "l.deal=?"], p = [Date.now(), s.deal];
+  if (s.type === "houses") where.push(`l.type IN (${HOME_TYPES.map(() => "?").join(",")})`), p.push(...HOME_TYPES);
+  else where.push("l.type=?"), p.push(s.type);
+  if (loc) {
+    if (loc.level === "town") where.push("loc.town_slug=?"), p.push(loc.town_slug);
+    else where.push("l.location_id=?"), p.push(loc.id);
+  }
+  if (s.beds !== "") { if (s.beds === "4") where.push("l.bedrooms>=4"); else where.push("l.bedrooms=?"), p.push(+s.beds); }
+  if (s.min) where.push("l.price>=?"), p.push(+s.min);
+  if (s.max) where.push("l.price<=?"), p.push(+s.max);
+  if (s.furnished) where.push("l.furnished=1");
+  if (LISTER[s.lister]) where.push("l.lister=?"), p.push(s.lister);
+  for (const a of s.amen) if (AMENITY[a]) where.push("l.amenities LIKE ?"), p.push(`%"${a}"%`);
+  const order = { new: "l.featured DESC, l.created DESC", cheap: "l.price ASC", dear: "l.price DESC", views: "l.views DESC" }[s.sort] || "l.created DESC";
+  const W = where.join(" AND ");
+  const total = (await db.one(`SELECT COUNT(*) AS n FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE ${W}`, ...p)).n;
+  const per = 24;
+  const rows = await db.all(`SELECT ${LIST_COLS} FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE ${W} ORDER BY ${order} LIMIT ${per} OFFSET ${(s.page - 1) * per}`, ...p);
+
+  const what = s.beds && s.beds !== "0" ? `${s.beds === "4" ? "4+" : s.beds}-bedroom ${TYPE_PLURAL[s.type].toLowerCase()}` : s.beds === "0" ? "Bedsitters and studios" : TYPE_PLURAL[s.type];
+  const where_ = loc ? (loc.level === "town" ? loc.name : `${loc.name}, ${loc.town}`) : "Kenya";
+  const h1 = `${what} for ${s.deal === "rent" ? "rent" : "sale"} in ${where_}`;
+  const desc = `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents. No viewing fees on ${SITE.name}.`;
+  const estates = loc?.level === "town" ? await db.all("SELECT slug,name FROM locations WHERE town_slug=? AND level='estate' AND hidden=0 ORDER BY name", loc.town_slug) : [];
+  const locs = await db.all("SELECT slug,name,town,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
+  const filters = `<form class="filters" method="get" action="/search" id="filters">
+<input type="hidden" name="sort" value="${esc(s.sort)}">
+<div class="seg"><label><input type="radio" name="deal" value="rent"${s.deal === "rent" ? " checked" : ""}><span>Rent</span></label><label><input type="radio" name="deal" value="sale"${s.deal === "sale" ? " checked" : ""}><span>Buy</span></label></div>
+<label class="f"><span>Location</span><select name="loc"><option value="">All of Kenya</option>${groupLocs(locs, s.loc)}</select></label>
+<label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([a, b]) => [a, b]), s.type)}</select></label>
+<label class="f"><span>Bedrooms</span><select name="beds">${opts([["", "Any"], ["0", "Bedsitter / studio"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4 or more"]], s.beds)}</select></label>
+<div class="f2"><label class="f"><span>Min KES</span><input name="min" inputmode="numeric" value="${esc(s.min)}"></label><label class="f"><span>Max KES</span><input name="max" inputmode="numeric" value="${esc(s.max)}"></label></div>
+<label class="f"><span>Listed by</span><select name="lister">${opts([["", "Anyone"], ["owner", "Owner (no agent)"], ["tenant", "Outgoing tenant"], ["agent", "Registered agent"]], s.lister)}</select></label>
+<label class="chk"><input type="checkbox" name="furnished" value="1"${s.furnished ? " checked" : ""}> Furnished only</label>
+<details${s.amen.length ? " open" : ""}><summary>Amenities</summary><div class="amen">${AMENITIES.map(([k, t]) => `<label class="chk"><input type="checkbox" name="amen" value="${k}"${s.amen.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div></details>
+<button class="btn btn-sun">Show homes</button></form>`;
+  const pager = total > per ? `<nav class="pager">${s.page > 1 ? `<a href="${searchPath(s, { page: s.page - 1 })}">Previous</a>` : ""}<span>Page ${s.page} of ${Math.ceil(total / per)}</span>${s.page * per < total ? `<a href="${searchPath(s, { page: s.page + 1 })}">Next</a>` : ""}</nav>` : "";
+  const sorts = [["new", "Newest"], ["cheap", "Cheapest"], ["dear", "Most expensive"], ["views", "Most viewed"]];
+  const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${s.type}-for-${s.deal}/">${esc(TYPE_PLURAL[s.type])} for ${s.deal}</a>${loc ? (loc.level === "estate" ? ` › <a href="/${s.type}-for-${s.deal}/${loc.town_slug}/">${esc(loc.town)}</a> › ${esc(loc.name)}` : ` › ${esc(loc.name)}`) : ""}</div>
+<div class="wrap results"><aside><button class="btn btn-ghost show-f" onclick="document.getElementById('filters').classList.toggle('open')">Filters</button>${filters}</aside>
+<section><div class="r-head"><div><h1>${esc(h1)}</h1><p class="muted">${plural(total, "home")} found</p></div>
+<div class="sort">${sorts.map(([k, t]) => `<a href="${searchPath(s, { sort: k, page: 1 })}"${s.sort === k ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div></div>
+${estates.length ? `<div class="chips chips-l">${estates.map((e) => `<a href="/${s.type}-for-${s.deal}/${e.slug}/">${esc(e.name)}</a>`).join("")}</div>` : ""}
+${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>${pager}` : empty(`No ${what.toLowerCase()} for ${s.deal} in ${esc(where_)} yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.slug : ""}">Ask a verified agent to find one</a> <a class="btn btn-ghost" href="/post">List a property here</a>`)}
+${loc?.guide ? `<div class="guide"><h2>Living in ${esc(loc.name)}</h2>${esc(loc.guide).replace(/\n/g, "<br>")}</div>` : ""}
+</section></div>`;
+  const filtered = s.min || s.max || s.furnished || s.lister || s.amen.length || s.sort !== "new" || s.page > 1;
+  return page({ title: h1, desc, body, user, canonical: searchPath({ ...s, min: "", max: "", furnished: "", lister: "", amen: [], sort: "new", page: 1 }), noindex: filtered || !total, origin: c.origin });
+}
+
+function groupLocs(locs, sel) {
+  let out = "", town = null;
+  for (const l of locs) {
+    if (l.town !== town) { if (town) out += "</optgroup>"; town = l.town; out += `<optgroup label="${esc(town)}">`; }
+    out += `<option value="${l.slug}"${l.slug === sel ? " selected" : ""}>${l.level === "town" ? "All of " + esc(l.name) : esc(l.name)}</option>`;
+  }
+  return out + "</optgroup>";
+}
+
+// Turn the home search box (free text) into a location page.
+export async function searchRedirect(c, url) {
+  const q = url.searchParams;
+  const raw = (q.get("loc") || "").split(",")[0].trim().toLowerCase();
+  let slug = q.get("loc") && /^[a-z0-9-]+$/.test(q.get("loc")) ? q.get("loc") : "";
+  if (raw && !slug) {
+    const m = await c.db.one("SELECT slug FROM locations WHERE lower(name)=? ORDER BY level='town' DESC LIMIT 1", raw)
+      || await c.db.one("SELECT slug FROM locations WHERE lower(name) LIKE ? ORDER BY level='town' DESC LIMIT 1", `%${raw}%`);
+    slug = m?.slug || "";
+  }
+  const s = parseSearch(url, null);
+  s.loc = slug;
+  return searchPath(s);
+}
+
+// Agent listings never send the exact point to the browser: the circle centre is moved
+// 120-220 m in a direction fixed per listing, and the circle (400 m) still covers the building.
+export function publicPoint(l) {
+  if (l.exact_pin) return { lat: l.lat, lng: l.lng, exact: true };
+  const ang = ((l.id * 137.508) % 360) * Math.PI / 180, d = 120 + (l.id * 53) % 100;
+  return {
+    lat: +(l.lat + (d * Math.cos(ang)) / 111320).toFixed(5),
+    lng: +(l.lng + (d * Math.sin(ang)) / (111320 * Math.cos(l.lat * Math.PI / 180))).toFixed(5),
+    exact: false,
+  };
+}
+
+export async function listing(c, id) {
+  const { db, user } = c;
+  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.town_slug, loc.slug AS loc_slug, u.name AS u_name, u.phone AS u_phone, u.company AS u_company, u.verified AS u_verified, u.created AS u_created
+    FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.id=?`, id);
+  const mine = user && (user.id === l?.user_id || user.admin);
+  if (!l || (!["live", "taken"].includes(l.status) && !mine)) return null;
+  if (!mine) c.ctx.waitUntil(db.run("UPDATE listings SET views=views+1 WHERE id=?", id));
+  const photos = await db.all("SELECT id FROM photos WHERE listing_id=? ORDER BY ord", id);
+  const pt = publicPoint(l);
+  const amen = JSON.parse(l.amenities || "[]");
+  const fav = user ? await db.one("SELECT 1 AS y FROM favourites WHERE user_id=? AND listing_id=?", user.id, id) : null;
+  const facts = [
+    ["Type", TYPE_ONE[l.type]],
+    ...(["land", "commercial"].includes(l.type) ? [] : [["Bedrooms", l.bedrooms || "Bedsitter / studio"], ["Bathrooms", l.bathrooms || "–"], ["Furnished", l.furnished ? "Yes" : "No"]]),
+    ["Location", `${l.loc_name}, ${l.town}`],
+    ["Listed", ago(l.created)],
+    ["Listed by", LISTER[l.lister]],
+  ];
+  const expired = l.status === "live" && l.expires < Date.now();
+  const status = l.status === "taken" ? `<div class="note note-warn">This home has been let or sold.</div>`
+    : expired ? `<div class="note note-warn">This listing has not been confirmed in the last 30 days and may no longer be available.</div>`
+    : l.status !== "live" ? `<div class="note">Only you can see this listing. Status: <b>${esc(l.status)}</b>${l.note ? ` — ${esc(l.note)}` : ""}</div>` : "";
+  const msg = encodeURIComponent(`Hi, I saw your listing "${l.title}" on Plug wa Keja (${c.origin}${listingUrl(l)}). Is it still available?`);
+  const contact = !user
+    ? `<a class="btn btn-sun wide" href="/login?next=${encodeURIComponent(listingUrl(l))}">Sign in to contact</a><p class="muted small">A free account keeps scammers out and lets you save homes.</p>`
+    : user.id === l.user_id ? `<a class="btn wide" href="/post?edit=${l.id}">Edit listing</a>`
+    : `<form method="post" action="/enquire" class="enq"><input type="hidden" name="listing" value="${l.id}">
+<label class="f"><span>Message ${esc(l.u_name.split(" ")[0])}</span><textarea name="message" rows="4" required>Hi, is this home still available? I would like to book a viewing.</textarea></label>
+<button class="btn btn-sun wide">Send message</button></form>
+${l.u_phone ? `<div class="reveal"><a class="btn btn-ghost wide" href="tel:+${l.u_phone}">Call +${l.u_phone}</a><a class="btn btn-wa wide" href="https://wa.me/${l.u_phone}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}`;
+  const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.town_slug}/">${esc(l.town)}</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.loc_slug}/">${esc(l.loc_name)}</a></div>
+<div class="wrap">${status}
+<div class="gallery">${photos.length ? photos.map((p, i) => `<img src="/photo/${p.id}" alt="${esc(l.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ""}>`).join("") : `<div class="noimg big">No photos yet</div>`}</div>
+<div class="detail"><div>
+<div class="d-head"><div><span class="tag tag-${l.lister}">${LISTER[l.lister]}</span><h1>${esc(l.title)}</h1><p class="muted">${esc(l.loc_name)}, ${esc(l.town)}</p></div>
+<div class="price big">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div></div>
+<dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
+<h2>About this ${l.type === "land" ? "land" : "property"}</h2><div class="desc">${esc(l.description).replace(/\n/g, "<br>")}</div>
+${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>${esc(AMENITY[a] || a)}</li>`).join("")}</ul>` : ""}
+<h2>Location</h2><div class="map" id="map" data-lat="${pt.lat}" data-lng="${pt.lng}" data-exact="${pt.exact ? 1 : 0}"></div>
+<p class="muted small">${pt.exact ? "The pin shows the exact building." : "The circle shows the general area. The agent shares the exact building when you book a viewing."}</p>
+</div><aside class="side"><div class="box" id="contact">${contact}
+<form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide">${fav ? "Saved ✓" : "Save home"}</button></form></div>
+<div class="box warn"><b>Stay safe.</b> Never pay a viewing fee, booking fee or deposit before you have seen the house, met the owner or agent, and signed an agreement.</div>
+<div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on Plug wa Keja since ${new Date(l.u_created).getFullYear()}</p>
+<details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">
+<select name="reason">${opts([["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]])}</select>
+<button class="btn btn-ghost">Send report</button></form></details></div></aside></div></div>
+<div class="sticky-cta"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div><a class="btn btn-sun" href="#contact">${user && user.id === l.user_id ? "Manage" : "Contact"}</a></div>`;
+  const ld = { "@context": "https://schema.org", "@type": "Offer", name: l.title, price: l.price, priceCurrency: "KES", url: c.origin + listingUrl(l), image: photos[0] ? `${c.origin}/photo/${photos[0].id}` : undefined };
+  return page({
+    title: `${l.title}, ${l.loc_name}`, desc: `${kes(l.price)}${l.deal === "rent" ? " a month" : ""}. ${String(l.description).slice(0, 130)}`, body, user,
+    canonical: listingUrl(l), noindex: l.status !== "live", origin: c.origin,
+    head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
+  });
+}
+
+export async function locationsIndex(c) {
+  const locs = await c.db.all("SELECT slug,name,town,town_slug,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
+  const byTown = {};
+  for (const l of locs) (byTown[l.town] ||= []).push(l);
+  const body = `<div class="wrap sec"><h1>Houses for rent and sale across Kenya</h1><p class="lead">Pick a town or estate.</p>
+<div class="loc-index">${Object.entries(byTown).map(([t, ls]) => `<section><h2><a href="/houses-for-rent/${ls[0].town_slug}/">${esc(t)}</a></h2>
+<p>${ls.filter((l) => l.level === "estate").map((l) => `<a href="/houses-for-rent/${l.slug}/">${esc(l.name)}</a>`).join(" · ")}</p>
+<p class="small"><a href="/houses-for-sale/${ls[0].town_slug}/">Houses for sale in ${esc(t)}</a> · <a href="/land-for-sale/${ls[0].town_slug}/">Land for sale</a></p></section>`).join("")}</div></div>`;
+  return page({ title: "All locations", desc: "Browse homes for rent and sale in every major Kenyan town and estate.", body, user: c.user, canonical: "/locations/", origin: c.origin });
+}
+
+const INFO = {
+  safety: ["Avoid house hunting scams", "How to spot fake listings and fee scams when looking for a house in Kenya.", `
+<p class="lead">Most house hunting scams follow the same pattern: pay first, see nothing. These rules keep you safe on Plug wa Keja and anywhere else.</p>
+<ol class="rules"><li><b>Never pay a viewing fee.</b> Viewings on Plug wa Keja are free. Report anyone who asks for one.</li>
+<li><b>View before you pay anything.</b> No deposit, booking fee or "goodwill" until you have seen the house in person.</li>
+<li><b>Check the agent.</b> Real estate agents must be registered with the Estate Agents Registration Board (EARB). Ask for their registration number and confirm it on the EARB register.</li>
+<li><b>Pay to the right name.</b> Rent and deposits should go to the landlord or the management company, against a signed agreement and a receipt. Be careful if the M-Pesa name does not match.</li>
+<li><b>Meet the caretaker and neighbours.</b> Ask a tenant in the building who the landlord is.</li>
+<li><b>Too cheap is a warning.</b> A two-bedroom in Kilimani for half the usual rent is almost always a scam.</li>
+<li><b>Get it in writing.</b> Agree in writing how and when your deposit will be refunded, and photograph the house when you move in.</li></ol>
+<p>Seen something wrong? Use "Report this listing" on any listing page or <a href="/contact">contact us</a>.</p>`],
+  about: ["About Plug wa Keja", "Plug wa Keja (House Hunting Kenya) connects tenants and buyers with checked owners, outgoing tenants and registered agents.", `
+<p class="lead">${SITE.tagline}.</p>
+<p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, viewing fees and houses that are suddenly "taken". Plug wa Keja keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>
+<ul><li>Every listing is reviewed before it goes live.</li><li>Agents must be registered with EARB before they can be hired.</li><li>No viewing fees, ever.</li><li>Listings expire unless the lister confirms they are still available.</li></ul>
+<p>Plug wa Keja is free for everyone while we grow. It is run by ${SITE.company}, Nairobi.</p>`],
+  terms: ["Terms of use", "Terms of use for Plug wa Keja.", `
+<p>By using Plug wa Keja you agree to these terms. The service is run by ${SITE.company} ("we").</p>
+<h2>Listings</h2><p>You may only list a property you own, manage, are leaving as a tenant with the landlord's knowledge, or are authorised to market as a registered estate agent. Listings must be accurate, show the real property and the real price. We may edit, pause or remove any listing.</p>
+<h2>Fees</h2><p>Using Plug wa Keja is currently free. Listers must not ask anyone to pay a viewing fee for a property found on Plug wa Keja.</p>
+<h2>Agents and movers</h2><p>Agents offering to find homes for clients must hold a valid EARB registration and practising certificate. Movers must be registered businesses. We check documents but do not guarantee anyone's work; agreements are between you and them.</p>
+<h2>Your account</h2><p>Keep your password private. We may suspend accounts that post fake listings, ask for fees, harass users or break the law.</p>
+<h2>Liability</h2><p>Plug wa Keja is a listings platform. We are not a party to rental or sale agreements. Always view a property and confirm ownership before paying.</p>`],
+  privacy: ["Privacy notice", "How Plug wa Keja collects and uses personal data under Kenya's Data Protection Act, 2019.", `
+<p>${SITE.company} is the data controller for Plug wa Keja and handles personal data under Kenya's Data Protection Act, 2019.</p>
+<h2>What we collect</h2><p>Your name, email, phone number and password (stored scrambled), the listings, photos and messages you post, and for agents and movers the registration details you send for checking. We also keep basic logs to keep the service secure.</p>
+<h2>Why</h2><p>To run your account, show your listings, pass your messages to the person you contact, check agents and movers, and stop fraud.</p>
+<h2>Who sees it</h2><p>Your name is shown on your listings. Your phone number is shown only to signed-in users who open your listing. We do not sell your data.</p>
+<h2>Your rights</h2><p>You can ask to see, correct or delete your data at any time from your account or by <a href="/contact">contacting us</a>. Deleting your account removes your listings and photos.</p>`],
+  contact: ["Contact us", "Contact the Plug wa Keja team.", `
+<p class="lead">Questions, reports or partnerships: we would like to hear from you.</p>
+<form method="post" action="/contact" class="form"><label class="f"><span>Your name</span><input name="name" required></label>
+<label class="f"><span>Email or phone</span><input name="reply" required></label><label class="f"><span>Message</span><textarea name="message" rows="5" required></textarea></label>
+<button class="btn btn-sun">Send</button></form>`],
+};
+
+export function info(c, key) {
+  const [title, desc, html] = INFO[key];
+  return page({ title, desc, body: `<div class="wrap prose"><h1>${title}</h1>${html}</div>`, user: c.user, canonical: "/" + key, origin: c.origin });
+}
+
+export async function sitemap(c) {
+  const now = Date.now();
+  const urls = ["/", "/locations/", "/agents/", "/movers/", "/find-an-agent", "/safety", "/about"];
+  for (const [t] of [["houses"], ["land"], ["commercial"]]) for (const d of ["rent", "sale"]) urls.push(`/${t}-for-${d}/`);
+  const have = await c.db.all(`SELECT DISTINCT loc.slug, loc.town_slug, l.deal, l.type FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE ${LIVE}`, now);
+  const set = new Set();
+  for (const h of have) {
+    const t = HOME_TYPES.includes(h.type) ? "houses" : h.type;
+    set.add(`/${t}-for-${h.deal}/${h.slug}/`); set.add(`/${t}-for-${h.deal}/${h.town_slug}/`);
+    if (t === "houses") set.add(`/${h.type}-for-${h.deal}/${h.slug}/`);
+  }
+  urls.push(...set);
+  const ls = await c.db.all(`SELECT id,title,updated FROM listings l WHERE ${LIVE} ORDER BY id DESC LIMIT 20000`, now);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${c.origin}${u}</loc></url>`).join("")}${ls.map((l) => `<url><loc>${c.origin}${listingUrl(l)}</loc><lastmod>${new Date(l.updated).toISOString().slice(0, 10)}</lastmod></url>`).join("")}</urlset>`;
+  return new Response(xml, { headers: { "content-type": "application/xml" } });
+}

@@ -1,0 +1,68 @@
+import { DurableObject } from "cloudflare:workers";
+import { locationRows } from "./locations.js";
+
+// One Durable Object holds the whole database (SQLite). The worker calls it over RPC.
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, phone TEXT,
+    role TEXT DEFAULT 'tenant', pass TEXT, created INTEGER, banned INTEGER DEFAULT 0, admin INTEGER DEFAULT 0,
+    verified INTEGER DEFAULT 0, company TEXT, earb TEXT)`,
+  `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, expires INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS locations (id INTEGER PRIMARY KEY, slug TEXT UNIQUE, name TEXT, town TEXT,
+    town_slug TEXT, county TEXT, lat REAL, lng REAL, level TEXT, guide TEXT, hidden INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS listings (id INTEGER PRIMARY KEY, user_id INTEGER, deal TEXT, type TEXT, title TEXT,
+    description TEXT, price INTEGER, bedrooms INTEGER, bathrooms INTEGER, furnished INTEGER DEFAULT 0,
+    location_id INTEGER, lat REAL, lng REAL, exact_pin INTEGER DEFAULT 0, lister TEXT, amenities TEXT,
+    status TEXT DEFAULT 'pending', note TEXT, created INTEGER, updated INTEGER, expires INTEGER,
+    views INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, cover INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS ix_list ON listings(status, deal, type, location_id)`,
+  `CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY, listing_id INTEGER, ord INTEGER, mime TEXT,
+    hash TEXT, data BLOB)`,
+  `CREATE INDEX IF NOT EXISTS ix_photo ON photos(listing_id)`,
+  `CREATE INDEX IF NOT EXISTS ix_photo_hash ON photos(hash)`,
+  `CREATE TABLE IF NOT EXISTS enquiries (id INTEGER PRIMARY KEY, listing_id INTEGER, to_user INTEGER,
+    from_user INTEGER, message TEXT, created INTEGER, seen INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS favourites (user_id INTEGER, listing_id INTEGER, PRIMARY KEY(user_id, listing_id))`,
+  `CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY, kind TEXT, target_id INTEGER, user_id INTEGER,
+    reason TEXT, created INTEGER, status TEXT DEFAULT 'open')`,
+  `CREATE TABLE IF NOT EXISTS agents (user_id INTEGER PRIMARY KEY, earb TEXT, areas TEXT, bio TEXT,
+    office TEXT, status TEXT DEFAULT 'pending', created INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS agent_requests (id INTEGER PRIMARY KEY, client_id INTEGER, location_id INTEGER,
+    deal TEXT, budget INTEGER, bedrooms INTEGER, move_date TEXT, needs TEXT, status TEXT DEFAULT 'open', created INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS agent_offers (id INTEGER PRIMARY KEY, request_id INTEGER, agent_id INTEGER,
+    fee INTEGER, message TEXT, created INTEGER, status TEXT DEFAULT 'sent')`,
+  `CREATE TABLE IF NOT EXISTS movers (user_id INTEGER PRIMARY KEY, company TEXT, kra TEXT, areas TEXT, bio TEXT,
+    insured INTEGER DEFAULT 0, vehicles TEXT, status TEXT DEFAULT 'pending', created INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS move_requests (id INTEGER PRIMARY KEY, client_id INTEGER, from_loc INTEGER,
+    to_loc INTEGER, move_date TEXT, size TEXT, items TEXT, packing INTEGER DEFAULT 0, status TEXT DEFAULT 'open', created INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS move_bids (id INTEGER PRIMARY KEY, request_id INTEGER, mover_id INTEGER,
+    price INTEGER, message TEXT, created INTEGER, status TEXT DEFAULT 'sent')`,
+  `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, admin_id INTEGER, action TEXT, target TEXT, created INTEGER)`,
+];
+
+export class Database extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    ctx.blockConcurrencyWhile(async () => {
+      for (const s of SCHEMA) this.sql.exec(s);
+      const n = this.sql.exec("SELECT COUNT(*) AS n FROM locations").one().n;
+      if (!n) for (const r of locationRows())
+        this.sql.exec("INSERT OR IGNORE INTO locations (slug,name,town,town_slug,county,lat,lng,level) VALUES (?,?,?,?,?,?,?,?)",
+          r.slug, r.name, r.town, r.town_slug, r.county, r.lat, r.lng, r.level);
+    });
+  }
+  // Rows as plain objects. BLOB columns come back as ArrayBuffer.
+  all(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
+  one(q, ...p) { return this.sql.exec(q, ...p).toArray()[0] || null; }
+  run(q, ...p) {
+    const c = this.sql.exec(q, ...p);
+    c.toArray();
+    const id = this.sql.exec("SELECT last_insert_rowid() AS id").one().id;
+    return { id, changes: c.rowsWritten };
+  }
+  // Several writes in one transaction: [[sql, ...params], ...]
+  tx(list) {
+    return this.ctx.storage.transactionSync(() => list.map(([q, ...p]) => this.run(q, ...p)));
+  }
+}
