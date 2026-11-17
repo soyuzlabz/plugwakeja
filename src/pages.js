@@ -2,7 +2,7 @@
 import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
-const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,loc.name AS loc_name,loc.town";
+const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,loc.name AS loc_name,loc.town";
 
 export async function home(c) {
   const { db, user } = c;
@@ -12,7 +12,7 @@ export async function home(c) {
   const locs = await db.all("SELECT slug,name,town FROM locations WHERE hidden=0 ORDER BY town='Nairobi' DESC, name");
   const body = `
 <section class="hero"><img class="skyline" src="/img/skyline-__THEME__.svg" alt="" aria-hidden="true"><div class="wrap">
-<h1>Find your next keja.<br><span>No viewing fees. No fake listings.</span></h1>
+<h1>Find your next keja.<br><span>Verified agents. No fake listings.</span></h1>
 <p class="lead">Homes for rent and sale across Kenya, posted by owners, outgoing tenants and registered agents we have checked.</p>
 <form class="search" action="/search" method="get">
 <div class="seg" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
@@ -24,7 +24,7 @@ export async function home(c) {
 <div class="chips">${["kilimani", "kileleshwa", "westlands", "ruaka", "syokimau", "kasarani", "nyali", "milimani"].map((s) => `<a href="/houses-for-rent/${s}/">${esc(locs.find((l) => l.slug === s)?.name || s)}</a>`).join("")}</div>
 </div></section>
 <section class="wrap promise">
-<div><h3>Never pay to view</h3><p>Viewings are booked free here. Anyone asking for a viewing fee gets reported and removed.</p></div>
+<div><h3>Know the fee before you go</h3><p>Agents show their viewing fee on the listing. Owners and outgoing tenants show you the house free.</p></div>
 <div><h3>Checked listers</h3><p>Every listing is reviewed before it goes live, and agents must be registered with EARB.</p></div>
 <div><h3>Real availability</h3><p>Listings expire after 30 days unless the lister confirms the house is still free.</p></div>
 </section>
@@ -108,7 +108,7 @@ export async function results(c, s) {
   const what = s.beds && s.beds !== "0" ? `${s.beds === "4" ? "4+" : s.beds}-bedroom ${TYPE_PLURAL[s.type].toLowerCase()}` : s.beds === "0" ? "Bedsitters and studios" : TYPE_PLURAL[s.type];
   const where_ = loc ? (loc.level === "town" ? loc.name : `${loc.name}, ${loc.town}`) : "Kenya";
   const h1 = `${what} for ${s.deal === "rent" ? "rent" : "sale"} in ${where_}`;
-  const desc = `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents. No viewing fees on ${SITE.brand}.`;
+  const desc = `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents on ${SITE.brand}.`;
   const estates = loc?.level === "town" ? await db.all("SELECT slug,name FROM locations WHERE town_slug=? AND level='estate' AND hidden=0 ORDER BY name", loc.town_slug) : [];
   const locs = await db.all("SELECT slug,name,town,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
   const filters = `<form class="filters" method="get" action="/search" id="filters">
@@ -189,6 +189,7 @@ export async function listing(c, id) {
     ["Location", `${l.loc_name}, ${l.town}`],
     ["Listed", ago(l.created)],
     ["Listed by", LISTER[l.lister]],
+    ["Viewing", l.lister === "agent" && l.viewing_fee ? `${kes(l.viewing_fee)} viewing fee, paid to the agent` : "Free viewing"],
   ];
   const expired = l.status === "live" && l.expires < Date.now();
   const status = l.status === "taken" ? `<div class="note note-warn">This home has been let or sold.</div>`
@@ -215,7 +216,7 @@ ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>
 <p class="muted small">${pt.exact ? "The pin shows the exact building." : "The circle shows the general area. The agent shares the exact building when you book a viewing."}</p>
 </div><aside class="side"><div class="box" id="contact">${contact}
 <form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide">${fav ? "Saved ✓" : "Save home"}</button></form></div>
-<div class="box warn"><b>Stay safe.</b> Never pay a viewing fee, booking fee or deposit before you have seen the house, met the owner or agent, and signed an agreement. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a> before you pay.</div>
+<div class="box warn"><b>Stay safe.</b> Pay a viewing fee only to the verified agent, and only the amount shown on the listing. Never pay a deposit or booking fee before you have seen the house and signed an agreement. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a> before you pay.</div>
 <div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>
 <details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">
 <select name="reason">${opts([["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]])}</select>
@@ -243,7 +244,7 @@ export async function locationsIndex(c) {
 const INFO = {
   safety: ["Avoid house hunting scams", "How to spot fake listings and fee scams when looking for a house in Kenya.", `
 <p class="lead">Most house hunting scams follow the same pattern: pay first, see nothing. These rules keep you safe on House Hunting Kenya and anywhere else.</p>
-<ol class="rules"><li><b>Never pay a viewing fee.</b> Viewings on House Hunting Kenya are free. Report anyone who asks for one.</li>
+<ol class="rules"><li><b>Pay viewing fees only to verified agents.</b> Agents set their own viewing fee and show it on the listing. Pay only that amount, only to the agent named on the listing. Owners and outgoing tenants should not charge you to view.</li>
 <li><b>View before you pay anything.</b> No deposit, booking fee or "goodwill" until you have seen the house in person.</li>
 <li><b>Check the agent.</b> Real estate agents must be registered with the Estate Agents Registration Board (EARB). Ask for their registration number and confirm it on the EARB register.</li>
 <li><b>Pay to the right name.</b> Rent and deposits should go to the landlord or the management company, against a signed agreement and a receipt. Be careful if the M-Pesa name does not match.</li>
@@ -253,13 +254,13 @@ const INFO = {
 <p>Lost money or nearly did? <a href="/mulika-mwizi/report">Report the scammer on Mulika Mwizi</a> so others are warned, and <a href="/mulika-mwizi">check any number</a> before you pay.</p>`],
   about: ["About House Hunting Kenya", "House Hunting Kenya (Plug wa Keja) connects tenants and buyers with checked owners, outgoing tenants and registered agents.", `
 <p class="lead">${SITE.tagline}.</p>
-<p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, viewing fees and houses that are suddenly "taken". House Hunting Kenya keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>
-<ul><li>Every listing is reviewed before it goes live.</li><li>Agents must be registered with EARB before they can be hired.</li><li>No viewing fees, ever.</li><li>Listings expire unless the lister confirms they are still available.</li></ul>
+<p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, unknown agents taking viewing fees, and houses that are suddenly "taken". House Hunting Kenya keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>
+<ul><li>Every listing is reviewed before it goes live.</li><li>Agents must be registered with EARB before they can be hired.</li><li>Agents show their viewing fee up front, so you know the cost before you go.</li><li>Listings expire unless the lister confirms they are still available.</li></ul>
 <p>House Hunting Kenya is free for everyone while we grow. It is run by ${SITE.company}, Nairobi.</p>`],
   terms: ["Terms of use", "Terms of use for House Hunting Kenya.", `
 <p>By using House Hunting Kenya you agree to these terms. The service is run by ${SITE.company} ("we").</p>
 <h2>Listings</h2><p>You may only list a property you own, manage, are leaving as a tenant with the landlord's knowledge, or are authorised to market as a registered estate agent. Listings must be accurate, show the real property and the real price. We may edit, pause or remove any listing.</p>
-<h2>Fees</h2><p>Using House Hunting Kenya is currently free. Listers must not ask anyone to pay a viewing fee for a property found on House Hunting Kenya.</p>
+<h2>Fees</h2><p>Using House Hunting Kenya is currently free. Agents may charge a viewing fee that they set themselves. They must show it on the listing and must not charge more than the amount shown. Owners and outgoing tenants must not charge a viewing fee.</p>
 <h2>Agents and movers</h2><p>Agents offering to find homes for clients must hold a valid EARB registration and practising certificate. Movers must be registered businesses. We check documents but do not guarantee anyone's work; agreements are between you and them.</p>
 <h2>Your account</h2><p>Keep your password private. We may suspend accounts that post fake listings, ask for fees, harass users or break the law.</p>
 <h2>Liability</h2><p>House Hunting Kenya is a listings platform. We are not a party to rental or sale agreements. Always view a property and confirm ownership before paying.</p>`],

@@ -59,7 +59,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#0f2c5c"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=9">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=10">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>
@@ -68,7 +68,7 @@ __FONTS__
 <main>${body}</main>
 <footer class="foot"><div class="wrap foot-in">
 <div><a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a><p>${SITE.tagline}.</p>
-<p class="safe">Never pay a viewing fee or deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
+<p class="safe">Pay viewing fees only to verified agents, and never pay a deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
 <div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
 <div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/safety">Avoid scams</a><a href="/mulika-mwizi">Mulika Mwizi: report a scammer</a></div>
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
@@ -89,7 +89,7 @@ export function card(l) {
   const beds = l.type === "land" || l.type === "commercial" ? TYPE_ONE[l.type] : l.bedrooms == 0 ? TYPE_ONE[l.type] : `${l.bedrooms} bed ${TYPE_ONE[l.type]?.toLowerCase()}`;
   return `<article class="card"><a href="${listingUrl(l)}"><div class="card-img">${photo}<span class="tag tag-${l.lister}">${LISTER[l.lister] || ""}</span></div>
 <div class="card-b"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div>
-<h3>${esc(l.title)}</h3><p class="muted">${esc(beds)} · ${esc(l.loc_name)}, ${esc(l.town)}</p></div></a></article>`;
+<h3>${esc(l.title)}</h3><p class="muted">${esc(beds)} · ${esc(l.loc_name)}, ${esc(l.town)}</p><p class="vfee">${l.lister === "agent" && l.viewing_fee ? `Viewing fee ${kes(l.viewing_fee)}` : "Free viewing"}</p></div></a></article>`;
 }
 
 export const empty = (msg, cta = "") => `<div class="empty"><p>${msg}</p>${cta}</div>`;

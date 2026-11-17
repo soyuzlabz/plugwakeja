@@ -52,7 +52,7 @@ export class Database extends DurableObject {
     this.sql = ctx.storage.sql;
     ctx.blockConcurrencyWhile(async () => {
       for (const s of SCHEMA) this.sql.exec(s);
-      for (const a of ["ALTER TABLE scam_reports ADD COLUMN title TEXT", "ALTER TABLE scam_reports ADD COLUMN anon INTEGER DEFAULT 1", "ALTER TABLE scam_reports ADD COLUMN metoo INTEGER DEFAULT 0"])
+      for (const a of ["ALTER TABLE scam_reports ADD COLUMN title TEXT", "ALTER TABLE scam_reports ADD COLUMN anon INTEGER DEFAULT 1", "ALTER TABLE scam_reports ADD COLUMN metoo INTEGER DEFAULT 0", "ALTER TABLE listings ADD COLUMN viewing_fee INTEGER"])
         try { this.sql.exec(a); } catch {}
       const n = this.sql.exec("SELECT COUNT(*) AS n FROM locations").one().n;
       if (!n) for (const r of locationRows())

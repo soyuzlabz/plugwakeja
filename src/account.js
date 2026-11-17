@@ -85,6 +85,7 @@ ${err ? `<p class="note note-warn">${esc(err)}</p>` : ""}
 ${editId ? `<input type="hidden" name="id" value="${editId}">` : ""}
 <fieldset><legend>Who is listing?</legend><div class="seg seg-3">${Object.entries(LISTER).map(([k, t]) => `<label><input type="radio" name="lister" value="${k}"${defLister === k ? " checked" : ""}><span>${k === "owner" ? "Owner / landlord" : t}</span></label>`).join("")}</div>
 <div data-show="agent">${field("EARB registration number", `<input name="earb" value="${esc(l.earb || "")}" placeholder="e.g. EARB/1234">`, "Required for agents. We check it on the EARB register.")}</div>
+<div data-show="agent">${field("Viewing fee (KES)", `<input name="viewing_fee" inputmode="numeric" value="${esc(l.viewing_fee ?? "")}" placeholder="0 for free viewing">`, "You set this. It is shown on the listing so tenants know the cost before they call.")}</div>
 <div data-show="tenant"><label class="chk"><input type="checkbox" name="consent" value="1"${l.consent ? " checked" : ""}> The landlord or caretaker knows I am listing this house.</label></div></fieldset>
 <fieldset><legend>The property</legend>
 <div class="seg"><label><input type="radio" name="deal" value="rent"${l.deal !== "sale" ? " checked" : ""}><span>For rent</span></label><label><input type="radio" name="deal" value="sale"${l.deal === "sale" ? " checked" : ""}><span>For sale</span></label></div>
@@ -105,7 +106,7 @@ ${field("Estate or area", `<select name="location_id" id="locsel" required><opti
 ${photos.length ? `<div class="thumbs">${photos.map((p) => `<label><img src="/photo/${p.id}" alt=""><span class="chk"><input type="checkbox" name="remove" value="${p.id}"> Remove</span></label>`).join("")}</div>` : ""}
 ${field("Add photos", `<input type="file" name="photos" accept="image/*" multiple id="photoin">`, "Up to 12 clear photos: living room, bedrooms, kitchen, bathroom and outside. Real photos only.")}
 <div class="thumbs" id="preview"></div></fieldset>
-<label class="chk"><input type="checkbox" required> This listing is real, the price is correct, and I will not ask anyone for a viewing fee.</label>
+<label class="chk"><input type="checkbox" required> This listing is real, the price is correct, and I will not charge more than the viewing fee shown.</label>
 <button class="btn btn-sun wide" id="postbtn">${editId ? "Save changes" : "Submit for review"}</button></form></div>`;
   return html(page({ title: "Post a property", body, user, noindex: true,
     head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>` }), err ? 400 : 200);
@@ -127,7 +128,7 @@ export async function postSave(c) {
     type: TYPE_ONE[g("type")] && g("type") !== "houses" ? g("type") : "apartments", title: g("title").slice(0, 90),
     price: parseInt(g("price").replace(/\D/g, "")) || 0, bedrooms: Math.min(5, +g("bedrooms") || 0), bathrooms: Math.min(4, +g("bathrooms") || 1),
     furnished: f.get("furnished") ? 1 : 0, description: g("description").slice(0, 4000), location_id: +g("location_id") || 0,
-    lat: parseFloat(g("lat")), lng: parseFloat(g("lng")), exact_pin: 0, earb: g("earb").slice(0, 40), consent: f.get("consent") ? 1 : 0,
+    lat: parseFloat(g("lat")), lng: parseFloat(g("lng")), exact_pin: 0, earb: g("earb").slice(0, 40), viewing_fee: g("lister") === "agent" ? parseInt(g("viewing_fee").replace(/\D/g, "")) || 0 : null, consent: f.get("consent") ? 1 : 0,
     amen: f.getAll("amen").map(String).filter((a) => AMENITIES.some(([k]) => k === a)),
   };
   const loc = v.location_id && await db.one("SELECT * FROM locations WHERE id=?", v.location_id);
@@ -157,15 +158,15 @@ export async function postSave(c) {
   const auto = (await db.one("SELECT v FROM settings WHERE k='auto_approve'"))?.v === "1";
   const now = Date.now();
   const status = user.admin ? "live" : auto && !note && (old?.status === "live" || !old) ? "live" : "pending";
-  const cols = [v.lister, v.deal, v.type, v.title, v.description, v.price, v.bedrooms, v.bathrooms, v.furnished, v.location_id, v.lat, v.lng, v.exact_pin, JSON.stringify(v.amen)];
+  const cols = [v.lister, v.deal, v.type, v.title, v.description, v.price, v.bedrooms, v.bathrooms, v.furnished, v.location_id, v.lat, v.lng, v.exact_pin, JSON.stringify(v.amen), v.viewing_fee];
   let lid = id;
   if (id) {
-    await db.run(`UPDATE listings SET lister=?,deal=?,type=?,title=?,description=?,price=?,bedrooms=?,bathrooms=?,furnished=?,location_id=?,lat=?,lng=?,exact_pin=?,amenities=?,status=?,note=?,updated=? WHERE id=?`,
+    await db.run(`UPDATE listings SET lister=?,deal=?,type=?,title=?,description=?,price=?,bedrooms=?,bathrooms=?,furnished=?,location_id=?,lat=?,lng=?,exact_pin=?,amenities=?,viewing_fee=?,status=?,note=?,updated=? WHERE id=?`,
       ...cols, old.status === "live" && !note && !files.length ? "live" : status, note || null, now, id);
     for (const r of removed) await db.run("DELETE FROM photos WHERE id=? AND listing_id=?", r, id);
   } else {
-    lid = (await db.run(`INSERT INTO listings (lister,deal,type,title,description,price,bedrooms,bathrooms,furnished,location_id,lat,lng,exact_pin,amenities,status,note,created,updated,expires,user_id)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...cols, status, note || null, now, now, now + 30 * DAY, user.id)).id;
+    lid = (await db.run(`INSERT INTO listings (lister,deal,type,title,description,price,bedrooms,bathrooms,furnished,location_id,lat,lng,exact_pin,amenities,viewing_fee,status,note,created,updated,expires,user_id)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...cols, status, note || null, now, now, now + 30 * DAY, user.id)).id;
   }
   let ord = keep;
   for (let i = 0; i < files.length; i++) {

@@ -51,7 +51,7 @@ export async function page_(c) {
       result = v.n
         ? `<div class="mm-result bad"><h2>Warning: ${esc(show(num))} has ${plural(v.n, "confirmed story", "confirmed stories")}</h2><p>People reported losing about <b>${kes(v.lost)}</b> to this number, most recently ${ago(v.last)}. Reported as: ${String(v.kinds).split(",").map((k) => esc(KIND[k] || k)).join("; ")}.</p><p><b>Do not send money to this number.</b> <a href="/mulika-mwizi/${v.first}">Read the story</a></p></div>`
         : p ? `<div class="mm-result mid"><h2>${esc(show(num))} has a story waiting for review</h2><p>Our team has not confirmed it yet. Be very careful, and do not pay before you view the house and sign an agreement.</p></div>`
-        : `<div class="mm-result ok"><h2>No stories about ${esc(show(num))} yet</h2><p>That does not prove the number is safe. Never pay a viewing fee, and never pay a deposit before you have seen the house and signed an agreement.</p></div>`;
+        : `<div class="mm-result ok"><h2>No stories about ${esc(show(num))} yet</h2><p>That does not prove the number is safe. Pay viewing fees only to verified agents, and never pay a deposit before you have seen the house and signed an agreement.</p></div>`;
     }
   }
   const per = 20;
@@ -72,7 +72,7 @@ ${posts.length ? `<div class="mm-list">${posts.map((r) => `<article class="mm-po
 <p class="small muted">${esc(author(r))} · ${ago(r.created)} · ${plural(r.nc, "comment")} · ${plural(r.metoo || 0, "person", "people")} said “this happened to me too”</p></article>`).join("")}</div>
 ${stats.n > pg * per || pg > 1 ? `<nav class="pager">${pg > 1 ? `<a href="/mulika-mwizi?page=${pg - 1}">Newer</a>` : ""}${stats.n > pg * per ? `<a href="/mulika-mwizi?page=${pg + 1}">Older</a>` : ""}</nav>` : ""}`
     : empty("No stories yet. Were you scammed while house hunting? Share it to warn others.", `<a class="btn" href="/mulika-mwizi/report">Share your story</a>`)}</section>
-<aside class="side"><div class="box warn"><h3>Signs of a house hunting scam</h3><ul class="small"><li>Asks for a viewing, booking or “goodwill” fee before you see the house</li><li>The house is suddenly “taken” after you pay</li><li>Rent far below other homes in the area</li><li>Pressure to pay today because “many people want it”</li><li>The M-Pesa name does not match the landlord or agency</li><li>Refuses to show ID or an EARB registration number</li></ul></div>
+<aside class="side"><div class="box warn"><h3>Signs of a house hunting scam</h3><ul class="small"><li>Asks for a booking or “goodwill” fee before you have seen the house</li><li>Asks for a viewing fee but is not a verified agent, or asks for more than the listed fee</li><li>The house is suddenly “taken” after you pay</li><li>Rent far below other homes in the area</li><li>Pressure to pay today because “many people want it”</li><li>The M-Pesa name does not match the landlord or agency</li><li>Refuses to show ID or an EARB registration number</li></ul></div>
 ${POLICE}${RULES}<div class="box"><h3>Named wrongly?</h3><p class="small">If a story about you is not true, <a href="/contact">contact us</a> with proof. We review every complaint.</p></div></aside></div></div>`;
   return html(page({ title: "Mulika Mwizi: expose house hunting scammers", desc: "Stories from Kenyan house hunters about scams, and a free check for phone, till and paybill numbers before you pay.", body, user, canonical: "/mulika-mwizi", origin: c.origin, noindex: !!raw || pg > 1 }));
 }
