@@ -264,9 +264,9 @@ const INFO = {
 <h2>What we collect</h2><p>Your name, email, phone number and password (stored scrambled), the listings, photos and messages you post, and for agents and movers the registration details you send for checking. We also keep basic logs to keep the service secure.</p>
 <h2>Why</h2><p>To run your account, show your listings, pass your messages to the person you contact, check agents and movers, and stop fraud.</p>
 <h2>Who sees it</h2><p>Your name is shown on your listings. Your phone number is shown only to signed-in users who open your listing. We do not sell your data.</p>
-<h2>Your rights</h2><p>You can ask to see, correct or delete your data at any time from your account or by <a href="/contact">contacting us</a>. Deleting your account removes your listings and photos.</p>`],
+<h2>Your rights</h2><p>You can ask to see, correct or delete your data at any time from your account or by emailing <a href="mailto:${SITE.email}">${SITE.email}</a>. Deleting your account removes your listings and photos.</p>`],
   contact: ["Contact us", "Contact the Plug wa Keja team.", `
-<p class="lead">Questions, reports or partnerships: we would like to hear from you.</p>
+<p class="lead">Questions, reports or partnerships: we would like to hear from you.</p><p>Email: <a href="mailto:${SITE.email}">${SITE.email}</a></p>
 <form method="post" action="/contact" class="form"><label class="f"><span>Your name</span><input name="name" required></label>
 <label class="f"><span>Email or phone</span><input name="reply" required></label><label class="f"><span>Message</span><textarea name="message" rows="5" required></textarea></label>
 <button class="btn btn-sun">Send</button></form>`],
