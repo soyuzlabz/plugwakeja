@@ -6,6 +6,7 @@
   "durable_objects": { "bindings": [{ "name": "DB", "class_name": "Database" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Database"] }],
   "observability": { "enabled": true },
+  "workers_dev": true,
   "routes": [
     { "pattern": "househuntingkenya.com", "custom_domain": true },
     { "pattern": "www.househuntingkenya.com", "custom_domain": true }
