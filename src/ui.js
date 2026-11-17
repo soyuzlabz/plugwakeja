@@ -56,10 +56,10 @@ export function page({ title, desc = SITE.tagline + ". Verified homes for rent a
 <title>${esc(t)}</title><meta name="description" content="${esc(desc)}">
 ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noindex ? `<meta name="robots" content="noindex">` : ""}
 <meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}">
-<meta name="theme-color" content="#14213d"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f2c5c"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=7">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=9">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>
@@ -78,7 +78,7 @@ __FONTS__
 }
 
 export const THEMES = {
-  night: { name: "Nairobi Night", fonts: "family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700", color: "#14213d" },
+  night: { name: "Nairobi Blue & Red", fonts: "family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700", color: "#0f2c5c" },
   jacaranda: { name: "Jacaranda", fonts: "family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800", color: "#2e1a47" },
   coast: { name: "Coast Daylight", fonts: "family=Manrope:wght@400;500;600;700;800", color: "#0b3c49" },
 };
