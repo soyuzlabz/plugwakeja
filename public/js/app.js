@@ -24,6 +24,14 @@
     else L.circle(p, { radius: 400, color: "#14213d", fillColor: "#f5b700", fillOpacity: 0.25, weight: 2 }).addTo(m);
   }
 
+  // Inside the Android app: hardware back goes back a page, or closes the app on the home page.
+  const cap = window.Capacitor;
+  if (cap && cap.isNativePlatform && cap.isNativePlatform()) {
+    document.documentElement.classList.add("in-app");
+    const App = cap.Plugins && cap.Plugins.App;
+    App && App.addListener("backButton", ({ canGoBack }) => (canGoBack && location.pathname !== "/" ? history.back() : App.exitApp()));
+  }
+
   const form = $("#postform");
   if (!form) return;
 
