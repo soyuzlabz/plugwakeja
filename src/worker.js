@@ -23,6 +23,8 @@ export default {
     // Static files
     if (/^\/(css|js|img)\/|^\/(manifest\.json|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
     if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nSitemap: ${url.origin}/sitemap.xml\n`);
+    // Old temporary address -> real domain
+    if (url.hostname.endsWith(".workers.dev")) return Response.redirect("https://househuntingkenya.com" + path + url.search, 301);
     // Canonical host: drop www.
     if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
 
