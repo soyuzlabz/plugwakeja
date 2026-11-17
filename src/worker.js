@@ -78,7 +78,7 @@ async function route(c, path) {
   if ((x = m(/^\/listing\/(\d+)(?:-[a-z0-9-]*)?$/))) { const out = await P.listing(c, +x[1]); return out ? html(out) : null; }
   if ((x = m(/^\/photo\/(\d+)$/))) return A.photo(c, +x[1]);
   if (path === "/locations/" || path === "/locations") return html(await P.locationsIndex(c));
-  if (["/safety", "/about", "/terms", "/privacy"].includes(path)) return html(P.info(c, path.slice(1)));
+  if (["/safety", "/about", "/terms", "/privacy", "/delete-account"].includes(path)) return html(P.info(c, path.slice(1)));
   if (path === "/contact") return M === "POST" ? A.contactSave(c) : html(P.info(c, "contact"));
   if (path === "/sitemap.xml") return P.sitemap(c);
 

@@ -270,6 +270,13 @@ const INFO = {
 <h2>Why</h2><p>To run your account, show your listings, pass your messages to the person you contact, check agents and movers, and stop fraud.</p>
 <h2>Who sees it</h2><p>Your name is shown on your listings. Your phone number is shown only to signed-in users who open your listing. We do not sell your data.</p>
 <h2>Your rights</h2><p>You can ask to see, correct or delete your data at any time from your account or by emailing <a href="mailto:${SITE.email}">${SITE.email}</a>. Deleting your account removes your listings and photos.</p>`],
+  "delete-account": ["Delete your account", "How to delete your House Hunting Kenya (Plug wa Keja) account and data.", `
+<p class="lead">You can delete your House Hunting Kenya account and data at any time, on the website or in the House Hunting Kenya app.</p>
+<h2>Delete it yourself</h2><ol class="rules"><li>Sign in at <a href="/login?next=/account%23profile">househuntingkenya.com/login</a> (or in the app).</li><li>Open <b>My account</b>, then <b>Profile</b>.</li><li>Open <b>Delete my account</b>, type <b>DELETE</b> and confirm.</li></ol>
+<h2>Or ask us</h2><p>Email <a href="mailto:${SITE.email}">${SITE.email}</a> from the email address on your account and ask us to delete it. We do this within 7 days.</p>
+<h2>What is deleted</h2><p>Your account (name, email, phone number, password), your listings and their photos, your saved homes, and your agent or mover profile are deleted straight away.</p>
+<h2>What is kept</h2><p>Messages you already sent stay with the people you sent them to. Stories you shared on Mulika Mwizi stay published as “Anonymous” without your name or contact details; ask us if you want them removed too. Records of admin actions are kept for up to 12 months for security.</p>
+<h2>Delete only some data</h2><p>You can delete any single listing from <b>My account</b>, or email us to remove a specific story, comment or message.</p>`],
   contact: ["Contact us", "Contact the House Hunting Kenya team.", `
 <p class="lead">Questions, reports or partnerships: we would like to hear from you.</p><p>Email: <a href="mailto:${SITE.email}">${SITE.email}</a></p>
 <form method="post" action="/contact" class="form"><label class="f"><span>Your name</span><input name="name" required></label>
