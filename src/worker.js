@@ -24,6 +24,7 @@ export default {
     const path = url.pathname;
     // Static files
     if (/^\/(css|js|img)\/|^\/(manifest\.json|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
+    if (path === "/google1dbfca29273a7c11.html") return new Response("google-site-verification: google1dbfca29273a7c11.html", { headers: { "content-type": "text/html; charset=utf-8" } });
     if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${url.origin}/sitemap.xml\n`);
     // Old temporary address -> real domain
     if (url.hostname.endsWith(".workers.dev")) return Response.redirect("https://househuntingkenya.com" + path + url.search, 301);
