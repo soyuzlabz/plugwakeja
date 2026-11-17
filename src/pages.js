@@ -12,8 +12,8 @@ export async function home(c) {
   const locs = await db.all("SELECT slug,name,town FROM locations WHERE hidden=0 ORDER BY town='Nairobi' DESC, name");
   const body = `
 <section class="hero"><img class="skyline" src="/img/skyline-__THEME__.svg" alt="" aria-hidden="true"><div class="wrap">
-<h1>Find your next keja.<br><span>Verified agents. No fake listings.</span></h1>
-<p class="lead">Homes for rent and sale across Kenya, posted by owners, outgoing tenants and registered agents we have checked.</p>
+<h1>Your next home, verified.<br><span>Real listings. Checked agents. Every town in Kenya.</span></h1>
+<p class="lead">Rent or buy from owners and registered agents you can trust.</p>
 <form class="search" action="/search" method="get">
 <div class="seg" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
 <input class="s-loc" name="loc" list="loclist" placeholder="Estate or town, e.g. Kilimani" autocomplete="off" aria-label="Location">
