@@ -37,7 +37,7 @@ export const LISTER = { owner: "Owner", agent: "Registered agent", tenant: "Outg
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const kes = (n) => "KES " + Number(n || 0).toLocaleString("en-KE");
-export const plural = (n, w) => `${n} ${w}${n == 1 ? "" : "s"}`;
+export const plural = (n, w, p) => `${n} ${n == 1 ? w : p || w + "s"}`;
 export const ago = (t) => {
   const d = Math.floor((Date.now() - t) / 86400000);
   return d < 1 ? "today" : d == 1 ? "yesterday" : d < 30 ? `${d} days ago` : new Date(t).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" });
@@ -59,7 +59,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#14213d"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=5">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=7">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>

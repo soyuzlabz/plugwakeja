@@ -36,10 +36,10 @@ p{margin:0 0 1em}.lead{font-size:1.12rem;color:var(--muted);max-width:62ch}.mute
 .nav .btn{color:var(--ink)}.nav .btn:hover{color:var(--ink)}
 
 /* hero */
-.hero{background:linear-gradient(#14213d 0%,#162750 60%,#14213d 100%);color:#fff;padding:56px 0 250px;position:relative;overflow:hidden}
-.hero .skyline{position:absolute;left:0;bottom:0;width:100%;height:300px;object-fit:cover;object-position:50% 100%;pointer-events:none}
+.hero{background:linear-gradient(#14213d 0%,#162750 60%,#14213d 100%);color:#fff;padding:56px 0 330px;position:relative;overflow:hidden}
+.hero .skyline{position:absolute;left:0;bottom:0;width:100%;height:340px;object-fit:cover;object-position:50% 100%;pointer-events:none}
 .hero .wrap{position:relative;z-index:1}
-@media(max-width:760px){.hero{padding-bottom:170px}.hero .skyline{height:200px}}
+@media(max-width:760px){.hero{padding-bottom:210px}.hero .skyline{height:210px;object-position:42% 100%}}
 .hero h1{font-size:clamp(2.2rem,6vw,4rem);max-width:15ch;position:relative;z-index:1}.hero h1 span{color:var(--sun);font-size:.62em;display:block;margin-top:.25em}
 .hero .lead{color:#c9d2e3;position:relative;z-index:1}
 .search{position:relative;z-index:1;display:grid;grid-template-columns:auto 1.6fr 1fr 1fr auto;gap:8px;background:#fff;padding:8px;border-radius:16px;max-width:980px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
@@ -227,3 +227,12 @@ legend{font-family:var(--h);font-weight:800;font-size:1.1rem;padding:0 6px}
 .mm-grid{display:grid;grid-template-columns:1fr 340px;gap:32px}@media(max-width:900px){.mm-grid{grid-template-columns:1fr}}
 .mm-num{font-family:var(--h);font-size:1.15rem;letter-spacing:.02em}
 .box h3{margin-bottom:6px}
+.mm-list{display:flex;flex-direction:column;gap:12px}
+.mm-post{border:1px solid var(--line);border-left:4px solid #b3261e;border-radius:var(--r);padding:16px 18px}
+.mm-post a{text-decoration:none;color:var(--ink)}.mm-post h3{font-size:1.15rem;margin-bottom:4px}.mm-post p{margin:4px 0}
+.mm-meta{font-size:.9rem;color:var(--muted)}
+.mm-story h1{margin-top:6px}.mm-body{font-size:1.05rem;margin:18px 0;max-width:68ch}
+.mm-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mm-c{border-top:1px solid var(--line);padding:12px 0}.mm-c p{margin:2px 0}
+.mm-mod{display:inline}
+.mm-adm .row-b{gap:8px}

@@ -39,6 +39,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS scam_reports (id INTEGER PRIMARY KEY, number TEXT, used_name TEXT, kind TEXT, platform TEXT, link TEXT,
     location_id INTEGER, amount INTEGER DEFAULT 0, happened TEXT, story TEXT, reporter_id INTEGER, status TEXT DEFAULT 'pending', created INTEGER, verified_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS ix_scam ON scam_reports(number, status)`,
+  `CREATE TABLE IF NOT EXISTS mm_comments (id INTEGER PRIMARY KEY, post_id INTEGER, user_id INTEGER, body TEXT, created INTEGER, hidden INTEGER DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS ix_mmc ON mm_comments(post_id)`,
   `CREATE TABLE IF NOT EXISTS scam_evidence (id INTEGER PRIMARY KEY, report_id INTEGER, mime TEXT, data BLOB)`,
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, admin_id INTEGER, action TEXT, target TEXT, created INTEGER)`,
@@ -50,6 +52,8 @@ export class Database extends DurableObject {
     this.sql = ctx.storage.sql;
     ctx.blockConcurrencyWhile(async () => {
       for (const s of SCHEMA) this.sql.exec(s);
+      for (const a of ["ALTER TABLE scam_reports ADD COLUMN title TEXT", "ALTER TABLE scam_reports ADD COLUMN anon INTEGER DEFAULT 1", "ALTER TABLE scam_reports ADD COLUMN metoo INTEGER DEFAULT 0"])
+        try { this.sql.exec(a); } catch {}
       const n = this.sql.exec("SELECT COUNT(*) AS n FROM locations").one().n;
       if (!n) for (const r of locationRows())
         this.sql.exec("INSERT OR IGNORE INTO locations (slug,name,town,town_slug,county,lat,lng,level) VALUES (?,?,?,?,?,?,?,?)",

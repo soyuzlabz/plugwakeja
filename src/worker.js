@@ -107,6 +107,8 @@ async function route(c, path) {
   if (path === "/mulika-mwizi") return MM.page_(c);
   if (path === "/mulika-mwizi/report") return MM.report(c);
   if ((x = m(/^\/mulika-mwizi\/evidence\/(\d+)$/))) return MM.evidence(c, +x[1]);
+  if (path === "/mulika-mwizi/mod" && M === "POST") return MM.mod(c);
+  if ((x = m(/^\/mulika-mwizi\/(\d+)$/))) return MM.post(c, +x[1]);
   if (path === "/themes") return html(themesPage(c));
   if (path === "/admin/claim") return claim(c);
   if ((x = m(/^\/admin(?:\/([a-z]+))?\/?$/))) return admin(c, x[1] || "");
