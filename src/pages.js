@@ -11,7 +11,7 @@ export async function home(c) {
   const towns = await db.all(`SELECT loc.town_slug AS slug, loc.town AS name, COUNT(l.id) AS n FROM locations loc LEFT JOIN listings l ON l.location_id=loc.id AND ${LIVE} GROUP BY loc.town_slug ORDER BY n DESC, loc.town LIMIT 12`, now);
   const locs = await db.all("SELECT slug,name,town FROM locations WHERE hidden=0 ORDER BY town='Nairobi' DESC, name");
   const body = `
-<section class="hero"><div class="wrap">
+<section class="hero"><img class="skyline" src="/img/skyline.svg" alt="" aria-hidden="true"><div class="wrap">
 <h1>Find your next keja.<br><span>No viewing fees. No fake listings.</span></h1>
 <p class="lead">Homes for rent and sale across Kenya, posted by owners, outgoing tenants and registered agents we have checked.</p>
 <form class="search" action="/search" method="get">
@@ -27,6 +27,10 @@ export async function home(c) {
 <div><h3>Never pay to view</h3><p>Viewings are booked free here. Anyone asking for a viewing fee gets reported and removed.</p></div>
 <div><h3>Checked listers</h3><p>Every listing is reviewed before it goes live, and agents must be registered with EARB.</p></div>
 <div><h3>Real availability</h3><p>Listings expire after 30 days unless the lister confirms the house is still free.</p></div>
+</section>
+<section class="wrap showcase">
+<a href="/apartments-for-rent/" class="show-t"><img src="/img/skyline.svg" alt="" style="object-position:42% 100%"><div><h2>High-rise apartments</h2><p>Modern towers with lifts, gyms and city views, from Kilimani to Nyali.</p><span class="btn btn-sun sm">Browse apartments</span></div></a>
+<a href="/mansions-for-sale/" class="show-t"><img src="/img/skyline.svg" alt="" style="object-position:100% 100%"><div><h2>Mansions &amp; villas</h2><p>Family homes with gardens, pools and space, in Karen, Runda and beyond.</p><span class="btn btn-sun sm">Browse mansions</span></div></a>
 </section>
 <section class="wrap sec"><div class="sec-h"><h2>Latest homes</h2><a href="/houses-for-rent/">See all</a></div>
 ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : empty("We are just opening. Be among the first to list a house.", `<a class="btn" href="/post">Post a property free</a>`)}</section>
@@ -104,7 +108,7 @@ export async function results(c, s) {
   const what = s.beds && s.beds !== "0" ? `${s.beds === "4" ? "4+" : s.beds}-bedroom ${TYPE_PLURAL[s.type].toLowerCase()}` : s.beds === "0" ? "Bedsitters and studios" : TYPE_PLURAL[s.type];
   const where_ = loc ? (loc.level === "town" ? loc.name : `${loc.name}, ${loc.town}`) : "Kenya";
   const h1 = `${what} for ${s.deal === "rent" ? "rent" : "sale"} in ${where_}`;
-  const desc = `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents. No viewing fees on ${SITE.name}.`;
+  const desc = `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents. No viewing fees on ${SITE.brand}.`;
   const estates = loc?.level === "town" ? await db.all("SELECT slug,name FROM locations WHERE town_slug=? AND level='estate' AND hidden=0 ORDER BY name", loc.town_slug) : [];
   const locs = await db.all("SELECT slug,name,town,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
   const filters = `<form class="filters" method="get" action="/search" id="filters">
@@ -190,7 +194,7 @@ export async function listing(c, id) {
   const status = l.status === "taken" ? `<div class="note note-warn">This home has been let or sold.</div>`
     : expired ? `<div class="note note-warn">This listing has not been confirmed in the last 30 days and may no longer be available.</div>`
     : l.status !== "live" ? `<div class="note">Only you can see this listing. Status: <b>${esc(l.status)}</b>${l.note ? ` — ${esc(l.note)}` : ""}</div>` : "";
-  const msg = encodeURIComponent(`Hi, I saw your listing "${l.title}" on Plug wa Keja (${c.origin}${listingUrl(l)}). Is it still available?`);
+  const msg = encodeURIComponent(`Hi, I saw your listing "${l.title}" on House Hunting Kenya (${c.origin}${listingUrl(l)}). Is it still available?`);
   const contact = !user
     ? `<a class="btn btn-sun wide" href="/login?next=${encodeURIComponent(listingUrl(l))}">Sign in to contact</a><p class="muted small">A free account keeps scammers out and lets you save homes.</p>`
     : user.id === l.user_id ? `<a class="btn wide" href="/post?edit=${l.id}">Edit listing</a>`
@@ -212,7 +216,7 @@ ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>
 </div><aside class="side"><div class="box" id="contact">${contact}
 <form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide">${fav ? "Saved ✓" : "Save home"}</button></form></div>
 <div class="box warn"><b>Stay safe.</b> Never pay a viewing fee, booking fee or deposit before you have seen the house, met the owner or agent, and signed an agreement.</div>
-<div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on Plug wa Keja since ${new Date(l.u_created).getFullYear()}</p>
+<div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>
 <details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">
 <select name="reason">${opts([["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]])}</select>
 <button class="btn btn-ghost">Send report</button></form></details></div></aside></div></div>
@@ -238,8 +242,8 @@ export async function locationsIndex(c) {
 
 const INFO = {
   safety: ["Avoid house hunting scams", "How to spot fake listings and fee scams when looking for a house in Kenya.", `
-<p class="lead">Most house hunting scams follow the same pattern: pay first, see nothing. These rules keep you safe on Plug wa Keja and anywhere else.</p>
-<ol class="rules"><li><b>Never pay a viewing fee.</b> Viewings on Plug wa Keja are free. Report anyone who asks for one.</li>
+<p class="lead">Most house hunting scams follow the same pattern: pay first, see nothing. These rules keep you safe on House Hunting Kenya and anywhere else.</p>
+<ol class="rules"><li><b>Never pay a viewing fee.</b> Viewings on House Hunting Kenya are free. Report anyone who asks for one.</li>
 <li><b>View before you pay anything.</b> No deposit, booking fee or "goodwill" until you have seen the house in person.</li>
 <li><b>Check the agent.</b> Real estate agents must be registered with the Estate Agents Registration Board (EARB). Ask for their registration number and confirm it on the EARB register.</li>
 <li><b>Pay to the right name.</b> Rent and deposits should go to the landlord or the management company, against a signed agreement and a receipt. Be careful if the M-Pesa name does not match.</li>
@@ -247,25 +251,25 @@ const INFO = {
 <li><b>Too cheap is a warning.</b> A two-bedroom in Kilimani for half the usual rent is almost always a scam.</li>
 <li><b>Get it in writing.</b> Agree in writing how and when your deposit will be refunded, and photograph the house when you move in.</li></ol>
 <p>Seen something wrong? Use "Report this listing" on any listing page or <a href="/contact">contact us</a>.</p>`],
-  about: ["About Plug wa Keja", "Plug wa Keja (House Hunting Kenya) connects tenants and buyers with checked owners, outgoing tenants and registered agents.", `
+  about: ["About House Hunting Kenya", "House Hunting Kenya (Plug wa Keja) connects tenants and buyers with checked owners, outgoing tenants and registered agents.", `
 <p class="lead">${SITE.tagline}.</p>
-<p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, viewing fees and houses that are suddenly "taken". Plug wa Keja keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>
+<p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, viewing fees and houses that are suddenly "taken". House Hunting Kenya keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>
 <ul><li>Every listing is reviewed before it goes live.</li><li>Agents must be registered with EARB before they can be hired.</li><li>No viewing fees, ever.</li><li>Listings expire unless the lister confirms they are still available.</li></ul>
-<p>Plug wa Keja is free for everyone while we grow. It is run by ${SITE.company}, Nairobi.</p>`],
-  terms: ["Terms of use", "Terms of use for Plug wa Keja.", `
-<p>By using Plug wa Keja you agree to these terms. The service is run by ${SITE.company} ("we").</p>
+<p>House Hunting Kenya is free for everyone while we grow. It is run by ${SITE.company}, Nairobi.</p>`],
+  terms: ["Terms of use", "Terms of use for House Hunting Kenya.", `
+<p>By using House Hunting Kenya you agree to these terms. The service is run by ${SITE.company} ("we").</p>
 <h2>Listings</h2><p>You may only list a property you own, manage, are leaving as a tenant with the landlord's knowledge, or are authorised to market as a registered estate agent. Listings must be accurate, show the real property and the real price. We may edit, pause or remove any listing.</p>
-<h2>Fees</h2><p>Using Plug wa Keja is currently free. Listers must not ask anyone to pay a viewing fee for a property found on Plug wa Keja.</p>
+<h2>Fees</h2><p>Using House Hunting Kenya is currently free. Listers must not ask anyone to pay a viewing fee for a property found on House Hunting Kenya.</p>
 <h2>Agents and movers</h2><p>Agents offering to find homes for clients must hold a valid EARB registration and practising certificate. Movers must be registered businesses. We check documents but do not guarantee anyone's work; agreements are between you and them.</p>
 <h2>Your account</h2><p>Keep your password private. We may suspend accounts that post fake listings, ask for fees, harass users or break the law.</p>
-<h2>Liability</h2><p>Plug wa Keja is a listings platform. We are not a party to rental or sale agreements. Always view a property and confirm ownership before paying.</p>`],
-  privacy: ["Privacy notice", "How Plug wa Keja collects and uses personal data under Kenya's Data Protection Act, 2019.", `
-<p>${SITE.company} is the data controller for Plug wa Keja and handles personal data under Kenya's Data Protection Act, 2019.</p>
+<h2>Liability</h2><p>House Hunting Kenya is a listings platform. We are not a party to rental or sale agreements. Always view a property and confirm ownership before paying.</p>`],
+  privacy: ["Privacy notice", "How House Hunting Kenya collects and uses personal data under Kenya's Data Protection Act, 2019.", `
+<p>${SITE.company} is the data controller for House Hunting Kenya and handles personal data under Kenya's Data Protection Act, 2019.</p>
 <h2>What we collect</h2><p>Your name, email, phone number and password (stored scrambled), the listings, photos and messages you post, and for agents and movers the registration details you send for checking. We also keep basic logs to keep the service secure.</p>
 <h2>Why</h2><p>To run your account, show your listings, pass your messages to the person you contact, check agents and movers, and stop fraud.</p>
 <h2>Who sees it</h2><p>Your name is shown on your listings. Your phone number is shown only to signed-in users who open your listing. We do not sell your data.</p>
 <h2>Your rights</h2><p>You can ask to see, correct or delete your data at any time from your account or by emailing <a href="mailto:${SITE.email}">${SITE.email}</a>. Deleting your account removes your listings and photos.</p>`],
-  contact: ["Contact us", "Contact the Plug wa Keja team.", `
+  contact: ["Contact us", "Contact the House Hunting Kenya team.", `
 <p class="lead">Questions, reports or partnerships: we would like to hear from you.</p><p>Email: <a href="mailto:${SITE.email}">${SITE.email}</a></p>
 <form method="post" action="/contact" class="form"><label class="f"><span>Your name</span><input name="name" required></label>
 <label class="f"><span>Email or phone</span><input name="reply" required></label><label class="f"><span>Message</span><textarea name="message" rows="5" required></textarea></label>

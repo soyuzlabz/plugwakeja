@@ -2,6 +2,7 @@
 export const SITE = {
   name: "Plug wa Keja",
   full: "House Hunting Kenya – Plug wa Keja",
+  brand: "House Hunting Kenya",
   tagline: "Plugging Kenyans into better homes",
   company: "Soyuz Developers",
   email: "househuntingkenya.help@gmail.com",
@@ -17,11 +18,12 @@ export const TYPES = [
   ["bungalows", "Bungalows", "Bungalow"],
   ["townhouses", "Townhouses", "Townhouse"],
   ["land", "Land", "Land"],
+  ["mansions", "Mansions & villas", "Mansion / villa"],
   ["commercial", "Commercial property", "Commercial"],
 ];
 export const TYPE_ONE = Object.fromEntries(TYPES.map(([s, , one]) => [s, one]));
 export const TYPE_PLURAL = Object.fromEntries(TYPES.map(([s, pl]) => [s, pl]));
-export const HOME_TYPES = ["apartments", "bedsitters", "single-rooms", "studios", "maisonettes", "bungalows", "townhouses"];
+export const HOME_TYPES = ["apartments", "bedsitters", "single-rooms", "studios", "maisonettes", "bungalows", "townhouses", "mansions"];
 
 export const AMENITIES = [
   ["water", "Reliable water"], ["borehole", "Borehole"], ["backup", "Backup power"], ["parking", "Parking"],
@@ -42,10 +44,10 @@ export const ago = (t) => {
 };
 export const listingUrl = (l) => `/listing/${l.id}-${String(l.title || "home").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
 
-const LOGO = `<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 19 20 7l14 12v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z" fill="var(--ink)"/><path d="M16 22v-5M24 22v-5" stroke="var(--sun)" stroke-width="3" stroke-linecap="round"/><path d="M13 22h14v3a7 7 0 0 1-14 0Z" fill="var(--sun)"/><path d="M20 32v3" stroke="var(--sun)" stroke-width="3" stroke-linecap="round"/></svg>`;
+const LOGO = `<img class="logo-mark" src="/img/icon.svg" alt="" width="44" height="44">`;
 
 export function page({ title, desc = SITE.tagline + ". Verified homes for rent and sale across Kenya.", body, user, canonical, noindex, head = "", origin = "" }) {
-  const t = title ? `${title} | ${SITE.name}` : `${SITE.full} | ${SITE.tagline}`;
+  const t = title ? `${title} | ${SITE.brand}` : `${SITE.full} | ${SITE.tagline}`;
   const nav = user
     ? `<a href="/account">My account</a>${user.admin ? `<a href="/admin">Admin</a>` : ""}<a class="btn btn-sun" href="/post">Post a property</a>`
     : `<a href="/login">Sign in</a><a class="btn btn-sun" href="/post">Post a property</a>`;
@@ -53,19 +55,19 @@ export function page({ title, desc = SITE.tagline + ". Verified homes for rent a
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta name="description" content="${esc(desc)}">
 ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noindex ? `<meta name="robots" content="noindex">` : ""}
-<meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.name}">
+<meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}">
 <meta name="theme-color" content="#14213d"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css?v=2">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=3">${head}</head><body>
 <header class="top"><div class="wrap top-in">
-<a class="brand" href="/">${LOGO}<span><b>Plug wa Keja</b><small>House Hunting Kenya</small></span></a>
+<a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a>${nav}</nav>
 <button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
 <main>${body}</main>
 <footer class="foot"><div class="wrap foot-in">
-<div><a class="brand" href="/">${LOGO}<span><b>Plug wa Keja</b><small>House Hunting Kenya</small></span></a><p>${SITE.tagline}.</p>
+<div><a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a><p>${SITE.tagline}.</p>
 <p class="safe">Never pay a viewing fee or deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
 <div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
 <div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/safety">Avoid scams</a></div>
