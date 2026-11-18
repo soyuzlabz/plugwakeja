@@ -79,11 +79,7 @@ __FONTS__
 }
 
 export const THEMES = {
-  night: { name: "Nairobi Blue & Red", fonts: "family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700", color: "#0f2c5c" },
-  jacaranda: { name: "Jacaranda", fonts: "family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800", color: "#2e1a47" },
-  fresh: { name: "Fresh Green", fonts: "family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700", color: "#ffffff" },
   emerald: { name: "Emerald & White", fonts: "family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600;700", color: "#ffffff" },
-  coast: { name: "Coast Daylight", fonts: "family=Manrope:wght@400;500;600;700;800", color: "#0b3c49" },
 };
 export const themeHead = (t) => `<link href="https://fonts.googleapis.com/css2?${THEMES[t].fonts}&display=swap" rel="stylesheet">`;
 

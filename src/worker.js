@@ -65,7 +65,7 @@ async function defaultTheme(db) {
   if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;
   const v = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v;
   const wa = (await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v || "";
-  themeCache = { t: THEMES[v] ? v : "night", wa, at: Date.now() };
+  themeCache = { t: THEMES[v] ? v : "emerald", wa, at: Date.now() };
   return themeCache.t;
 }
 
@@ -122,7 +122,7 @@ async function route(c, path) {
   if ((x = m(/^\/mulika-mwizi\/evidence\/(\d+)$/))) return MM.evidence(c, +x[1]);
   if (path === "/mulika-mwizi/mod" && M === "POST") return MM.mod(c);
   if ((x = m(/^\/mulika-mwizi\/(\d+)$/))) return MM.post(c, +x[1]);
-  if (path === "/themes") return html(themesPage(c));
+  if (path === "/themes") return new Response(null, { status: 301, headers: { location: "/" } });
   if ((x = m(/^\/team\/([a-f0-9]{20})$/))) return TEAM.staff(c, x[1]);
   if (path === "/admin/claim") return claim(c);
   if ((x = m(/^\/admin(?:\/([a-z]+))?\/?$/))) return admin(c, x[1] || "");
