@@ -69,11 +69,14 @@ const setSetting = (db, k, v) => db.run("INSERT OR REPLACE INTO settings (k,v) V
 async function notify(db, title, msg) {
   const topic = await setting(db, "ntfy_topic");
   if (!topic) return;
-  let res;
-  try {
-    const r = await fetch(`https://ntfy.sh/${topic}`, { method: "POST", body: msg, headers: { Title: title, Tags: "tada,house", Priority: "high", "User-Agent": "HouseHuntingKenya/1.0" } });
-    res = r.ok ? "sent" : `ntfy answered ${r.status}: ${(await r.text()).slice(0, 160)}`;
-  } catch (e) { res = "could not reach ntfy: " + String(e).slice(0, 160); }
+  let res = "";
+  for (const base of ["https://ntfy.sh", "http://ntfy.sh"]) {
+    try {
+      const r = await fetch(`${base}/${topic}`, { method: "POST", body: msg, headers: { Title: title, Tags: "tada,house", Priority: "high", "User-Agent": "HouseHuntingKenya/1.0" } });
+      if (r.ok) { res = `sent (${base})`; break; }
+      res += `${base} answered ${r.status}; `;
+    } catch (e) { res += `${base} unreachable: ${String(e).slice(0, 80)}; `; }
+  }
   await setSetting(db, "ntfy_last", `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC – ${res}`);
   return res;
 }
