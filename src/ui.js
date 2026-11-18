@@ -60,7 +60,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#0f2c5c"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=13">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=14">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/">${LOGO}<span><b>House Hunting Kenya</b><small>Plug wa Keja</small></span></a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a href="/blog/">Blog</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>

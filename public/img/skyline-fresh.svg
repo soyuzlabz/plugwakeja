@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 440" preserveAspectRatio="xMidYMax slice">
   <defs>
-    <pattern id="wFar" width="14" height="18" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="6" height="8" fill="#a0cbb1"/></pattern>
-    <pattern id="wLit" width="18" height="22" patternUnits="userSpaceOnUse"><rect x="4" y="5" width="9" height="11" rx="1" fill="#3f9466" opacity=".85"/></pattern>
-    <pattern id="wDim" width="18" height="22" patternUnits="userSpaceOnUse"><rect x="4" y="5" width="9" height="11" rx="1" fill="#a9d5ba"/></pattern>
-    <pattern id="wGlass" width="24" height="14" patternUnits="userSpaceOnUse"><rect width="22" height="12" fill="#6db58a" opacity=".35"/><rect y="12" width="24" height="2" fill="#eef2f7" opacity=".45"/></pattern>
+    <pattern id="wFar" width="14" height="18" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="6" height="8" fill="#c0e0cb"/></pattern>
+    <pattern id="wLit" width="18" height="22" patternUnits="userSpaceOnUse"><rect x="4" y="5" width="9" height="11" rx="1" fill="#7cc19a" opacity=".85"/></pattern>
+    <pattern id="wDim" width="18" height="22" patternUnits="userSpaceOnUse"><rect x="4" y="5" width="9" height="11" rx="1" fill="#c6e6d1"/></pattern>
+    <pattern id="wGlass" width="24" height="14" patternUnits="userSpaceOnUse"><rect width="22" height="12" fill="#9fd3b3" opacity=".35"/><rect y="12" width="24" height="2" fill="#eef2f7" opacity=".45"/></pattern>
     <pattern id="fins" width="10" height="20" patternUnits="userSpaceOnUse"><rect width="5" height="20" fill="#eef2f7"/><rect x="5" width="5" height="20" fill="#c9d2e3"/></pattern>
-    <pattern id="kWin" width="10" height="14" patternUnits="userSpaceOnUse"><rect x="5" y="3" width="5" height="8" fill="#3f9466" opacity=".75"/></pattern>
-    <pattern id="balc" width="40" height="26" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="32" height="14" fill="#acd8bd" opacity=".9"/><rect y="18" width="40" height="5" fill="#eef2f7"/></pattern>
+    <pattern id="kWin" width="10" height="14" patternUnits="userSpaceOnUse"><rect x="5" y="3" width="5" height="8" fill="#7cc19a" opacity=".75"/></pattern>
+    <pattern id="balc" width="40" height="26" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="32" height="14" fill="#c9e8d4" opacity=".9"/><rect y="18" width="40" height="5" fill="#eef2f7"/></pattern>
     <pattern id="cone" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12 12 0" stroke="#a8613a" stroke-width="2"/></pattern>
     <linearGradient id="pool" x1="0" x2="1"><stop offset="0" stop-color="#5ec6e8"/><stop offset="1" stop-color="#2a9bd0"/></linearGradient>
-    <linearGradient id="britam" x1="0" x2="1"><stop offset="0" stop-color="#cfe8d8"/><stop offset="1" stop-color="#79b893"/></linearGradient>
+    <linearGradient id="britam" x1="0" x2="1"><stop offset="0" stop-color="#e4f3e9"/><stop offset="1" stop-color="#a6d4b8"/></linearGradient>
   </defs>
-  <g fill="#c5e3d0">
+  <g fill="#dcf0e3">
     <rect x="0" y="230" width="60" height="210"/><rect x="250" y="210" width="70" height="230"/><rect x="430" y="190" width="60" height="250"/>
     <rect x="760" y="200" width="70" height="240"/><rect x="1000" y="180" width="60" height="260"/><rect x="1150" y="220" width="80" height="220"/><rect x="1360" y="200" width="80" height="240"/>
   </g>
@@ -19,7 +19,7 @@
   <!-- Times Tower -->
   <rect x="150" y="96" width="96" height="344" fill="#ffffff"/><rect x="158" y="106" width="80" height="334" fill="url(#wDim)"/>
   <rect x="158" y="150" width="80" height="66" fill="url(#wLit)"/><rect x="158" y="260" width="80" height="44" fill="url(#wLit)"/>
-  <rect x="193" y="96" width="10" height="344" fill="#8fb9a0"/><rect x="146" y="88" width="104" height="10" fill="#8fb9a0"/>
+  <rect x="193" y="96" width="10" height="344" fill="#b3d6c0"/><rect x="146" y="88" width="104" height="10" fill="#b3d6c0"/>
   <!-- apartments -->
   <rect x="330" y="230" width="104" height="210" fill="#ecf5ef"/><rect x="330" y="230" width="104" height="210" fill="url(#balc)" opacity=".55"/><rect x="326" y="224" width="112" height="8" fill="#eef2f7"/>
   <!-- KICC -->
@@ -27,33 +27,33 @@
   <rect x="514" y="318" width="12" height="16" fill="#c4774a"/>
   <rect x="580" y="130" width="78" height="310" fill="url(#fins)"/><rect x="580" y="130" width="78" height="310" fill="url(#kWin)" opacity=".7"/>
   <path d="M566 128h106l-12-14h-82Z" fill="#dfe6f1"/><ellipse cx="619" cy="113" rx="58" ry="10" fill="#eef2f7"/>
-  <ellipse cx="619" cy="104" rx="30" ry="7" fill="#c9d2e3"/><rect x="616" y="80" width="6" height="22" fill="#3f9466"/><circle cx="619" cy="78" r="4" fill="#acd8bd"/>
-  <rect x="566" y="420" width="106" height="20" fill="#8fb9a0"/>
+  <ellipse cx="619" cy="104" rx="30" ry="7" fill="#c9d2e3"/><rect x="616" y="80" width="6" height="22" fill="#7cc19a"/><circle cx="619" cy="78" r="4" fill="#c9e8d4"/>
+  <rect x="566" y="420" width="106" height="20" fill="#b3d6c0"/>
   <!-- apartments -->
   <rect x="680" y="200" width="110" height="240" fill="#ffffff"/><rect x="690" y="212" width="90" height="228" fill="url(#wDim)"/><rect x="690" y="234" width="90" height="66" fill="url(#wLit)"/><rect x="690" y="344" width="90" height="44" fill="url(#wLit)"/>
   <!-- Britam Tower -->
   <path d="M830 440V70l92 46v324Z" fill="url(#britam)"/><path d="M830 440V70l92 46v324Z" fill="url(#wGlass)"/>
-  <path d="M830 70 922 116" stroke="#eef2f7" stroke-width="3"/><path d="M876 92V440" stroke="#8fb9a0" stroke-width="2" opacity=".6"/>
+  <path d="M830 70 922 116" stroke="#eef2f7" stroke-width="3"/><path d="M876 92V440" stroke="#b3d6c0" stroke-width="2" opacity=".6"/>
   <!-- UAP Old Mutual Tower -->
   <rect x="950" y="130" width="84" height="310" fill="#ecf5ef"/><rect x="958" y="140" width="68" height="300" fill="url(#wGlass)"/>
-  <path d="M950 130h84l-14-20h-56Z" fill="#8fb9a0"/><path d="M964 110h56l-10-14h-36Z" fill="#93bfa5"/><rect x="988" y="54" width="8" height="44" fill="#c9d2e3"/><circle cx="992" cy="52" r="4" fill="#3f9466"/>
+  <path d="M950 130h84l-14-20h-56Z" fill="#b3d6c0"/><path d="M964 110h56l-10-14h-36Z" fill="#bcdcc8"/><rect x="988" y="54" width="8" height="44" fill="#c9d2e3"/><circle cx="992" cy="52" r="4" fill="#7cc19a"/>
   <rect x="958" y="180" width="68" height="34" fill="url(#wLit)" opacity=".8"/>
   <!-- apartments -->
   <rect x="1060" y="170" width="90" height="270" fill="#ffffff"/><rect x="1068" y="180" width="74" height="260" fill="url(#wDim)"/><rect x="1068" y="246" width="74" height="88" fill="url(#wLit)"/>
-  <rect x="0" y="290" width="150" height="150" fill="#8fb9a0"/><rect x="0" y="290" width="150" height="150" fill="url(#balc)"/><rect x="0" y="284" width="156" height="8" fill="#eef2f7"/>
+  <rect x="0" y="290" width="150" height="150" fill="#b3d6c0"/><rect x="0" y="290" width="150" height="150" fill="url(#balc)"/><rect x="0" y="284" width="156" height="8" fill="#eef2f7"/>
   <!-- Nairobi Expressway -->
-  <g fill="#8fb9a0"><rect x="60" y="384" width="14" height="56"/><rect x="250" y="384" width="14" height="56"/><rect x="440" y="384" width="14" height="56"/><rect x="630" y="384" width="14" height="56"/><rect x="820" y="384" width="14" height="56"/><rect x="1010" y="384" width="14" height="56"/></g>
-  <path d="M0 362h1120l40 22H0Z" fill="#93bfa5"/><rect x="0" y="372" width="1150" height="14" fill="#c9d2e3"/><rect x="0" y="372" width="1150" height="3" fill="#3f9466"/>
-  <g fill="#acd8bd"><rect x="40" y="364" width="18" height="7" rx="2"/><rect x="190" y="364" width="24" height="7" rx="2"/><rect x="360" y="364" width="18" height="7" rx="2"/><rect x="560" y="364" width="18" height="7" rx="2"/><rect x="760" y="364" width="24" height="7" rx="2"/><rect x="940" y="364" width="18" height="7" rx="2"/></g>
+  <g fill="#b3d6c0"><rect x="60" y="384" width="14" height="56"/><rect x="250" y="384" width="14" height="56"/><rect x="440" y="384" width="14" height="56"/><rect x="630" y="384" width="14" height="56"/><rect x="820" y="384" width="14" height="56"/><rect x="1010" y="384" width="14" height="56"/></g>
+  <path d="M0 362h1120l40 22H0Z" fill="#bcdcc8"/><rect x="0" y="372" width="1150" height="14" fill="#c9d2e3"/><rect x="0" y="372" width="1150" height="3" fill="#7cc19a"/>
+  <g fill="#c9e8d4"><rect x="40" y="364" width="18" height="7" rx="2"/><rect x="190" y="364" width="24" height="7" rx="2"/><rect x="360" y="364" width="18" height="7" rx="2"/><rect x="560" y="364" width="18" height="7" rx="2"/><rect x="760" y="364" width="24" height="7" rx="2"/><rect x="940" y="364" width="18" height="7" rx="2"/></g>
   <g fill="#c99a2e"><rect x="110" y="364" width="18" height="7" rx="2"/><rect x="470" y="364" width="18" height="7" rx="2"/><rect x="680" y="364" width="18" height="7" rx="2"/><rect x="860" y="364" width="18" height="7" rx="2"/></g>
   <g stroke="#eef2f7" stroke-width="2"><path d="M300 362v-26M300 336h16"/><path d="M720 362v-26M720 336h16"/></g>
-  <circle cx="316" cy="336" r="3" fill="#acd8bd"/><circle cx="736" cy="336" r="3" fill="#acd8bd"/>
+  <circle cx="316" cy="336" r="3" fill="#c9e8d4"/><circle cx="736" cy="336" r="3" fill="#c9e8d4"/>
   <!-- mansion -->
-  <rect x="1150" y="402" width="290" height="38" fill="#2f7d5b"/><rect x="1200" y="404" width="150" height="16" rx="3" fill="url(#pool)"/>
-  <path d="M1200 330h220v74h-220Z" fill="#eef2f7"/><path d="M1188 334l122-40 122 40Z" fill="#1f3d2b"/>
-  <path d="M1260 344h120v60h-120Z" fill="#acd8bd"/><path d="M1260 374h120M1300 344v60M1340 344v60" stroke="#eef2f7" stroke-width="3"/>
-  <rect x="1212" y="352" width="34" height="52" fill="#6db58a"/>
-  <g fill="#2f7d5b"><rect x="1430" y="330" width="4" height="74" transform="rotate(4 1432 360)"/><rect x="1170" y="338" width="4" height="66" transform="rotate(-6 1172 370)"/></g>
-  <g fill="#3c9a62"><path d="M1432 330c-18-14-38-10-48-2 16-2 30 2 48 2Zm0 0c10-18 30-22 44-16-16 4-30 10-44 16Zm0 0c-4-20 6-34 18-38-6 14-10 24-18 38Z"/><path d="M1172 338c-18-14-38-10-48-2 16-2 30 2 48 2Zm0 0c10-18 30-22 44-16-16 4-30 10-44 16Zm0 0c-4-20 6-34 18-38-6 14-10 24-18 38Z"/></g>
-  <rect x="0" y="436" width="1440" height="4" fill="#2f7d5b"/>
+  <rect x="1150" y="402" width="290" height="38" fill="#5aa77c"/><rect x="1200" y="404" width="150" height="16" rx="3" fill="url(#pool)"/>
+  <path d="M1200 330h220v74h-220Z" fill="#eef2f7"/><path d="M1188 334l122-40 122 40Z" fill="#2f5a40"/>
+  <path d="M1260 344h120v60h-120Z" fill="#c9e8d4"/><path d="M1260 374h120M1300 344v60M1340 344v60" stroke="#eef2f7" stroke-width="3"/>
+  <rect x="1212" y="352" width="34" height="52" fill="#9fd3b3"/>
+  <g fill="#5aa77c"><rect x="1430" y="330" width="4" height="74" transform="rotate(4 1432 360)"/><rect x="1170" y="338" width="4" height="66" transform="rotate(-6 1172 370)"/></g>
+  <g fill="#6fbb8d"><path d="M1432 330c-18-14-38-10-48-2 16-2 30 2 48 2Zm0 0c10-18 30-22 44-16-16 4-30 10-44 16Zm0 0c-4-20 6-34 18-38-6 14-10 24-18 38Z"/><path d="M1172 338c-18-14-38-10-48-2 16-2 30 2 48 2Zm0 0c10-18 30-22 44-16-16 4-30 10-44 16Zm0 0c-4-20 6-34 18-38-6 14-10 24-18 38Z"/></g>
+  <rect x="0" y="436" width="1440" height="4" fill="#5aa77c"/>
 </svg>
