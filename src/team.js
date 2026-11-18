@@ -69,7 +69,13 @@ const setSetting = (db, k, v) => db.run("INSERT OR REPLACE INTO settings (k,v) V
 async function notify(db, title, msg) {
   const topic = await setting(db, "ntfy_topic");
   if (!topic) return;
-  try { await fetch(`https://ntfy.sh/${topic}`, { method: "POST", body: msg, headers: { Title: title, Tags: "tada,house", Priority: "high" } }); } catch {}
+  let res;
+  try {
+    const r = await fetch(`https://ntfy.sh/${topic}`, { method: "POST", body: msg, headers: { Title: title, Tags: "tada,house", Priority: "high", "User-Agent": "HouseHuntingKenya/1.0" } });
+    res = r.ok ? "sent" : `ntfy answered ${r.status}: ${(await r.text()).slice(0, 160)}`;
+  } catch (e) { res = "could not reach ntfy: " + String(e).slice(0, 160); }
+  await setSetting(db, "ntfy_last", `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC – ${res}`);
+  return res;
 }
 
 async function state(db, date) {
@@ -149,7 +155,7 @@ export async function adminTab(c) {
 <section><h2>Get notified on your phone</h2>
 <ol class="small"><li>Install the free app <b>ntfy</b> from Google Play.</li><li>Tap <b>+</b> (Subscribe to topic) and type exactly: <b>${esc(topic)}</b></li><li>Leave server as default (ntfy.sh) and tap Subscribe.</li></ol>
 <p class="small muted">You get a notification the moment she completes every task of the day. Keep this topic name private.</p>
-<form method="post"><input type="hidden" name="act" value="testnotify"><button class="btn btn-ghost sm">Send a test notification</button></form></section></div>
+<form method="post"><input type="hidden" name="act" value="testnotify"><button class="btn btn-ghost sm">Send a test notification</button></form>${(await setting(c.db, "ntfy_last")) ? `<p class="small muted">Last notification: ${esc(await setting(c.db, "ntfy_last"))}</p>` : ""}</section></div>
 <h2 class="mt">${esc(nice(view))} – ${st.done} / ${st.total} done${st.day?.completed_at ? " ✓ complete" : ""}</h2>
 ${st.total ? `<table class="tbl">${st.tasks.map(([id, time, title]) => { const r = st.map[id]; return `<tr><td>${r?.done ? "✅" : "⬜"}</td><td>${esc(time)}</td><td>${esc(title)}${r?.note ? `<br><span class="small">${/^https?:\/\//.test(r.note) ? `<a href="${esc(r.note)}" target="_blank" rel="noopener">${esc(r.note)}</a>` : esc(r.note)}</span>` : ""}</td><td class="small muted">${r?.at ? ago(r.at) + " " + new Date(r.at + 3 * 3600000).toISOString().slice(11, 16) : ""}</td></tr>`; }).join("")}</table>
 ${st.day?.log ? `<h3>Daily log</h3><p>${esc(st.day.log).replace(/\n/g, "<br>")}</p>` : ""}` : `<p class="muted">Day off.</p>`}
