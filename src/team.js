@@ -104,12 +104,17 @@ export async function staff(c, tok) {
     if (typeof b.log === "string") await db.run("INSERT INTO team_days (date,log) VALUES (?,?) ON CONFLICT(date) DO UPDATE SET log=excluded.log", date, b.log.slice(0, 3000));
     const st = await state(db, date);
     let complete = st.total > 0 && st.done === st.total;
+    let push = null;
     if (complete && !st.day?.completed_at) {
       await db.run("INSERT INTO team_days (date,completed_at) VALUES (?,?) ON CONFLICT(date) DO UPDATE SET completed_at=excluded.completed_at", date, Date.now());
       const who = (await setting(db, "team_name")) || "Your social media officer";
-      c.ctx.waitUntil(notify(db, `All tasks done – ${nice(date)}`, `${who} finished all ${st.total} tasks for ${DAYS[dow(date)].name.split(" – ")[0]}. Open Admin > Team to see notes and links.`));
+      const title = `All tasks done – ${nice(date)}`, msg = `${who} finished all ${st.total} tasks for ${DAYS[dow(date)].name.split(" – ")[0]}. Open Admin > Team to see notes and links.`;
+      c.ctx.waitUntil(notify(db, title, msg));
+      // ntfy.sh can't be reached from Cloudflare Workers, so the officer's browser also sends it.
+      const topic = await setting(db, "ntfy_topic");
+      if (topic) push = { url: `https://ntfy.sh/${topic}`, title, msg };
     }
-    return json({ done: st.done, total: st.total, complete });
+    return json({ done: st.done, total: st.total, complete, push });
   }
   const st = await state(db, date);
   const name = (await setting(db, "team_name")) || "";
@@ -127,7 +132,8 @@ ${st.total ? `<div class="tprog"><div class="tbar"><span id="tbarfill" style="wi
 <p class="small muted mt">Bookmark this page. It resets every morning (Nairobi time). Ticks are saved instantly.</p></div>
 <script>
 (()=>{const post=(b)=>fetch(location.pathname,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(r=>r.json());
-const upd=(s)=>{document.getElementById("tcount").textContent=s.done+" / "+s.total;document.getElementById("tbarfill").style.width=Math.round(s.done/s.total*100)+"%";const d=document.getElementById("tdone");if(s.complete){if(d.hidden){d.hidden=false;d.scrollIntoView({behavior:"smooth"});}}else d.hidden=true;};
+const ping=(p)=>{if(p)fetch(p.url,{method:"POST",body:p.msg,headers:{Title:p.title,Tags:"tada,house",Priority:"high"}}).catch(()=>{});};
+const upd=(s)=>{ping(s.push);document.getElementById("tcount").textContent=s.done+" / "+s.total;document.getElementById("tbarfill").style.width=Math.round(s.done/s.total*100)+"%";const d=document.getElementById("tdone");if(s.complete){if(d.hidden){d.hidden=false;d.scrollIntoView({behavior:"smooth"});}}else d.hidden=true;};
 document.querySelectorAll(".titem").forEach(li=>{const cb=li.querySelector("input[type=checkbox]"),nt=li.querySelector(".tnote");
 const send=()=>{li.classList.toggle("ok",cb.checked);post({task:li.dataset.id,done:cb.checked,note:nt.value}).then(upd);};
 cb.addEventListener("change",send);nt.addEventListener("change",send);});
@@ -158,7 +164,8 @@ export async function adminTab(c) {
 <section><h2>Get notified on your phone</h2>
 <ol class="small"><li>Install the free app <b>ntfy</b> from Google Play.</li><li>Tap <b>+</b> (Subscribe to topic) and type exactly: <b>${esc(topic)}</b></li><li>Leave server as default (ntfy.sh) and tap Subscribe.</li></ol>
 <p class="small muted">You get a notification the moment she completes every task of the day. Keep this topic name private.</p>
-<form method="post"><input type="hidden" name="act" value="testnotify"><button class="btn btn-ghost sm">Send a test notification</button></form>${(await setting(c.db, "ntfy_last")) ? `<p class="small muted">Last notification: ${esc(await setting(c.db, "ntfy_last"))}</p>` : ""}</section></div>
+<button type="button" class="btn btn-ghost sm" id="ntest" data-url="https://ntfy.sh/${esc(topic)}">Send a test notification</button> <span id="ntestr" class="small muted"></span>
+<script>document.getElementById("ntest").addEventListener("click",function(){const r=document.getElementById("ntestr");r.textContent="Sending…";fetch(this.dataset.url,{method:"POST",body:"Notifications are working. You'll get one when your officer completes all daily tasks.",headers:{Title:"Test from House Hunting Kenya",Tags:"tada,house",Priority:"high"}}).then(x=>{r.textContent=x.ok?"Sent – check your phone.":"ntfy answered "+x.status;}).catch(()=>{r.textContent="Could not reach ntfy from this browser.";});});</script>${(await setting(c.db, "ntfy_last")) ? `<p class="small muted">Last notification: ${esc(await setting(c.db, "ntfy_last"))}</p>` : ""}</section></div>
 <h2 class="mt">${esc(nice(view))} – ${st.done} / ${st.total} done${st.day?.completed_at ? " ✓ complete" : ""}</h2>
 ${st.total ? `<table class="tbl">${st.tasks.map(([id, time, title]) => { const r = st.map[id]; return `<tr><td>${r?.done ? "✅" : "⬜"}</td><td>${esc(time)}</td><td>${esc(title)}${r?.note ? `<br><span class="small">${/^https?:\/\//.test(r.note) ? `<a href="${esc(r.note)}" target="_blank" rel="noopener">${esc(r.note)}</a>` : esc(r.note)}</span>` : ""}</td><td class="small muted">${r?.at ? ago(r.at) + " " + new Date(r.at + 3 * 3600000).toISOString().slice(11, 16) : ""}</td></tr>`; }).join("")}</table>
 ${st.day?.log ? `<h3>Daily log</h3><p>${esc(st.day.log).replace(/\n/g, "<br>")}</p>` : ""}` : `<p class="muted">Day off.</p>`}
