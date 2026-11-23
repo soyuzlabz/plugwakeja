@@ -35,7 +35,7 @@ export async function home(c) {
 <label class="hp-f"><span>Max budget</span><input name="max" inputmode="numeric" placeholder="KES"></label>
 <button class="btn btn-sun hp-go">Search homes <span aria-hidden="true">→</span></button></div></form>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
-</div></section>
+</div><div class="hp-film" aria-hidden="true"><div class="hp-film-in">${(() => { const f = ["kicc-skyline", "expressway-1", "city-towers", "expressway-2", "glass-towers", "expressway-3", "cbd-towers"]; return [...f, ...f].map((n) => `<img src="/img/strip/${n}.webp" alt="" width="768" height="432" loading="lazy">`).join(""); })()}</div></div></section>
 <section class="hp-video" aria-label="Nairobi Expressway and city skyline"><div class="wrap hp-video-in">
 <div class="hp-video-txt"><span class="hp-vk">📍 Nairobi, Kenya</span><h2>From the Expressway to your doorstep</h2>
 <p>Whether you work in Upper Hill, Westlands or the CBD, find a home close to the Expressway and cut your commute.</p>
