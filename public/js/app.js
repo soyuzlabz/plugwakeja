@@ -120,3 +120,9 @@
     }
   });
 })();
+
+// Nairobi video band: load the right size, play only when visible, respect reduced motion
+(function(){var v=document.querySelector('.hp-vid');if(!v)return;
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+v.src=window.innerWidth>900?v.dataset.srcLg:v.dataset.src;
+if('IntersectionObserver'in window){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var p=v.play();p&&p.catch(function(){})}else v.pause()})},{threshold:.15}).observe(v)}else{v.play()}})();
