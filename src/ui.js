@@ -63,7 +63,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#ff5a3c"><link rel="icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=20">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=21">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a href="/blog/">Blog</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>
@@ -78,7 +78,7 @@ __FONTS__
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=5" defer></script></body></html>`;
+<script src="/js/app.js?v=6" defer></script></body></html>`;
 }
 
 export const THEMES = {

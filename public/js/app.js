@@ -120,3 +120,8 @@
     }
   });
 })();
+
+// Nairobi panorama: crossfade every 7s
+(function(){var f=document.querySelectorAll('.hp-pano figure');if(f.length<2)return;
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var i=0;setInterval(function(){if(document.hidden)return;f[i].classList.remove('on');i=(i+1)%f.length;f[i].classList.add('on')},7000)})();

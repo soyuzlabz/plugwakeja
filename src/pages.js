@@ -35,7 +35,13 @@ export async function home(c) {
 <label class="hp-f"><span>Max budget</span><input name="max" inputmode="numeric" placeholder="KES"></label>
 <button class="btn btn-sun hp-go">Search homes <span aria-hidden="true">→</span></button></div></form>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
-</div><div class="hp-film" aria-hidden="true"><div class="hp-film-in">${(() => { const f = ["kicc-skyline", "expressway-1", "city-towers", "expressway-2", "glass-towers", "expressway-3", "cbd-towers"]; return [...f, ...f].map((n) => `<img src="/img/strip/${n}.webp" alt="" width="768" height="432" loading="lazy">`).join(""); })()}</div></div></section>
+</div>
+<div class="hp-pano" aria-label="Nairobi skyline and Expressway">
+<figure class="on"><picture><source media="(max-width:760px)" srcset="/img/nairobi-skyline-960.webp"><img src="/img/nairobi-skyline.webp" alt="Nairobi skyline at dusk with KICC and the CBD towers" width="1920" height="740" fetchpriority="low"></picture><figcaption>📍 KICC &amp; the CBD skyline</figcaption></figure>
+<figure><picture><source media="(max-width:760px)" srcset="/img/nairobi-westlands-960.webp"><img src="/img/nairobi-westlands.webp" alt="Nairobi Expressway toll gate at Westlands at night" width="1920" height="740" loading="lazy"></picture><figcaption>🛣️ Nairobi Expressway, Westlands</figcaption></figure>
+<figure><picture><source media="(max-width:760px)" srcset="/img/nairobi-upperhill-960.webp"><img src="/img/nairobi-upperhill.webp" alt="Upper Hill, Nairobi, with Britam Tower and the highway" width="1920" height="740" loading="lazy"></picture><figcaption>📍 Upper Hill &amp; Britam Tower</figcaption></figure>
+<small class="hp-credit">Photos: <a href="https://commons.wikimedia.org/wiki/File:Nairobi_City_County_Skyline.jpg" rel="nofollow noopener" target="_blank">Antony Trivet</a>, <a href="https://commons.wikimedia.org/wiki/File:Upper_Hill_Building_Nairobi_Kenya.jpg" rel="nofollow noopener" target="_blank">Antony Trivet</a> (CC BY-SA 4.0), <a href="https://commons.wikimedia.org/wiki/File:Nairobi_Expressway_(52580494095).jpg" rel="nofollow noopener" target="_blank">Ninara</a> (CC BY 2.0), cropped</small>
+</div></section>
 <div class="hp-strip" aria-label="Popular estates"><div class="hp-strip-in">${[...strip, ...strip].map((sl, i) => `<a href="/houses-for-rent/${sl}/"${i >= strip.length ? ' aria-hidden="true" tabindex="-1"' : ""}>📍 ${loc(sl)}</a>`).join("")}</div></div>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>What kind of keja?</h2></div>
 <div class="hp-cats">${cats.map(([t, e, n, d], i) => `<a class="hp-cat c${i % 4}" href="/${t}-for-${d}/"><span class="hp-ce">${e}</span><b>${n}</b><small>${d === "rent" ? "For rent" : "For sale"} →</small></a>`).join("")}</div></section>
@@ -63,9 +69,9 @@ export async function home(c) {
 </div></section>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Latest homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
 ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}</section>
-<section class="wrap showcase">
-<a href="/apartments-for-rent/" class="show-t show-eve"><img src="/img/skyline-evening.svg" alt="" style="object-position:42% 100%"><div><h2>High-rise apartments</h2><p>Modern towers with lifts, gyms and city views, from Kilimani to Nyali.</p><span class="btn btn-sun sm">Browse apartments</span></div></a>
-<a href="/mansions-for-sale/" class="show-t show-eve"><img src="/img/skyline-evening.svg" alt="" style="object-position:100% 100%"><div><h2>Mansions &amp; villas</h2><p>Family homes with gardens, pools and space, in Karen, Runda and beyond.</p><span class="btn btn-sun sm">Browse mansions</span></div></a>
+<section class="wrap showcase show-cards">
+<a href="/apartments-for-rent/" class="show-card"><img src="/img/card-apartments.webp" alt="High-rise apartments: modern towers with lifts, gym and city views. Browse apartments" width="790" height="692" loading="lazy"></a>
+<a href="/mansions-for-sale/" class="show-card"><img src="/img/card-mansions.webp" alt="Mansions and villas: spacious homes with gardens and pools. Browse mansions" width="790" height="692" loading="lazy"></a>
 </section>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Browse by town</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
 <div class="hp-towns">${towns.map((t, i) => `<a class="t${i % 5}" href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
