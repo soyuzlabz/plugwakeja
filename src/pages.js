@@ -36,12 +36,6 @@ export async function home(c) {
 <button class="btn btn-sun hp-go">Search homes <span aria-hidden="true">→</span></button></div></form>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
 </div><div class="hp-film" aria-hidden="true"><div class="hp-film-in">${(() => { const f = ["kicc-skyline", "expressway-1", "city-towers", "expressway-2", "glass-towers", "expressway-3", "cbd-towers"]; return [...f, ...f].map((n) => `<img src="/img/strip/${n}.webp" alt="" width="768" height="432" loading="lazy">`).join(""); })()}</div></div></section>
-<section class="hp-video" aria-label="Nairobi Expressway and city skyline"><div class="wrap hp-video-in">
-<div class="hp-video-txt"><span class="hp-vk">📍 Nairobi, Kenya</span><h2>From the Expressway to your doorstep</h2>
-<p>Whether you work in Upper Hill, Westlands or the CBD, find a home close to the Expressway and cut your commute.</p>
-<a class="btn btn-sun" href="/houses-for-rent/nairobi/">Homes in Nairobi →</a></div>
-<figure class="hp-vcard"><video class="hp-vid" muted loop playsinline preload="none" poster="/img/nairobi-expressway-poster.jpg" data-src="/img/nairobi-expressway-854.mp4" data-src-lg="/img/nairobi-expressway-854.mp4" aria-hidden="true" width="854" height="480"></video></figure>
-</div></section>
 <div class="hp-strip" aria-label="Popular estates"><div class="hp-strip-in">${[...strip, ...strip].map((sl, i) => `<a href="/houses-for-rent/${sl}/"${i >= strip.length ? ' aria-hidden="true" tabindex="-1"' : ""}>📍 ${loc(sl)}</a>`).join("")}</div></div>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>What kind of keja?</h2></div>
 <div class="hp-cats">${cats.map(([t, e, n, d], i) => `<a class="hp-cat c${i % 4}" href="/${t}-for-${d}/"><span class="hp-ce">${e}</span><b>${n}</b><small>${d === "rent" ? "For rent" : "For sale"} →</small></a>`).join("")}</div></section>
