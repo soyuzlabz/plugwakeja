@@ -121,7 +121,33 @@
   });
 })();
 
-// Nairobi panorama: crossfade every 7s
-(function(){var f=document.querySelectorAll('.hp-pano figure');if(f.length<2)return;
-if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-var i=0;setInterval(function(){if(document.hidden)return;f[i].classList.remove('on');i=(i+1)%f.length;f[i].classList.add('on')},7000)})();
+// Budget planner: income slider builds a building and suggests rent + move-in cash
+(function(){var r=document.getElementById('kb-inc');if(!r)return;
+var P=30,D=1,last=-1,bld=document.getElementById('kb-bld'),ns='http://www.w3.org/2000/svg';
+function k(n){return 'KES '+Math.round(n).toLocaleString('en-KE')}
+function el(t,a){var e=document.createElementNS(ns,t);for(var x in a)e.setAttribute(x,a[x]);return e}
+function build(fl,lit){if(fl===last){paint(lit);return}last=fl;while(bld.firstChild)bld.removeChild(bld.firstChild);
+var W=150,X=135,H=34,base=330;
+for(var i=0;i<fl;i++){var y=base-(i+1)*H,g=el('g',{'class':'kb-fl'});g.style.animationDelay=(i*60)+'ms';
+g.appendChild(el('rect',{x:X,y:y,width:W,height:H,fill:i%2?'#FFE3B3':'#FFD27A',stroke:'#1B2A4A','stroke-width':2}));
+for(var w=0;w<4;w++)g.appendChild(el('rect',{'class':'kb-w',x:X+14+w*34,y:y+9,width:20,height:16,rx:3,fill:'#7c8aa8',stroke:'#1B2A4A','stroke-width':1.5}));
+bld.appendChild(g)}
+var top=base-fl*H,roof=el('g',{'class':'kb-fl'});roof.style.animationDelay=(fl*60)+'ms';
+roof.appendChild(el('path',{d:'M'+(X-12)+' '+top+' L'+(X+W/2)+' '+(top-36)+' L'+(X+W+12)+' '+top+' Z',fill:'#FF5A3C',stroke:'#1B2A4A','stroke-width':2}));
+bld.appendChild(roof);
+bld.appendChild(el('rect',{x:X+W/2-14,y:base-28,width:28,height:28,rx:4,fill:'#1B2A4A'}));
+var tag=document.querySelector('.kb-tag');tag.setAttribute('transform','translate(135 '+Math.max(6,top-82)+')');paint(lit)}
+function paint(lit){var ws=bld.querySelectorAll('.kb-w');ws.forEach(function(w,i){w.setAttribute('fill',i<lit?'#FFC43D':'#7c8aa8')})}
+function upd(){var inc=+r.value,rent=Math.floor(inc*P/100/500)*500,cash=rent*(1+D);
+r.style.setProperty('--f',((inc-r.min)/(r.max-r.min)*100)+'%');
+var iv=document.getElementById('kb-incv');iv.textContent=k(inc);iv.classList.add('pop');clearTimeout(iv._t);iv._t=setTimeout(function(){iv.classList.remove('pop')},150);
+document.getElementById('kb-rent').textContent=k(rent);document.getElementById('kb-cash').textContent=k(cash);
+document.getElementById('kb-cashi').textContent='1st month + '+D+' month'+(D>1?'s':'')+' deposit';
+document.getElementById('kb-gov').textContent=k(rent);document.getElementById('kb-go').href='/search?deal=rent&max='+rent;
+var t=(inc-r.min)/(r.max-r.min),fl=1+Math.round(Math.sqrt(t)*6);build(fl,Math.round(fl*4*(0.35+0.65*P/35)));
+document.getElementById('kb-tagt').textContent=k(rent)+'/mo'}
+r.addEventListener('input',upd);
+document.querySelectorAll('.kb-seg button').forEach(function(b){b.addEventListener('click',function(){
+b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
+if(b.dataset.p)P=+b.dataset.p;if(b.dataset.d)D=+b.dataset.d;upd()})});
+upd()})();

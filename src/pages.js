@@ -36,13 +36,37 @@ export async function home(c) {
 <button class="btn btn-sun hp-go">Search homes <span aria-hidden="true">→</span></button></div></form>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
 </div>
-<div class="hp-pano" aria-label="Nairobi skyline and Expressway">
-<figure class="on"><picture><source media="(max-width:760px)" srcset="/img/nairobi-skyline-960.webp"><img src="/img/nairobi-skyline.webp" alt="Nairobi skyline at dusk with KICC and the CBD towers" width="1920" height="740" fetchpriority="low"></picture><figcaption>📍 KICC &amp; the CBD skyline</figcaption></figure>
-<figure><picture><source media="(max-width:760px)" srcset="/img/nairobi-westlands-960.webp"><img src="/img/nairobi-westlands.webp" alt="Nairobi Expressway toll gate at Westlands at night" width="1920" height="740" loading="lazy"></picture><figcaption>🛣️ Nairobi Expressway, Westlands</figcaption></figure>
-<figure><picture><source media="(max-width:760px)" srcset="/img/nairobi-upperhill-960.webp"><img src="/img/nairobi-upperhill.webp" alt="Upper Hill, Nairobi, with Britam Tower and the highway" width="1920" height="740" loading="lazy"></picture><figcaption>📍 Upper Hill &amp; Britam Tower</figcaption></figure>
-<small class="hp-credit">Photos: <a href="https://commons.wikimedia.org/wiki/File:Nairobi_City_County_Skyline.jpg" rel="nofollow noopener" target="_blank">Antony Trivet</a>, <a href="https://commons.wikimedia.org/wiki/File:Upper_Hill_Building_Nairobi_Kenya.jpg" rel="nofollow noopener" target="_blank">Antony Trivet</a> (CC BY-SA 4.0), <a href="https://commons.wikimedia.org/wiki/File:Nairobi_Expressway_(52580494095).jpg" rel="nofollow noopener" target="_blank">Ninara</a> (CC BY 2.0), cropped</small>
-</div></section>
-<div class="hp-strip" aria-label="Popular estates"><div class="hp-strip-in">${[...strip, ...strip].map((sl, i) => `<a href="/houses-for-rent/${sl}/"${i >= strip.length ? ' aria-hidden="true" tabindex="-1"' : ""}>📍 ${loc(sl)}</a>`).join("")}</div></div>
+<div class="wrap"><div class="kb" id="kb">
+<div class="kb-l">
+<span class="kb-k">🧮 Budget planner</span>
+<h2>How much keja can you afford?</h2>
+<p class="kb-sub">Slide to your monthly take-home pay. We'll suggest a rent limit and the cash you need to move in.</p>
+<label class="kb-lab" for="kb-inc">Monthly take-home pay</label>
+<div class="kb-inc"><b id="kb-incv">KES 60,000</b></div>
+<input type="range" id="kb-inc" min="10000" max="500000" step="5000" value="60000" aria-describedby="kb-out">
+<div class="kb-row"><span>How much of your pay for rent?</span><div class="kb-seg" role="radiogroup" aria-label="Share of pay for rent">
+<button type="button" data-p="25">25%</button><button type="button" data-p="30" class="on">30%</button><button type="button" data-p="35">35%</button></div></div>
+<div class="kb-row"><span>Deposit the landlord asks for</span><div class="kb-seg" role="radiogroup" aria-label="Deposit months">
+<button type="button" data-d="1" class="on">1 month</button><button type="button" data-d="2">2 months</button><button type="button" data-d="3">3 months</button></div></div>
+<div class="kb-out" id="kb-out" aria-live="polite">
+<div><small>Aim for rent up to</small><b id="kb-rent">KES 18,000</b><i>per month</i></div>
+<div><small>Cash to move in</small><b id="kb-cash">KES 36,000</b><i id="kb-cashi">1st month + 1 month deposit</i></div></div>
+<a class="btn btn-sun kb-go" id="kb-go" href="/search?deal=rent&amp;max=18000">Show homes up to <span id="kb-gov">KES 18,000</span> →</a>
+<p class="kb-note">A common rule of thumb is to keep rent to about a third of your pay or less. Always confirm the deposit and any viewing fee before you pay.</p>
+</div>
+<div class="kb-r" aria-hidden="true"><svg viewBox="0 0 420 400" class="kb-svg">
+<circle class="kb-sun" cx="340" cy="70" r="34" fill="#FFC43D"/>
+<g class="kb-cloud c1"><ellipse cx="80" cy="70" rx="38" ry="16" fill="#fff"/><ellipse cx="105" cy="60" rx="26" ry="18" fill="#fff"/></g>
+<g class="kb-cloud c2"><ellipse cx="250" cy="40" rx="30" ry="12" fill="#fff"/><ellipse cx="270" cy="33" rx="20" ry="13" fill="#fff"/></g>
+<rect x="0" y="330" width="420" height="70" fill="#2fbf71"/><rect x="0" y="352" width="420" height="26" fill="#3b4a6b"/>
+<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#FFC43D"/><rect x="70" y="363" width="26" height="4" fill="#FFC43D"/><rect x="130" y="363" width="26" height="4" fill="#FFC43D"/><rect x="190" y="363" width="26" height="4" fill="#FFC43D"/><rect x="250" y="363" width="26" height="4" fill="#FFC43D"/><rect x="310" y="363" width="26" height="4" fill="#FFC43D"/><rect x="370" y="363" width="26" height="4" fill="#FFC43D"/></g>
+<g id="kb-bld"></g>
+<g class="kb-tree"><rect x="52" y="290" width="8" height="42" fill="#8a5a2b"/><circle cx="56" cy="282" r="24" fill="#26a65b"/></g>
+<g class="kb-tree"><rect x="358" y="296" width="7" height="36" fill="#8a5a2b"/><circle cx="361" cy="288" r="20" fill="#26a65b"/></g>
+<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#FF5A3C"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#cfe8ff"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#cfe8ff"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#cfe8ff"/><rect x="0" y="352" width="64" height="3" fill="#FFC43D"/><circle cx="14" cy="361" r="5" fill="#1B2A4A"/><circle cx="50" cy="361" r="5" fill="#1B2A4A"/></g>
+<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#1B2A4A"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
+</svg></div>
+</div></div>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>What kind of keja?</h2></div>
 <div class="hp-cats">${cats.map(([t, e, n, d], i) => `<a class="hp-cat c${i % 4}" href="/${t}-for-${d}/"><span class="hp-ce">${e}</span><b>${n}</b><small>${d === "rent" ? "For rent" : "For sale"} →</small></a>`).join("")}</div></section>
 <section class="hp-steps-w"><div class="wrap hp-sec">
