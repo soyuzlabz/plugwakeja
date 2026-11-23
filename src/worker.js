@@ -1,5 +1,5 @@
 import { currentUser, html, redirect, sameOrigin } from "./auth.js";
-import { page, empty, TYPE_ONE, THEMES, themeHead } from "./ui.js";
+import { page, empty, TYPE_ONE, THEMES, themeHead, SITE } from "./ui.js";
 import { cookie } from "./auth.js";
 import * as MM from "./mulika.js";
 import * as P from "./pages.js";
@@ -27,7 +27,9 @@ export default {
     if (/^\/(css|js|img)\/|^\/(manifest\.json|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
     if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${url.origin}/sitemap.xml\n`);
     // Old temporary address -> real domain
-    if (url.hostname.endsWith(".workers.dev")) return Response.redirect("https://househuntingkenya.com" + path + url.search, 301);
+    if (url.hostname.endsWith(".workers.dev")) return Response.redirect(SITE.origin + path + url.search, 301);
+    // Old or alternate domains (e.g. househuntingkenya.com after the move to plugwakeja.com) forward to the main address.
+    if (url.hostname !== new URL(SITE.origin).hostname && !url.hostname.startsWith("localhost") && !url.hostname.startsWith("127.")) return Response.redirect(SITE.origin + path + url.search, 301);
     // Canonical host: drop www.
     if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
 
@@ -49,7 +51,7 @@ export default {
       const def = await defaultTheme(db);
       let t = THEMES[q] ? q : THEMES[cookie(req, "hh_theme")] ? cookie(req, "hh_theme") : def;
       const wa = themeCache.wa || "";
-      const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent("Hello House Hunting Kenya, ")}` : "";
+      const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent("Hello Plug wa Keja, ")}` : "";
       const body = (await r.text()).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
       r = new Response(body, r);
       if (THEMES[q]) r.headers.append("set-cookie", `hh_theme=${q}; Path=/; Max-Age=2592000; SameSite=Lax`);
@@ -65,7 +67,7 @@ async function defaultTheme(db) {
   if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;
   const v = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v;
   const wa = (await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v || "";
-  themeCache = { t: THEMES[v] ? v : "emerald", wa, at: Date.now() };
+  themeCache = { t: THEMES[v] ? v : "vibrant", wa, at: Date.now() };
   return themeCache.t;
 }
 

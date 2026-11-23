@@ -21,7 +21,29 @@
     const m = L.map(show, { scrollWheelZoom: false }).setView(p, exact ? 16 : 15);
     tiles(m);
     if (exact) L.marker(p).addTo(m);
-    else L.circle(p, { radius: 400, color: "#14213d", fillColor: "#f5b700", fillOpacity: 0.25, weight: 2 }).addTo(m);
+    else L.circle(p, { radius: 400, color: "#FF5A3C", fillColor: "#FFC43D", fillOpacity: 0.25, weight: 2 }).addTo(m);
+  }
+
+
+  // Homepage: rotating word in the headline
+  const rot = $(".rot");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (rot && !still) {
+    const words = rot.dataset.words.split("|"); let i = words.length - 1;
+    setInterval(() => { i = (i + 1) % words.length; rot.textContent = words[i]; rot.classList.remove("swap"); void rot.offsetWidth; rot.classList.add("swap"); }, 2200);
+  }
+  // Homepage: sections slide in as you scroll, numbers count up
+  if ("IntersectionObserver" in window && !still) {
+    const els = $$(".hp-sec, .hp-steps-w, .hp-stats, .showcase, .hp-help, .hp-cta");
+    els.forEach((e) => e.classList.add("reveal-up"));
+    const io = new IntersectionObserver((es) => es.forEach((en) => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add("in"); io.unobserve(en.target);
+      $$("[data-count]", en.target).forEach((b) => { const n = +b.dataset.count, t0 = performance.now();
+        const tick = (t) => { const k = Math.min(1, (t - t0) / 1200); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))).toLocaleString("en-KE"); if (k < 1) requestAnimationFrame(tick); };
+        requestAnimationFrame(tick); });
+    }), { threshold: 0.12 });
+    els.forEach((e) => io.observe(e));
   }
 
   // Inside the Android app: hardware back goes back a page, or closes the app on the home page.
