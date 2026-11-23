@@ -21,9 +21,11 @@ export async function home(c) {
     ["/search?deal=rent&lister=owner", "🙋 Direct from owners"], ["/land-for-sale/", "🌳 Land for sale"], ["/houses-for-rent/nyali/", "🌊 Nyali"]];
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
+<div class="hp-top"><div>
 <span class="hp-kicker">🇰🇪 Plugging Kenyans into better homes</span>
 <h1>Find your next <span class="rot" data-words="apartment|bedsitter|bungalow|maisonette|mansion|plot|home">home</span><br>in Kenya.</h1>
-<p class="lead">Houses for rent and sale from owners and checked agents. Every town, every budget, no fake listings.</p>
+<p class="lead">Houses for rent and sale from owners and checked agents. Every town, every budget, no fake listings.</p></div>
+<figure class="hp-banner"><img src="/img/hero-banner-900.webp" srcset="/img/hero-banner-900.webp 900w, /img/hero-banner-1536.webp 1536w" sizes="(max-width:900px) 100vw, 560px" width="1536" height="1024" alt="Modern apartments in Nairobi at dusk with the Plug wa Keja logo: find your home, trusted listings, search anywhere" fetchpriority="high"></figure></div>
 <form class="hp-search" action="/search" method="get">
 <div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>🔑 Rent</span></label><label><input type="radio" name="deal" value="sale"><span>🏠 Buy</span></label></div>
 <div class="hp-fields">
@@ -50,6 +52,15 @@ export async function home(c) {
 <div><b data-count="${counts.locs}">${counts.locs}</b><span>estates and areas</span></div>
 <div><b>KES 0</b><span>to list or search</span></div>
 <div><b>24h</b><span>listing review</span></div></div></section>
+<section class="wrap hp-sec hp-kili"><div class="hp-h hp-row"><div><span class="hp-eyebrow">📍 Area spotlight</span><h2>Living in Kilimani</h2></div><a class="hp-more" href="/apartments-for-rent/kilimani/">Kilimani apartments →</a></div>
+<p class="hp-kili-p">Leafy streets, modern towers with lifts, gyms and backup water, and a short ride to the CBD, Yaya Centre and Westlands. One of Nairobi's favourite places to rent.</p>
+<div class="hp-mosaic">
+<a class="m0" href="/apartments-for-rent/kilimani/"><img src="/img/kilimani-heights.webp" alt="Apartment blocks on a tree-lined street in Kilimani" loading="lazy" width="900" height="589"><span>Apartments for rent</span></a>
+<a class="m1" href="/apartments-for-rent/kilimani/2-bedroom/"><img src="/img/kilimani-residence.webp" alt="High-rise residence with a gated entrance in Kilimani" loading="lazy" width="720" height="767"><span>2 bedrooms</span></a>
+<a class="m2" href="/apartments-for-sale/kilimani/"><img src="/img/kilimani-tower-entrance.webp" alt="Lit lobby entrance of a Kilimani apartment tower" loading="lazy" width="720" height="754"><span>Apartments for sale</span></a>
+<a class="m3" href="/apartments-for-rent/kilimani/1-bedroom/"><img src="/img/kilimani-apartments.webp" alt="Apartments behind jacaranda trees in Kilimani" loading="lazy" width="720" height="758"><span>1 bedroom</span></a>
+<a class="m4" href="/apartments-for-rent/kilimani/3-bedroom/"><img src="/img/kilimani-towers.webp" alt="Residential tower with a landscaped gate in Kilimani" loading="lazy" width="900" height="548"><span>3 bedrooms</span></a>
+</div></section>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Latest homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
 ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}</section>
 <section class="wrap showcase">

@@ -525,3 +525,28 @@ legend{font-family:var(--h);font-weight:800;font-size:1.1rem;padding:0 6px}
 @keyframes hpBob{50%{transform:translateY(-8px) rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.hp-strip-in,.hp-kicker,.hp-search,.hp-emptyc>span,.rot::after{animation:none!important}.reveal-up{opacity:1;transform:none}}
 [data-theme=vibrant] .show-t h2{color:#fff}[data-theme=vibrant] .show-t p{color:#e3e7ee}
+
+/* ---------- real logo, hero banner, Kilimani spotlight ---------- */
+.brand .logo-full{display:block;height:58px;width:auto}
+.foot .brand .logo-full{height:86px;margin-bottom:6px}
+[data-theme=vibrant] .brand .logo-full{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+[data-theme=vibrant] .brand:hover .logo-full{transform:scale(1.04) rotate(-1.5deg)}
+@media(max-width:420px){.brand .logo-full{height:46px}}
+.hp-top{display:grid;grid-template-columns:1.05fr 1fr;gap:34px;align-items:center;margin-bottom:26px}
+.hp-top h1{max-width:13ch}
+.hp-banner{margin:0;border-radius:26px;overflow:hidden;border:3px solid var(--ink,#1B2A4A);box-shadow:8px 8px 0 var(--yellow,#FFC43D),0 26px 50px rgba(27,42,74,.22);transform:rotate(1.2deg);animation:hpUp .7s .15s cubic-bezier(.34,1.56,.64,1) both;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.hp-banner:hover{transform:rotate(0) scale(1.015)}
+.hp-banner img{display:block;width:100%;height:auto}
+@media(max-width:900px){.hp-top{grid-template-columns:1fr;gap:20px}.hp-banner{transform:none;box-shadow:5px 5px 0 var(--yellow,#FFC43D),0 16px 30px rgba(27,42,74,.18)}}
+.hp-kili-p{color:#4a5673;max-width:62ch;margin:-6px 0 18px;font-size:1.05rem}
+.hp-mosaic{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:230px 230px;gap:14px}
+.hp-mosaic a{position:relative;display:block;overflow:hidden;border-radius:20px;border:2px solid var(--ink,#1B2A4A);text-decoration:none}
+.hp-mosaic .m0{grid-row:1/3}
+.hp-mosaic .m4{grid-column:2/4}
+.hp-mosaic .m3{display:none}
+.hp-mosaic img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.hp-mosaic a:hover img{transform:scale(1.06)}
+.hp-mosaic span{position:absolute;left:12px;bottom:12px;background:#fff;color:var(--ink);font-weight:800;font-size:.9rem;padding:6px 12px;border-radius:999px;box-shadow:2px 2px 0 var(--ink,#1B2A4A);transition:background .2s}
+.hp-mosaic a:hover span{background:var(--yellow,#FFC43D)}
+@media(min-width:1100px){.hp-mosaic{grid-template-columns:1.6fr 1fr 1fr 1fr}.hp-mosaic .m3{display:block}.hp-mosaic .m4{grid-column:2/5}}
+@media(max-width:760px){.hp-mosaic{grid-template-columns:1fr 1fr;grid-template-rows:240px 170px 170px}.hp-mosaic .m0{grid-row:auto;grid-column:1/3}.hp-mosaic .m4{grid-column:1/3}}

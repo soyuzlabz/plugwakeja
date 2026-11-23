@@ -46,7 +46,8 @@ export const ago = (t) => {
 };
 export const listingUrl = (l) => `/listing/${l.id}-${String(l.title || "home").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
 
-const LOGO = `<img class="logo-mark" src="/img/icon.svg" alt="" width="46" height="46">`;
+const LOGO = `<img class="logo-full" src="/img/logo.webp" alt="Plug wa Keja – House Hunting Kenya" width="720" height="345">`;
+const LOGO_DARK = `<img class="logo-full" src="/img/logo-dark.webp" alt="Plug wa Keja – House Hunting Kenya" width="720" height="345" loading="lazy">`;
 
 export function page({ title, desc = "Find verified houses, apartments, bedsitters and land for rent and sale across Kenya. Owners and registered agents, checked.", body, user, canonical, noindex, head = "", origin = "", ogType = "website" }) {
   origin = origin || SITE.origin;
@@ -58,19 +59,19 @@ export function page({ title, desc = "Find verified houses, apartments, bedsitte
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta name="description" content="${esc(desc)}">
 ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noindex ? `<meta name="robots" content="noindex">` : ""}
-<meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}"><meta property="og:type" content="${ogType}"><meta property="og:locale" content="en_KE">${canonical ? `<meta property="og:url" content="${origin}${canonical}">` : ""}<meta property="og:image" content="${origin}/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">__VERIFY__
-<meta name="theme-color" content="#ff5a3c"><link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.json">
+<meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}"><meta property="og:type" content="${ogType}"><meta property="og:locale" content="en_KE">${canonical ? `<meta property="og:url" content="${origin}${canonical}">` : ""}<meta property="og:image" content="${origin}/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">__VERIFY__
+<meta name="theme-color" content="#ff5a3c"><link rel="icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=16">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=17">${head}</head><body>
 <header class="top"><div class="wrap top-in">
-<a class="brand" href="/">${LOGO}<span><b>Plug wa Keja</b><small>House Hunting Kenya</small></span></a>
+<a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a href="/blog/">Blog</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>
 <button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
 <main>${body}</main>
 <footer class="foot"><div class="wrap foot-in">
-<div><a class="brand" href="/">${LOGO}<span><b>Plug wa Keja</b><small>House Hunting Kenya</small></span></a><p>${SITE.tagline}.</p>
+<div><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO_DARK}</a><p>${SITE.tagline}.</p>
 <p class="safe">Pay viewing fees only to verified agents, and never pay a deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
 <div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
 <div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/safety">Avoid scams</a><a href="/mulika-mwizi">Mulika Mwizi: report a scammer</a></div>

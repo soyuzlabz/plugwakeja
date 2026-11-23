@@ -43,7 +43,7 @@ export function post(c, slug) {
   const url = `${c.origin}/blog/${p.slug}/`;
   const ld = [
     { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, datePublished: p.date, dateModified: p.date,
-      mainEntityOfPage: url, url, inLanguage: "en-KE", wordCount: p.words, articleSection: CATS[p.category], image: `${c.origin}/img/og.png`,
+      mainEntityOfPage: url, url, inLanguage: "en-KE", wordCount: p.words, articleSection: CATS[p.category], image: `${c.origin}/img/og.jpg`,
       author: { "@type": "Organization", name: SITE.brand, url: c.origin }, publisher: { "@type": "Organization", name: SITE.brand, logo: { "@type": "ImageObject", url: `${c.origin}/img/icon-512.png` } } },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: c.origin + "/" }, { "@type": "ListItem", position: 2, name: "Blog", item: c.origin + "/blog/" },
