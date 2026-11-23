@@ -339,3 +339,18 @@ legend{font-family:var(--h);font-weight:800;font-size:1.1rem;padding:0 6px}
 [data-theme=fresh] .svc h2,[data-theme=fresh] .svc h3{color:var(--ink)}
 [data-theme=fresh] .svc-alt{background:#f4faf6}
 [data-theme=fresh] .svc:hover{color:var(--charcoal)}
+/* Emerald: black text everywhere; green only on buttons, badge and small accents */
+[data-theme=emerald]{--hero-acc:#1c1f21;--ink2:#1c1f21}
+[data-theme=emerald] a{color:var(--ink)}[data-theme=emerald] a:hover{color:#000}
+[data-theme=emerald] .bcat{color:var(--ink)}
+[data-theme=emerald] .vfee{color:var(--muted)}
+[data-theme=emerald] .tag-agent,[data-theme=emerald] .tag-owner{background:#eef1f2;color:var(--ink)}
+[data-theme=emerald] .foot .safe a{color:var(--ink)}
+[data-theme=emerald] .ttime{color:var(--ink)}
+[data-theme=emerald] .btn,[data-theme=emerald] .btn:hover,[data-theme=emerald] .nav .btn{color:#fff}
+[data-theme=emerald] .btn-ghost,[data-theme=emerald] .btn-ghost:hover{color:var(--ink)}
+[data-theme=emerald] .tbar span{background:linear-gradient(90deg,#1c1f21,var(--sun))}
+/* evening skyline cards */
+.show-eve,[data-theme=emerald] .show-eve{background:linear-gradient(#0f1c2e 0%,#22344d 55%,#6b4d5c 85%,#d9844e 100%)}
+.show-eve::after,[data-theme=emerald] .show-eve::after{background:linear-gradient(180deg,rgba(10,16,26,0) 25%,rgba(10,16,26,.55) 55%,rgba(10,16,26,.9) 100%)}
+.show-eve p{color:#e3e7ee}

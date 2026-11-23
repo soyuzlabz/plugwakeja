@@ -31,8 +31,8 @@ export async function home(c) {
 <div><h3>Real availability</h3><p>Listings expire after 30 days unless the lister confirms the house is still free.</p></div>
 </section>
 <section class="wrap showcase">
-<a href="/apartments-for-rent/" class="show-t"><img src="/img/skyline-__THEME__.svg" alt="" style="object-position:42% 100%"><div><h2>High-rise apartments</h2><p>Modern towers with lifts, gyms and city views, from Kilimani to Nyali.</p><span class="btn btn-sun sm">Browse apartments</span></div></a>
-<a href="/mansions-for-sale/" class="show-t"><img src="/img/skyline-__THEME__.svg" alt="" style="object-position:100% 100%"><div><h2>Mansions &amp; villas</h2><p>Family homes with gardens, pools and space, in Karen, Runda and beyond.</p><span class="btn btn-sun sm">Browse mansions</span></div></a>
+<a href="/apartments-for-rent/" class="show-t show-eve"><img src="/img/skyline-evening.svg" alt="" style="object-position:42% 100%"><div><h2>High-rise apartments</h2><p>Modern towers with lifts, gyms and city views, from Kilimani to Nyali.</p><span class="btn btn-sun sm">Browse apartments</span></div></a>
+<a href="/mansions-for-sale/" class="show-t show-eve"><img src="/img/skyline-evening.svg" alt="" style="object-position:100% 100%"><div><h2>Mansions &amp; villas</h2><p>Family homes with gardens, pools and space, in Karen, Runda and beyond.</p><span class="btn btn-sun sm">Browse mansions</span></div></a>
 </section>
 <section class="wrap sec"><div class="sec-h"><h2>Latest homes</h2><a href="/houses-for-rent/">See all</a></div>
 ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : empty("We are just opening. Be among the first to list a house.", `<a class="btn" href="/post">Post a property free</a>`)}</section>
