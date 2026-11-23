@@ -8,6 +8,8 @@
   "observability": { "enabled": true },
   "workers_dev": true,
   "routes": [
+    { "pattern": "plugwakeja.com", "custom_domain": true },
+    { "pattern": "www.plugwakeja.com", "custom_domain": true },
     { "pattern": "househuntingkenya.com", "custom_domain": true },
     { "pattern": "www.househuntingkenya.com", "custom_domain": true }
   ]

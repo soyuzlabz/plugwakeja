@@ -5,7 +5,7 @@ const DIR = "content/blog";
 const CATS = ["renting", "buying", "scams", "moving", "areas", "landlords", "agents", "money", "news"];
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const inline = (s) => esc(s)
-  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => `<a href="${u}"${/^https?:/.test(u) && !u.includes("househuntingkenya.com") ? ' target="_blank" rel="noopener"' : ""}>${t}</a>`)
+  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => `<a href="${u}"${/^https?:/.test(u) && !u.includes("househuntingkenya.com") && !u.includes("plugwakeja.com") ? ' target="_blank" rel="noopener"' : ""}>${t}</a>`)
   .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
 function md(src) {
   const out = [], lines = src.replace(/\r/g, "").split("\n");

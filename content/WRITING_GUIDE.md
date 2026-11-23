@@ -1,6 +1,6 @@
 # House Hunting Kenya – blog writing guide
 
-The blog at https://househuntingkenya.com/blog/ brings people searching Google to the site and app.
+The blog at https://plugwakeja.com/blog/ brings people searching Google to the site and app.
 Every post must be genuinely useful to a Kenyan looking for a house, not filler.
 
 ## Readers

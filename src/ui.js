@@ -3,8 +3,8 @@ export const SITE = {
   name: "House Hunting Kenya",
   full: "Plug wa Keja – House Hunting Kenya",
   brand: "Plug wa Keja",
-  // Main web address. When plugwakeja.com is bought and connected, change this one line (and wrangler.jsonc routes).
-  origin: "https://househuntingkenya.com",
+  // Main web address. Other domains (househuntingkenya.com, www.) forward here.
+  origin: "https://plugwakeja.com",
   tagline: "Plugging Kenyans into better homes",
   company: "Soyuz Developers",
   email: "househuntingkenya.help@gmail.com",
