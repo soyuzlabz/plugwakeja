@@ -24,8 +24,7 @@ export async function home(c) {
 <div class="hp-top"><div>
 <span class="hp-kicker">🇰🇪 Plugging Kenyans into better homes</span>
 <h1>Find your next <span class="rot" data-words="apartment|bedsitter|bungalow|maisonette|mansion|plot|home">home</span><br>in Kenya.</h1>
-<p class="lead">Houses for rent and sale from owners and checked agents. Every town, every budget, no fake listings.</p></div>
-<figure class="hp-banner"><img src="/img/hero-banner-900.webp" srcset="/img/hero-banner-900.webp 900w, /img/hero-banner-1536.webp 1536w" sizes="(max-width:900px) 100vw, 560px" width="1536" height="1024" alt="Modern apartments in Nairobi at dusk with the Plug wa Keja logo: find your home, trusted listings, search anywhere" fetchpriority="high"></figure></div>
+<p class="lead">Houses for rent and sale from owners and checked agents. Every town, every budget, no fake listings.</p></div></div>
 <form class="hp-search" action="/search" method="get">
 <div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>🔑 Rent</span></label><label><input type="radio" name="deal" value="sale"><span>🏠 Buy</span></label></div>
 <div class="hp-fields">
@@ -105,7 +104,7 @@ ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : `<div
 <a href="/mulika-mwizi" class="hp-hc h3"><span class="hp-ce">🚨</span><h3>Mulika Mwizi</h3><p>Check a phone number before you pay, and report house-hunting scammers.</p><span class="btn">Check a number</span></a>
 </section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>House hunting tips</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
-<section class="wrap"><div class="hp-cta"><div><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p></div><a class="btn hp-cta-b" href="/post">Post a property free</a></div></section>`;
+<section class="wrap"><div class="hp-cta hp-cta-img"><div class="hp-cta-txt"><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>`;
   const ld = [{ "@context": "https://schema.org", "@type": "Organization", name: SITE.brand, alternateName: SITE.name, url: c.origin, logo: `${c.origin}/img/icon-512.png`, email: SITE.email, slogan: SITE.tagline, areaServed: "KE",
       parentOrganization: { "@type": "Organization", name: SITE.company } },
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.brand, alternateName: SITE.name, url: c.origin + "/", inLanguage: "en-KE",
