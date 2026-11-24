@@ -84,7 +84,7 @@ ${err ? `<p class="note note-warn">${esc(err)}</p>` : ""}
 <form method="post" action="/post" enctype="multipart/form-data" class="form" id="postform">
 ${editId ? `<input type="hidden" name="id" value="${editId}">` : ""}
 <fieldset><legend>Who is listing?</legend><div class="seg seg-3">${Object.entries(LISTER).map(([k, t]) => `<label><input type="radio" name="lister" value="${k}"${defLister === k ? " checked" : ""}><span>${k === "owner" ? "Owner / landlord" : t}</span></label>`).join("")}</div>
-<div data-show="agent">${field("EARB registration number", `<input name="earb" value="${esc(l.earb || "")}" placeholder="e.g. EARB/1234">`, "Required for agents. We check it on the EARB register.")}</div>
+<div data-show="agent">${field("EARB registration number / ID number", `<input name="earb" value="${esc(l.earb || "")}" placeholder="EARB number or national ID number">`, "We check it against the EARB register or the national register.")}</div>
 <div data-show="agent">${field("Viewing fee (KES)", `<input name="viewing_fee" inputmode="numeric" value="${esc(l.viewing_fee ?? "")}" placeholder="0 for free viewing">`, "You set this. It is shown on the listing so tenants know the cost before they call.")}</div>
 <div data-show="tenant"><label class="chk"><input type="checkbox" name="consent" value="1"${l.consent ? " checked" : ""}> The landlord or caretaker knows I am listing this house.</label></div></fieldset>
 <fieldset><legend>The property</legend>
@@ -136,7 +136,7 @@ export async function postSave(c) {
   const files = f.getAll("photos").filter((x) => typeof x === "object" && x.size > 0);
   const keep = id ? (await db.all("SELECT id FROM photos WHERE listing_id=?", id)).filter((p) => !removed.includes(p.id)).length : 0;
   const err = !v.title ? "Please add a title." : !v.price ? "Please add the price." : !v.description || v.description.length < 30 ? "Please describe the property (at least 30 characters)." : !loc ? "Please choose the estate or area."
-    : v.lister === "agent" && !v.earb ? "Agents must give their EARB registration number." : v.lister === "tenant" && !v.consent ? "Please confirm the landlord knows you are listing the house."
+    : v.lister === "agent" && !v.earb ? "Agents must give their EARB registration number or ID number." : v.lister === "tenant" && !v.consent ? "Please confirm the landlord knows you are listing the house."
     : keep + files.length > 12 ? "You can have at most 12 photos." : files.some((x) => x.size > 1900000) ? "One photo is too large. Please use photos under 2 MB." : files.some((x) => !/^image\//.test(x.type)) ? "Photos must be images." : "";
   if (err) return postForm(c, err, v);
   // Pin: must be within ~25 km of the chosen area, otherwise use the area centre.

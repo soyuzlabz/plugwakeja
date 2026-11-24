@@ -68,7 +68,7 @@ export async function admin(c, tab) {
     const rows = await db.all(sql + " ORDER BY l.created DESC LIMIT 100", ...p);
     return shell(c, tab, `<form class="inline-f" method="get"><select name="status">${opts([["pending", "Waiting for review"], ["live", "Live"], ["expired", "Expired"], ["rejected", "Rejected"], ["taken", "Let / sold"], ["all", "All"]], st)}</select><input name="q" value="${esc(s)}" placeholder="Search title, user or #id"><button class="btn">Filter</button></form>
 ${rows.length ? `<div class="rows">${rows.map((l) => `<div class="row">${l.cover ? `<img src="/photo/${l.cover}" alt="">` : `<div class="noimg sm"></div>`}<div class="row-b">
-<a href="${listingUrl(l)}" target="_blank"><b>#${l.id} ${esc(l.title)}</b></a><span class="small">${kes(l.price)} ${l.deal} · ${esc(l.type)} · ${esc(l.loc)}, ${esc(l.town)} · ${l.np} photos · ${l.lister}${l.lister === "agent" ? " (EARB " + esc(l.uearb || "?") + ")" : ""}${l.exact_pin ? " · exact pin" : " · area only"}</span>
+<a href="${listingUrl(l)}" target="_blank"><b>#${l.id} ${esc(l.title)}</b></a><span class="small">${kes(l.price)} ${l.deal} · ${esc(l.type)} · ${esc(l.loc)}, ${esc(l.town)} · ${l.np} photos · ${l.lister}${l.lister === "agent" ? " (EARB / ID " + esc(l.uearb || "?") + ")" : ""}${l.exact_pin ? " · exact pin" : " · area only"}</span>
 <span class="small muted">By ${esc(l.uname)} (+${l.phone}) · ${ago(l.created)} · ${l.views} views · ${l.status}${l.featured ? " · featured" : ""}</span>
 ${l.note ? `<span class="small warn-t">${esc(l.note)}</span>` : ""}${l.nrep ? `<span class="small warn-t">${plural(l.nrep, "open report")}</span>` : ""}</div>
 <form method="post" class="row-a"><input type="hidden" name="id" value="${l.id}">
@@ -83,9 +83,9 @@ ${actBtn(l.id, l.featured ? "unfeature" : "feature", l.featured ? "Unfeature" : 
     const names = {};
     for (const r of rows) for (const i of JSON.parse(r.areas || "[]")) names[i] ||= (await db.one("SELECT name FROM locations WHERE id=?", i))?.name;
     return shell(c, tab, `<form class="inline-f" method="get"><select name="status">${opts([["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Rejected"], ["suspended", "Suspended"]], st)}</select><button class="btn">Show</button></form>
-${tab === "agents" ? `<p class="small">Check each number on the <a href="https://estateagentsboard.or.ke" target="_blank" rel="noopener">EARB register</a> before approving.</p>` : `<p class="small">Ask for the business registration certificate${" "}and insurance certificate before approving.</p>`}
+${tab === "agents" ? `<p class="small">Check each number against the <a href="https://estateagentsboard.or.ke" target="_blank" rel="noopener">EARB register</a> or the national register before approving.</p>` : `<p class="small">Ask for the business registration certificate${" "}and insurance certificate before approving.</p>`}
 ${rows.length ? `<div class="rows">${rows.map((r) => `<div class="row"><div class="row-b"><b>${esc(r.company || r.ucompany || r.name)}</b><span class="small">${esc(r.name)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a> · <a href="tel:+${r.phone}">+${r.phone}</a></span>
-<span class="small">${tab === "agents" ? `EARB <b>${esc(r.earb)}</b> · office ${esc(r.office)}` : `KRA ${esc(r.kra)} · ${r.insured ? "says insured" : "no insurance"} · ${esc(r.vehicles || "")}`}</span>
+<span class="small">${tab === "agents" ? `EARB / ID <b>${esc(r.earb)}</b> · office ${esc(r.office)}` : `KRA ${esc(r.kra)} · ${r.insured ? "says insured" : "no insurance"} · ${esc(r.vehicles || "")}`}</span>
 <span class="small muted">Areas: ${JSON.parse(r.areas || "[]").map((i) => esc(names[i])).join(", ")} · applied ${ago(r.created)}</span>${r.bio ? `<span class="small">${esc(r.bio)}</span>` : ""}</div>
 <form method="post" class="row-a"><input type="hidden" name="id" value="${r.user_id}">${r.status !== "approved" ? actBtn(0, "approve", "Approve", "", "btn btn-sun sm") : ""}${r.status === "pending" ? actBtn(0, "reject", "Reject") : ""}${r.status === "approved" ? actBtn(0, "suspend", "Suspend") : ""}</form></div>`).join("")}</div>` : empty("Nothing here.")}`);
   }

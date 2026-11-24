@@ -2,6 +2,10 @@
 import { page, esc, kes, ago, field, opts, empty, plural, card } from "./ui.js";
 import { html, redirect } from "./auth.js";
 
+// A national ID number is private: only show EARB numbers publicly. Plain 6–9 digit values are treated as ID numbers.
+const isIdNumber = (v) => /^\s*\d{6,9}\s*$/.test(String(v || ""));
+const regLabel = (v, long) => isIdNumber(v) ? "Identity verified" : (long ? "EARB registration " : "EARB ") + esc(v || "");
+
 async function locOptions(db, sel, townsOnly = false) {
   const locs = await db.all(`SELECT id,slug,name,town,level FROM locations WHERE hidden=0 ${townsOnly ? "AND level='town'" : ""} ORDER BY town, level DESC, name`);
   let out = "", town = null;
@@ -30,7 +34,7 @@ export async function agentsDir(c) {
   const body = `<div class="wrap sec"><h1>Verified estate agents${loc ? " in " + esc(loc.name) : " in Kenya"}</h1>
 <p class="lead">Every agent here is registered with the Estate Agents Registration Board (EARB), and we have checked their registration.</p>
 <form class="inline-f" method="get"><select name="loc"><option value="">All areas</option>${await locOptions(db, loc?.id)}</select><button class="btn">Show agents</button></form>
-${rows.length ? `<div class="pros">${rows.map((a) => `<article class="pro"><h3><a href="/agents/${a.user_id}">${esc(a.company || a.name)}</a></h3><p class="small">${esc(a.name)} · EARB ${esc(a.earb)} · ${plural(a.n, "live listing")}</p>
+${rows.length ? `<div class="pros">${rows.map((a) => `<article class="pro"><h3><a href="/agents/${a.user_id}">${esc(a.company || a.name)}</a></h3><p class="small">${esc(a.name)} · ${regLabel(a.earb)} · ${plural(a.n, "live listing")}</p>
 <p class="small muted">Covers: ${esc(a.areaNames)}</p><p>${esc(String(a.bio || "").slice(0, 180))}</p><a class="btn btn-sun sm" href="/find-an-agent?agent=${a.user_id}${loc ? "&loc=" + loc.id : ""}">Hire to find me a home</a></article>`).join("")}</div>`
     : empty(`No verified agents ${loc ? "cover " + esc(loc.name) + " " : ""}yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.id : ""}">Post a request anyway</a> <a class="btn btn-ghost" href="/agents/join">I am an agent</a>`)}
 <div class="box mt"><h2>Are you a registered agent?</h2><p>Get house-hunting clients in your areas, free while we launch.</p><a class="btn" href="/agents/join">Join as a house-finding agent</a></div></div>`;
@@ -44,7 +48,7 @@ export async function agentProfile(c, id) {
   const ls = await db.all("SELECT l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,loc.name AS loc_name,loc.town FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE l.user_id=? AND l.status='live' AND l.expires>? ORDER BY l.created DESC LIMIT 24", id, Date.now());
   const done = (await db.one("SELECT COUNT(*) AS n FROM agent_offers WHERE agent_id=? AND status='hired'", id)).n;
   const body = `<div class="wrap sec"><span class="tag tag-agent">Verified agent</span><h1>${esc(a.company || a.name)}</h1>
-<p class="muted">${esc(a.name)} · EARB registration ${esc(a.earb)} · ${esc(a.office || "")} · on House Hunting Kenya since ${new Date(a.joined).getFullYear()} · hired ${plural(done, "time")}</p>
+<p class="muted">${esc(a.name)} · ${regLabel(a.earb, true)} · ${esc(a.office || "")} · on House Hunting Kenya since ${new Date(a.joined).getFullYear()} · hired ${plural(done, "time")}</p>
 <p>${esc(a.bio || "")}</p><p class="small">Covers: ${esc(await areaNames(db, JSON.parse(a.areas || "[]")))}</p>
 <a class="btn btn-sun" href="/find-an-agent?agent=${id}">Hire ${esc(a.name.split(" ")[0])} to find me a home</a>
 <h2 class="mt">Listings by this agent</h2>${ls.length ? `<div class="grid">${ls.map(card).join("")}</div>` : empty("No live listings right now.")}</div>`;
@@ -60,18 +64,18 @@ export async function agentJoin(c) {
     const areas = f.getAll("areas").map(Number).filter(Boolean).slice(0, 10);
     const earb = String(f.get("earb") || "").trim().slice(0, 40), office = String(f.get("office") || "").trim().slice(0, 120), bio = String(f.get("bio") || "").trim().slice(0, 1200);
     const company = String(f.get("company") || "").trim().slice(0, 100);
-    if (!earb || !areas.length || !office) return msg(c, "Missing details", "Please give your EARB number, office location and at least one area.", `<a class="btn" href="/agents/join">Back</a>`);
+    if (!earb || !areas.length || !office) return msg(c, "Missing details", "Please give your EARB registration number or ID number, office location and at least one area.", `<a class="btn" href="/agents/join">Back</a>`);
     if (cur) await db.run("UPDATE agents SET earb=?, areas=?, bio=?, office=?, status=CASE WHEN earb<>? THEN 'pending' ELSE status END WHERE user_id=?", earb, JSON.stringify(areas), bio, office, earb, user.id);
     else await db.run("INSERT INTO agents (user_id,earb,areas,bio,office,created) VALUES (?,?,?,?,?,?)", user.id, earb, JSON.stringify(areas), bio, office, Date.now());
     await db.run("UPDATE users SET role='agent', earb=?, company=? WHERE id=?", earb, company || null, user.id);
-    return msg(c, "Application received", cur?.status === "approved" ? "Your profile has been updated." : "Thank you. We will check your EARB registration and let you know, usually within one working day.", `<a class="btn" href="/account">Go to my account</a>`);
+    return msg(c, "Application received", cur?.status === "approved" ? "Your profile has been updated." : "Thank you. We will check it against the EARB register or the national register and let you know, usually within one working day.", `<a class="btn" href="/account">Go to my account</a>`);
   }
   const body = `<div class="wrap narrow-l"><h1>Join as a house-finding agent</h1>
 <p class="lead">Clients post what they are looking for. Verified agents in that area send offers. Free while we launch.</p>
 ${cur ? `<p class="note">Your application status: <b>${esc(cur.status)}</b></p>` : ""}
 <form method="post" class="form">
 ${field("Agency or trading name", `<input name="company" value="${esc(user.company || "")}">`, "Leave empty to use your own name.")}
-${field("EARB registration number", `<input name="earb" required value="${esc(cur?.earb || "")}">`, "Only agents registered with the Estate Agents Registration Board and holding a current practising certificate are approved.")}
+${field("EARB registration number / ID number", `<input name="earb" required value="${esc(cur?.earb || "")}" placeholder="EARB number or national ID number">`, "Only agents registered with the Estate Agents Registration Board and holding a current practising certificate are approved.")}
 ${field("Office location", `<input name="office" required value="${esc(cur?.office || "")}" placeholder="e.g. Ngong Road, Kilimani">`)}
 ${field("Areas you cover (up to 10)", `<select name="areas" multiple size="10" required>${await locOptions(db, JSON.parse(cur?.areas || "[]"))}</select>`, "Hold Ctrl (or Cmd) to pick several. Choose “All of Nairobi” to cover the whole town.")}
 ${field("About you", `<textarea name="bio" rows="5" placeholder="Experience, languages, the kind of homes you find best">${esc(cur?.bio || "")}</textarea>`)}
@@ -130,7 +134,7 @@ export async function agentRequestView(c, id) {
   const body = `<div class="wrap narrow-l"><p class="crumbs"><a href="/account#requests">My requests</a></p>
 <h1>Home search in ${esc(r.loc)}</h1><p class="muted">${r.deal === "rent" ? "To rent" : "To buy"} · ${r.bedrooms || "Bedsitter/studio"} bedrooms · budget ${kes(r.budget)} · move ${esc(r.move_date || "flexible")} · ${esc(r.status)}</p>
 ${r.needs ? `<p>${esc(r.needs)}</p>` : ""}
-<h2>Offers</h2>${offers.filter((o) => o.status !== "invited" || !isClient).length || offers.length ? `<div class="rows">${offers.map((o) => `<div class="row"><div class="row-b"><b><a href="/agents/${o.agent_id}">${esc(o.company || o.name)}</a></b> <span class="small muted">EARB ${esc(o.earb)} · ${o.status === "invited" ? "invited, waiting for offer" : o.status}</span>
+<h2>Offers</h2>${offers.filter((o) => o.status !== "invited" || !isClient).length || offers.length ? `<div class="rows">${offers.map((o) => `<div class="row"><div class="row-b"><b><a href="/agents/${o.agent_id}">${esc(o.company || o.name)}</a></b> <span class="small muted">${regLabel(o.earb)} · ${o.status === "invited" ? "invited, waiting for offer" : o.status}</span>
 ${o.status !== "invited" ? `<p>${o.fee ? `<b>Fee: ${kes(o.fee)}</b> · ` : ""}${esc(o.message)}</p>` : ""}
 ${o.status === "hired" && isClient ? `<p class="small">Contact: <a href="tel:+${o.phone}">+${o.phone}</a> · <a href="https://wa.me/${o.phone}" target="_blank" rel="noopener">WhatsApp</a></p>` : ""}</div>
 ${isClient && r.status === "open" && o.status === "sent" ? `<form method="post"><button class="btn btn-sun sm" name="hire" value="${o.id}">Hire</button></form>` : ""}</div>`).join("")}</div>`
