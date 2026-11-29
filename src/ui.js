@@ -46,8 +46,18 @@ export const ago = (t) => {
 };
 export const listingUrl = (l) => `/listing/${l.id}-${String(l.title || "home").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
 
-const LOGO = `<img class="logo-full" src="/img/logo.webp" alt="Plug wa Keja – House Hunting Kenya" width="720" height="345">`;
-const LOGO_DARK = `<img class="logo-full" src="/img/logo-dark.webp" alt="Plug wa Keja – House Hunting Kenya" width="720" height="345" loading="lazy">`;
+const ic = (d) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+export const ICON = {
+  shield: ic(`<path d="M12 3l8 3v6c0 4.500-3.200 8-8 9-4.800-1-8-4.500-8-9V6z"/><path d="M9 12l2 2 4-4"/>`),
+  home: ic(`<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>`),
+  search: ic(`<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/>`),
+  plus: ic(`<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>`),
+  heart: ic(`<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/>`),
+  user: ic(`<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>`),
+  truck: ic(`<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>`),
+};
+const LOGO = `<img class="logo-full" src="/img/logo.svg" alt="Plug wa Keja – House Hunting Kenya" width="845" height="250">`;
+const LOGO_DARK = `<img class="logo-full" src="/img/logo-dark.svg" alt="Plug wa Keja – House Hunting Kenya" width="845" height="250" loading="lazy">`;
 
 export function page({ title, desc = "Find verified houses, apartments, bedsitters and land for rent and sale across Kenya. Owners and registered agents, checked.", body, user, canonical, noindex, head = "", origin = "", ogType = "website" }) {
   origin = origin || SITE.origin;
@@ -55,21 +65,23 @@ export function page({ title, desc = "Find verified houses, apartments, bedsitte
   const nav = user
     ? `<a href="/account">My account</a>${user.admin ? `<a href="/admin">Admin</a>` : ""}<a class="btn btn-sun" href="/post">Post a property</a>`
     : `<a href="/login">Sign in</a><a class="btn btn-sun" href="/post">Post a property</a>`;
-  return `<!doctype html><html lang="en-KE" class="pal-terra" data-theme="__THEME__"><head><meta charset="utf-8">
+  const tabbar = `<nav class="tabbar" aria-label="Quick links"><a href="/">${ICON.home}<span>Home</span></a><a href="/houses-for-rent/">${ICON.search}<span>Search</span></a><a class="tab-post" href="/post">${ICON.plus}<span>Post</span></a><a href="${user ? "/account#saved" : "/login?next=/account%23saved"}">${ICON.heart}<span>Saved</span></a><a href="${user ? "/account" : "/login"}">${ICON.user}<span>${user ? "Account" : "Sign in"}</span></a></nav>`;
+  return `<!doctype html><html lang="en-KE" class="pal-highland" data-theme="__THEME__"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta name="description" content="${esc(desc)}">
 ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noindex ? `<meta name="robots" content="noindex">` : ""}
 <meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}"><meta property="og:type" content="${ogType}"><meta property="og:locale" content="en_KE">${canonical ? `<meta property="og:url" content="${origin}${canonical}">` : ""}<meta property="og:image" content="${origin}/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">__VERIFY__
-<meta name="theme-color" content="#EC5A24"><link rel="icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#1E6B49"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=24">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=25">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
-<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/agents/">Agents</a><a href="/movers/">Movers</a><a href="/blog/">Blog</a><a class="nav-mm" href="/mulika-mwizi">Mulika Mwizi</a>${nav}</nav>
+<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Check a number</a><a class="nav-more" href="/movers/">Movers</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
 <button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
 <main>${body}</main>
+${tabbar}
 <footer class="foot"><div class="wrap foot-in">
 <div><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO_DARK}</a><p>${SITE.tagline}.</p>
 <p class="safe">Pay viewing fees only to verified agents, and never pay a deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
@@ -78,7 +90,7 @@ __FONTS__
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=8" defer></script></body></html>`;
+<script src="/js/app.js?v=9" defer></script></body></html>`;
 }
 
 export const THEMES = {

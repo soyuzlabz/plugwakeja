@@ -17,12 +17,12 @@
     els.forEach((e, i) => { e.style.transitionDelay = (i % 5) * 70 + "ms"; io.observe(e); });
   }
 
-  // 2. Liquid cursor reveal: the banner photo sits under a concrete-and-sandstone wash;
+  // 2. Liquid cursor reveal: the banner photo sits under a grey-green wash;
   // moving the cursor wipes it away like liquid, and it slowly settles back.
   const banner = $(".hp-cta-img");
   if (banner && fine && wide()) {
     const img = new Image();
-    img.src = "/img/hero-banner-1536.webp";
+    img.src = "/img/kilimani-towers.webp";
     img.onload = () => {
       const cv = document.createElement("canvas"), ctx = cv.getContext("2d");
       const mask = document.createElement("canvas"), mx = mask.getContext("2d");
@@ -37,13 +37,13 @@
         const r = banner.getBoundingClientRect();
         W = r.width; H = r.height;
         [cv, mask, wash].forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
-        // Same crop as the CSS background: right 37% / cover
+        // Same crop as the CSS background: center / cover
         const s = Math.max(W / img.width, H / img.height), dw = img.width * s, dh = img.height * s;
         wx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        wx.filter = "grayscale(1) sepia(.45) brightness(1.08) contrast(.85)";
-        wx.drawImage(img, W - dw, (H - dh) * 0.37, dw, dh);
+        wx.filter = "grayscale(1) brightness(1.05) contrast(.85)";
+        wx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
         wx.filter = "none";
-        wx.fillStyle = "rgba(216,195,160,.28)"; wx.fillRect(0, 0, W, H);
+        wx.fillStyle = "rgba(160,205,180,.30)"; wx.fillRect(0, 0, W, H);
         mx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0);
       };
       size();

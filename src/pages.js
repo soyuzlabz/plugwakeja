@@ -1,7 +1,7 @@
 // Public pages: home, search and location pages, listing details, info pages, sitemap.
 import { latestPosts, blogCards } from "./blog.js";
 import { sitemapUrls } from "./blog.js";
-import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER } from "./ui.js";
+import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER, ICON } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
 const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,loc.name AS loc_name,loc.town";
@@ -34,6 +34,8 @@ export async function home(c) {
 <label class="hp-f"><span>Max budget</span><input name="max" inputmode="numeric" placeholder="KES"></label>
 <button class="btn btn-sun hp-go">Search homes <span aria-hidden="true">→</span></button></div></form>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
+<div class="hp-check"><div><b>Check a number before you pay</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number.</span></div>
+<form action="/mulika-mwizi" method="get"><input name="check" inputmode="tel" placeholder="e.g. 0712 345 678" aria-label="Phone, till or paybill number" required><button>Check</button></form></div>
 </div>
 <div class="wrap"><div class="kb" id="kb">
 <div class="kb-l">
@@ -54,16 +56,16 @@ export async function home(c) {
 <p class="kb-note">A common rule of thumb is to keep rent to about a third of your pay or less. Always confirm the deposit and any viewing fee before you pay.</p>
 </div>
 <div class="kb-r" aria-hidden="true"><svg viewBox="0 0 420 400" class="kb-svg">
-<circle class="kb-sun" cx="340" cy="70" r="34" fill="#D8C3A0"/>
+<circle class="kb-sun" cx="340" cy="70" r="34" fill="#E0A93B"/>
 <g class="kb-cloud c1"><ellipse cx="80" cy="70" rx="38" ry="16" fill="#fff"/><ellipse cx="105" cy="60" rx="26" ry="18" fill="#fff"/></g>
 <g class="kb-cloud c2"><ellipse cx="250" cy="40" rx="30" ry="12" fill="#fff"/><ellipse cx="270" cy="33" rx="20" ry="13" fill="#fff"/></g>
 <rect x="0" y="330" width="420" height="70" fill="#9DB07A"/><rect x="0" y="352" width="420" height="26" fill="#4A4A4A"/>
-<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="70" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="130" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="190" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="250" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="310" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="370" y="363" width="26" height="4" fill="#D8C3A0"/></g>
+<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="70" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="130" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="190" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="250" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="310" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="370" y="363" width="26" height="4" fill="#CFE3D6"/></g>
 <g id="kb-bld"></g>
 <g class="kb-tree"><rect x="52" y="290" width="8" height="42" fill="#8a5a2b"/><circle cx="56" cy="282" r="24" fill="#7E9663"/></g>
 <g class="kb-tree"><rect x="358" y="296" width="7" height="36" fill="#8a5a2b"/><circle cx="361" cy="288" r="20" fill="#7E9663"/></g>
-<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#EC5A24"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#F3EADB"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#F3EADB"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#F3EADB"/><rect x="0" y="352" width="64" height="3" fill="#D8C3A0"/><circle cx="14" cy="361" r="5" fill="#2E2E2E"/><circle cx="50" cy="361" r="5" fill="#2E2E2E"/></g>
-<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#2E2E2E"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
+<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#2E9469"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="0" y="352" width="64" height="3" fill="#CFE3D6"/><circle cx="14" cy="361" r="5" fill="#1D2A23"/><circle cx="50" cy="361" r="5" fill="#1D2A23"/></g>
+<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#1D2A23"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
 </svg></div>
 </div></div>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>What kind of keja?</h2></div>
@@ -91,21 +93,13 @@ export async function home(c) {
 <a class="m4" href="/apartments-for-rent/kilimani/3-bedroom/"><img src="/img/kilimani-towers.webp" alt="Residential tower with a landscaped gate in Kilimani" loading="lazy" width="900" height="548"><span>3 bedrooms</span></a>
 </div></section>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Latest homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
-${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}</section>
-<section class="wrap showcase show-cards">
-<a href="/apartments-for-rent/" class="show-card"><img src="/img/card-apartments.webp" alt="High-rise apartments: modern towers with lifts, gym and city views. Browse apartments" width="790" height="692" loading="lazy"></a>
-<a href="/mansions-for-sale/" class="show-card"><img src="/img/card-mansions.webp" alt="Mansions and villas: spacious homes with gardens and pools. Browse mansions" width="790" height="692" loading="lazy"></a>
-</section>
+${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
+<div class="hp-ask"><p>Can't find the right home? Tell us what you need and a verified agent in that area finds it for you.</p><a class="btn" href="/find-an-agent">Ask an agent</a></div></section>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Browse by town</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
 <div class="hp-towns">${towns.map((t, i) => `<a class="t${i % 5}" href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
-<section class="wrap hp-help">
-<a href="/find-an-agent" class="hp-hc h1"><span class="hp-ce">🧑‍💼</span><h3>Too busy to house hunt?</h3><p>Tell us what you need and a verified agent in that area finds it for you.</p><span class="btn">Hire an agent</span></a>
-<a href="/moving-request" class="hp-hc h2"><span class="hp-ce">🚚</span><h3>Moving soon?</h3><p>Get quotes from checked, insured movers and compare them in one place.</p><span class="btn">Request a move</span></a>
-<a href="/mulika-mwizi" class="hp-hc h3"><span class="hp-ce">🚨</span><h3>Mulika Mwizi</h3><p>Check a phone number before you pay, and report house-hunting scammers.</p><span class="btn">Check a number</span></a>
-</section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>House hunting tips</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
 <section class="wrap"><div class="hp-cta hp-cta-img"><div class="hp-cta-txt"><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>
-<script src="/js/fx.js?v=1" defer></script>`;
+<script src="/js/fx.js?v=2" defer></script>`;
   const ld = [{ "@context": "https://schema.org", "@type": "Organization", name: SITE.brand, alternateName: SITE.name, url: c.origin, logo: `${c.origin}/img/icon-512.png`, email: SITE.email, slogan: SITE.tagline, areaServed: "KE",
       parentOrganization: { "@type": "Organization", name: SITE.company } },
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.brand, alternateName: SITE.name, url: c.origin + "/", inLanguage: "en-KE",
@@ -264,6 +258,11 @@ export async function listing(c, id) {
   const pt = publicPoint(l);
   const amen = JSON.parse(l.amenities || "[]");
   const fav = user ? await db.one("SELECT 1 AS y FROM favourites WHERE user_id=? AND listing_id=?", user.id, id) : null;
+  const mm = l.u_phone ? await db.one("SELECT (SELECT COUNT(*) FROM scam_reports WHERE number=? AND status='verified') AS bad, (SELECT COUNT(*) FROM scam_reports WHERE number=? AND status='pending') AS pending", l.u_phone, l.u_phone) : null;
+  const mmLine = !mm ? "" : mm.bad
+    ? `<p class="l-check bad">${ICON.shield}<span>Warning: this lister's number has ${plural(mm.bad, "confirmed scam story", "confirmed scam stories")} on Mulika Mwizi. Do not send money. <a href="/mulika-mwizi?check=${l.u_phone}">See details</a></span></p>`
+    : mm.pending ? `<p class="l-check bad">${ICON.shield}<span>This lister's number has a story waiting for review on Mulika Mwizi. Be very careful. <a href="/mulika-mwizi?check=${l.u_phone}">See details</a></span></p>`
+    : `<p class="l-check">${ICON.shield}<span>Lister's number checked on Mulika Mwizi: no scam stories. That does not prove it is safe, so view first and pay later.</span></p>`;
   const facts = [
     ["Type", TYPE_ONE[l.type]],
     ...(["land", "commercial"].includes(l.type) ? [] : [["Bedrooms", l.bedrooms || "Bedsitter / studio"], ["Bathrooms", l.bathrooms || "–"], ["Furnished", l.furnished ? "Yes" : "No"]]),
@@ -298,10 +297,14 @@ ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>
 </div><aside class="side"><div class="box" id="contact">${contact}
 <form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide">${fav ? "Saved ✓" : "Save home"}</button></form></div>
 <div class="box warn"><b>Stay safe.</b> Pay a viewing fee only to the verified agent, and only the amount shown on the listing. Never pay a deposit or booking fee before you have seen the house and signed an agreement. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a> before you pay.</div>
-<div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>
+<div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>${mmLine}
 <details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">
 <select name="reason">${opts([["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]])}</select>
 <button class="btn btn-ghost">Send report</button></form></details></div></aside></div></div>
+<div class="wrap"><div class="box l-links mt"><b>Before you decide</b>
+<a href="/blog/house-viewing-checklist-kenya/">What to check when viewing a house</a>
+${l.deal === "rent" ? `<a href="/blog/hidden-charges-nairobi-rentals/">Extra charges to ask about: water, garbage, service charge</a><a href="/blog/get-rent-deposit-back-kenya/">How to protect your deposit from day one</a>` : `<a href="/blog/land-search-kenya-ardhisasa-steps/">How to do a land search before you buy</a>`}
+<a href="/moving-request">Moving soon? Get quotes from verified movers</a></div></div>
 <div class="sticky-cta"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div><a class="btn btn-sun" href="#contact">${user && user.id === l.user_id ? "Manage" : "Contact"}</a></div>`;
   const ld = { "@context": "https://schema.org", "@type": "Offer", name: l.title, price: l.price, priceCurrency: "KES", url: c.origin + listingUrl(l), image: photos[0] ? `${c.origin}/photo/${photos[0].id}` : undefined };
   return page({
