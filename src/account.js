@@ -1,9 +1,47 @@
 // Sign up, sign in, account dashboard, posting and managing listings, enquiries.
 import { page, esc, kes, ago, listingUrl, field, opts, empty, TYPES, TYPE_ONE, AMENITIES, LISTER } from "./ui.js";
 import { hashPass, checkPass, startSession, redirect, html, cleanPhone, cleanEmail, sha256, cookie } from "./auth.js";
+import { send } from "./mail.js";
 
 const ROLES = [["tenant", "Looking for a home"], ["landlord", "Landlord or owner"], ["agent", "Estate agent"], ["mover", "Moving company"]];
 const DAY = 86400000;
+
+const KINDS = [["owner", "I own the property"], ["caretaker", "I am the caretaker"], ["tenant", "I am the tenant moving out"]];
+const CHOICES = [
+  ["tenant", "I am looking for a home", "Search, save homes and book viewings."],
+  ["landlord", "I have a home to list", "Owners, caretakers and tenants moving out. Listing is free."],
+  ["agent", "I am an estate agent", "Get verified, list homes and receive client requests."],
+  ["mover", "I run a moving company", "Get verified and quote on moving requests."],
+];
+const HEAD = { tenant: "Find your next home", landlord: "List your home for free", agent: "Join as a verified agent", mover: "Join as a verified mover" };
+const LEAD = { tenant: "A free account lets you save homes, message listers and book viewings.", landlord: "Create your account, then post your home in four short steps. We check every listing before it goes live.",
+  agent: "Create your account, then send your agent details for review. Verified agents get a badge and client requests.", mover: "Create your account, then send your company details for review. Verified movers receive quote requests." };
+
+function signupBody(c, err, v, next) {
+  const role = ROLES.some(([r]) => r === (v.role || c.url.searchParams.get("role"))) ? v.role || c.url.searchParams.get("role") : "";
+  const q = next ? "&next=" + encodeURIComponent(next) : "";
+  if (!role) return `<div class="wrap narrow-l"><h1>Create your free account</h1><p class="lead">What brings you to Plug wa Keja?</p>
+<div class="choose">${CHOICES.map(([r, t, d]) => `<a href="/signup?role=${r}${q}"><b>${t}</b><span>${d}</span></a>`).join("")}</div>
+<p>Already have an account? <a href="/login">Sign in</a></p></div>`;
+  const extra = role === "tenant" ? `<fieldset><legend>What are you looking for? (optional)</legend>
+${field("Estate or town", `<input name="where" placeholder="e.g. Kilimani" value="${esc(v.where || "")}">`)}
+<div class="f2">${field("Rent or buy", `<select name="deal">${opts([["rent", "Rent"], ["sale", "Buy"]], v.deal || "rent")}</select>`)}
+${field("Max budget (KES)", `<input name="budget" inputmode="numeric" value="${esc(v.budget || "")}">`)}</div></fieldset>`
+    : role === "landlord" ? field("Which describes you?", `<select name="kind">${opts(KINDS, v.kind || "owner")}</select>`, "Caretakers and tenants moving out can have one live listing at a time.") : "";
+  const steps = { landlord: ["Create account", "Post your home", "We review it"], agent: ["Create account", "Agent details", "We verify you"], mover: ["Create account", "Company details", "We verify you"] }[role];
+  return `<div class="wrap narrow"><p class="small"><a href="/signup${next ? "?next=" + encodeURIComponent(next) : ""}">‹ I am something else</a></p>
+<h1>${HEAD[role]}</h1><p class="muted">${LEAD[role]}</p>
+${steps ? `<ol class="ob-steps">${steps.map((t, i) => `<li${i ? "" : ' class="on"'}>${t}</li>`).join("")}</ol>` : ""}
+${err ? `<p class="note note-warn">${esc(err)}</p>` : ""}
+<form method="post" action="/signup" class="form"><input type="hidden" name="next" value="${next}"><input type="hidden" name="role" value="${role}">
+${field("Full name", `<input name="name" required autocomplete="name" value="${esc(v.name || "")}">`)}
+${field("Email", `<input name="email" type="email" required autocomplete="email" value="${esc(v.email || "")}">`)}
+${field("Phone (M-Pesa number)", `<input name="phone" type="tel" required placeholder="07XX XXX XXX" autocomplete="tel" value="${esc(v.phone || "")}">`, role === "tenant" ? "Shared only with listers you message." : "Shown only to signed-in users who open your listings.")}
+${extra}
+${field("Password", `<input name="password" type="password" minlength="8" required autocomplete="new-password">`, "At least 8 characters.")}
+<label class="chk"><input type="checkbox" required> I agree to the <a href="/terms" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy notice</a>.</label>
+<button class="btn btn-sun wide">${role === "tenant" ? "Create account" : "Create account and continue"}</button></form><p>Already have an account? <a href="/login">Sign in</a></p></div>`;
+}
 
 const authPage = (c, mode, err = "", v = {}) => {
   const next = esc(c.url.searchParams.get("next") || v.next || "");
@@ -13,15 +51,7 @@ ${field("Email", `<input name="email" type="email" autocomplete="email" required
 ${field("Password", `<input name="password" type="password" autocomplete="current-password" required>`)}
 <button class="btn btn-sun wide">Sign in</button></form>
 <p>New here? <a href="/signup${next ? "?next=" + encodeURIComponent(next) : ""}">Create a free account</a></p></div>`
-    : `<div class="wrap narrow"><h1>Create your free account</h1>${err ? `<p class="note note-warn">${esc(err)}</p>` : ""}
-<form method="post" action="/signup" class="form"><input type="hidden" name="next" value="${next}">
-${field("Full name", `<input name="name" required autocomplete="name" value="${esc(v.name || "")}">`)}
-${field("Email", `<input name="email" type="email" required autocomplete="email" value="${esc(v.email || "")}">`)}
-${field("Phone (M-Pesa number)", `<input name="phone" type="tel" required placeholder="07XX XXX XXX" autocomplete="tel" value="${esc(v.phone || "")}">`, "Shown only to signed-in users who open your listings.")}
-${field("I am", `<select name="role">${opts(ROLES, v.role || c.url.searchParams.get("role") || "tenant")}</select>`)}
-${field("Password", `<input name="password" type="password" minlength="8" required autocomplete="new-password">`, "At least 8 characters.")}
-<label class="chk"><input type="checkbox" required> I agree to the <a href="/terms" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy notice</a>.</label>
-<button class="btn btn-sun wide">Create account</button></form><p>Already have an account? <a href="/login">Sign in</a></p></div>`;
+    : signupBody(c, err, v, next);
   return page({ title: mode === "login" ? "Sign in" : "Create account", body, user: null, noindex: true });
 };
 
@@ -40,14 +70,24 @@ export async function login(c) {
 export async function signup(c) {
   if (c.req.method === "GET") return html(authPage(c, "signup"));
   const f = await c.req.formData();
-  const v = Object.fromEntries(["name", "email", "phone", "role", "next"].map((k) => [k, String(f.get(k) || "").trim()]));
+  const v = Object.fromEntries(["name", "email", "phone", "role", "next", "kind", "where", "deal", "budget"].map((k) => [k, String(f.get(k) || "").trim()]));
   const email = cleanEmail(v.email), phone = cleanPhone(v.phone), pw = String(f.get("password") || "");
   const err = !v.name || v.name.length > 80 ? "Please enter your name." : !email ? "Please enter a valid email." : !phone ? "Please enter a valid Kenyan phone number, e.g. 0712 345 678." : pw.length < 8 ? "Password must be at least 8 characters." : "";
   if (err) return html(authPage(c, "signup", err, v), 400);
   if (await c.db.one("SELECT id FROM users WHERE email=?", email)) return html(authPage(c, "signup", "An account with this email already exists. Sign in instead.", v), 400);
   const role = ROLES.some(([r]) => r === v.role) ? v.role : "tenant";
-  const { id } = await c.db.run("INSERT INTO users (name,email,phone,role,pass,created) VALUES (?,?,?,?,?,?)", v.name, email, phone, role, await hashPass(pw), Date.now());
-  const next = role === "agent" && !v.next ? "/agents/join" : role === "mover" && !v.next ? "/movers/join" : role === "landlord" && !v.next ? "/post" : safeNext(v.next);
+  const kind = role === "landlord" && KINDS.some(([k]) => k === v.kind) ? v.kind : null;
+  const budget = parseInt(v.budget.replace(/\D/g, "")) || 0, deal = v.deal === "sale" ? "sale" : "rent";
+  const looking = role === "tenant" && (v.where || budget) ? JSON.stringify({ where: v.where.slice(0, 60), deal, budget }) : null;
+  const { id } = await c.db.run("INSERT INTO users (name,email,phone,role,pass,created,kind,looking) VALUES (?,?,?,?,?,?,?,?)", v.name, email, phone, role, await hashPass(pw), Date.now(), kind, looking);
+  const first = v.name.split(" ")[0];
+  send(c, { to: email, from: "hello", subject: "Welcome to Plug wa Keja", title: `Karibu, ${first}`,
+    ...({ tenant: { lines: ["Your account is ready. You can now save homes, message listers and book viewings.", "Before you pay anyone, check their number on Mulika Mwizi."], cta: ["Browse homes", "/houses-for-rent/"] },
+      landlord: { lines: ["Your account is ready. Post your home in four short steps: photos, the basics, the details, then a final check.", "Listing is free, and we review every listing before it goes live."], cta: ["Post your home", "/post"] },
+      agent: { lines: ["Your account is ready. Next, send your agent details so we can verify you.", "Verified agents get a badge on their listings and receive client requests."], cta: ["Send agent details", "/agents/join"] },
+      mover: { lines: ["Your account is ready. Next, send your company details so we can verify you.", "Verified movers receive quote requests from people who are moving."], cta: ["Send company details", "/movers/join"] } }[role]) });
+  const search = looking ? `/search?deal=${deal}${v.where ? "&loc=" + encodeURIComponent(v.where) : ""}${budget ? "&max=" + budget : ""}` : "";
+  const next = v.next ? safeNext(v.next) : role === "agent" ? "/agents/join" : role === "mover" ? "/movers/join" : role === "landlord" ? "/post" : search || "/houses-for-rent/";
   return redirect(next, { "set-cookie": await startSession(c.db, id, c.secure) });
 }
 
@@ -76,38 +116,48 @@ export async function postForm(c, err = "", v = null) {
     lg += `<option value="${o.id}" data-lat="${o.lat}" data-lng="${o.lng}"${+l.location_id === o.id ? " selected" : ""}>${o.level === "town" ? esc(o.name) + " (other area)" : esc(o.name)}</option>`;
   }
   lg += "</optgroup>";
-  const defLister = l.lister || (user.role === "agent" ? "agent" : user.role === "tenant" ? "tenant" : "owner");
+  const defLister = l.lister || (user.role === "agent" ? "agent" : user.kind === "caretaker" ? "caretaker" : user.role === "tenant" || user.kind === "tenant" ? "tenant" : "owner");
   const amen = l.amen || [];
+  const stepped = !editId && !err;
   const body = `<div class="wrap narrow-l"><h1>${editId ? "Edit your listing" : "Post a property for free"}</h1>
 <p class="muted">Every listing is checked by our team before it goes live, usually within a few hours.</p>
 ${err ? `<p class="note note-warn">${esc(err)}</p>` : ""}
-<form method="post" action="/post" enctype="multipart/form-data" class="form" id="postform">
+<form method="post" action="/post" enctype="multipart/form-data" class="form" id="postform"${stepped ? ' data-steps="4"' : ""}>
 ${editId ? `<input type="hidden" name="id" value="${editId}">` : ""}
-<fieldset><legend>Who is listing?</legend><div class="seg seg-3">${Object.entries(LISTER).map(([k, t]) => `<label><input type="radio" name="lister" value="${k}"${defLister === k ? " checked" : ""}><span>${k === "owner" ? "Owner / landlord" : t}</span></label>`).join("")}</div>
+<div class="st-head" hidden><div class="st-top"><b id="st-name">Photos</b><span id="st-count">Step 1 of 4</span></div><div class="st-bar"><i id="st-fill"></i></div></div>
+<fieldset data-step="1" data-name="Photos"><legend>Photos</legend>
+<p class="small muted">Start with photos. Homes with clear photos get more calls. They are shrunk on your phone before upload to save data.</p>
+${photos.length ? `<div class="thumbs">${photos.map((p) => `<label><img src="/photo/${p.id}" alt=""><span class="chk"><input type="checkbox" name="remove" value="${p.id}"> Remove</span></label>`).join("")}</div>` : ""}
+${field("Add photos", `<input type="file" name="photos" accept="image/*" multiple id="photoin">`, "Up to 12 clear photos: living room, bedrooms, kitchen, bathroom and outside. Real photos only.")}
+<div class="thumbs" id="preview"></div></fieldset>
+<fieldset data-step="2" data-name="The basics"><legend>The basics</legend>
+<div class="f"><span>Who is listing?</span><div class="seg seg-3">${Object.entries(LISTER).map(([k, t]) => `<label><input type="radio" name="lister" value="${k}"${defLister === k ? " checked" : ""}><span>${k === "owner" ? "Owner / landlord" : t}</span></label>`).join("")}</div></div>
 <div data-show="agent">${field("EARB registration number / ID number", `<input name="earb" value="${esc(l.earb || "")}" placeholder="EARB number or national ID number">`, "We check it against the EARB register or the national register.")}</div>
 <div data-show="agent">${field("Viewing fee (KES)", `<input name="viewing_fee" inputmode="numeric" value="${esc(l.viewing_fee ?? "")}" placeholder="0 for free viewing">`, "You set this. It is shown on the listing so tenants know the cost before they call.")}</div>
-<div data-show="tenant"><label class="chk"><input type="checkbox" name="consent" value="1"${l.consent ? " checked" : ""}> The landlord or caretaker knows I am listing this house.</label></div></fieldset>
-<fieldset><legend>The property</legend>
+<div data-show="tenant"><label class="chk"><input type="checkbox" name="consent" value="1"${l.consent ? " checked" : ""}> The landlord or caretaker knows I am listing this house.</label></div>
+<div data-show="caretaker"><label class="chk"><input type="checkbox" name="consent" value="1"${l.consent ? " checked" : ""}> The owner knows I am listing this house.</label></div>
 <div class="seg"><label><input type="radio" name="deal" value="rent"${l.deal !== "sale" ? " checked" : ""}><span>For rent</span></label><label><input type="radio" name="deal" value="sale"${l.deal === "sale" ? " checked" : ""}><span>For sale</span></label></div>
 ${field("Type", `<select name="type" required>${opts(TYPES.filter(([s]) => s !== "houses").map(([s, , one]) => [s, one]), l.type || "apartments")}</select>`)}
-${field("Title", `<input name="title" required maxlength="90" value="${esc(l.title || "")}" placeholder="e.g. Spacious 2 bedroom with balcony near Yaya Centre">`)}
 <div class="f2">${field("Price (KES)", `<input name="price" inputmode="numeric" required value="${esc(l.price || "")}">`, "Monthly rent, or full selling price.")}
-${field("Bedrooms", `<select name="bedrooms">${opts([[0, "Bedsitter / studio / none"], [1, 1], [2, 2], [3, 3], [4, 4], [5, "5+"]], l.bedrooms ?? 1)}</select>`)}</div>
-<div class="f2">${field("Bathrooms", `<select name="bathrooms">${opts([[1, 1], [2, 2], [3, 3], [4, "4+"]], l.bathrooms ?? 1)}</select>`)}
-<label class="chk mt"><input type="checkbox" name="furnished" value="1"${l.furnished ? " checked" : ""}> Furnished</label></div>
-${field("Description", `<textarea name="description" rows="6" required maxlength="4000" placeholder="What is great about it? Water, parking, security, distance to the stage, rules, deposit…">${esc(l.description || "")}</textarea>`, "Do not put your phone number here. Agents: do not name the building.")}
-<div class="amen">${AMENITIES.map(([k, t]) => `<label class="chk"><input type="checkbox" name="amen" value="${k}"${amen.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div></fieldset>
-<fieldset><legend>Where is it?</legend>
+${field("Deposit (rentals)", `<select name="deposit">${opts([[0, "Not stated"], [1, "1 month rent"], [2, "2 months rent"], [3, "3 months rent"]], l.deposit ?? 1)}</select>`)}</div>
+<div class="f2">${field("Bedrooms", `<select name="bedrooms">${opts([[0, "Bedsitter / studio / none"], [1, 1], [2, 2], [3, 3], [4, 4], [5, "5+"]], l.bedrooms ?? 1)}</select>`)}
+${field("Bathrooms", `<select name="bathrooms">${opts([[1, 1], [2, 2], [3, 3], [4, "4+"]], l.bathrooms ?? 1)}</select>`)}</div>
+<label class="chk"><input type="checkbox" name="furnished" value="1"${l.furnished ? " checked" : ""}> Furnished</label></fieldset>
+<fieldset data-step="3" data-name="The details"><legend>The details</legend>
+${field("Title", `<input name="title" required maxlength="90" value="${esc(l.title || "")}" placeholder="e.g. Spacious 2 bedroom with balcony near Yaya Centre">`)}
+${field("Description", `<textarea name="description" rows="6" required minlength="30" maxlength="4000" placeholder="What is great about it? Water, parking, security, distance to the stage, rules…">${esc(l.description || "")}</textarea>`, "At least 30 characters. Do not put your phone number here. Agents: do not name the building.")}
+<div class="f"><span>What does it have?</span><div class="amen">${AMENITIES.map(([k, t]) => `<label class="chk"><input type="checkbox" name="amen" value="${k}"${amen.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div></div></fieldset>
+<fieldset data-step="3"><legend>Where is it?</legend>
 ${field("Estate or area", `<select name="location_id" id="locsel" required><option value="">Choose…</option>${lg}</select>`)}
 <p class="small muted">Tap the map to place the pin on the building. <span data-show="agent">For agent listings, tenants see only a circle of about 400 m until they book a viewing with you.</span></p>
 <div class="map map-pick" id="pickmap"></div><input type="hidden" name="lat" value="${esc(l.lat || "")}"><input type="hidden" name="lng" value="${esc(l.lng || "")}">
 <div data-show="agent"><label class="chk"><input type="checkbox" name="exact_pin" value="1"${l.exact_pin && l.lister === "agent" ? " checked" : ""}> Show the exact building to everyone</label></div></fieldset>
-<fieldset><legend>Photos</legend>
-${photos.length ? `<div class="thumbs">${photos.map((p) => `<label><img src="/photo/${p.id}" alt=""><span class="chk"><input type="checkbox" name="remove" value="${p.id}"> Remove</span></label>`).join("")}</div>` : ""}
-${field("Add photos", `<input type="file" name="photos" accept="image/*" multiple id="photoin">`, "Up to 12 clear photos: living room, bedrooms, kitchen, bathroom and outside. Real photos only.")}
-<div class="thumbs" id="preview"></div></fieldset>
+<div data-step="4" data-name="Check and submit" class="st-last">
+<div class="box st-sum" id="st-sum" hidden></div>
 <label class="chk"><input type="checkbox" required> This listing is real, the price is correct, and I will not charge more than the viewing fee shown.</label>
-<button class="btn btn-sun wide" id="postbtn">${editId ? "Save changes" : "Submit for review"}</button></form></div>`;
+<button class="btn btn-sun wide" id="postbtn">${editId ? "Save changes" : "Submit for review"}</button></div>
+<div class="st-nav" hidden><button type="button" class="btn btn-ghost" id="st-back">Back</button><button type="button" class="btn btn-sun" id="st-next">Next</button></div>
+</form></div>`;
   return html(page({ title: "Post a property", body, user, noindex: true,
     head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>` }), err ? 400 : 200);
 }
@@ -129,14 +179,18 @@ export async function postSave(c) {
     price: parseInt(g("price").replace(/\D/g, "")) || 0, bedrooms: Math.min(5, +g("bedrooms") || 0), bathrooms: Math.min(4, +g("bathrooms") || 1),
     furnished: f.get("furnished") ? 1 : 0, description: g("description").slice(0, 4000), location_id: +g("location_id") || 0,
     lat: parseFloat(g("lat")), lng: parseFloat(g("lng")), exact_pin: 0, earb: g("earb").slice(0, 40), viewing_fee: g("lister") === "agent" ? parseInt(g("viewing_fee").replace(/\D/g, "")) || 0 : null, consent: f.get("consent") ? 1 : 0,
+    deposit: g("deal") === "sale" ? null : Math.min(3, +g("deposit") || 0) || null,
     amen: f.getAll("amen").map(String).filter((a) => AMENITIES.some(([k]) => k === a)),
   };
   const loc = v.location_id && await db.one("SELECT * FROM locations WHERE id=?", v.location_id);
   const removed = f.getAll("remove").map(Number);
   const files = f.getAll("photos").filter((x) => typeof x === "object" && x.size > 0);
   const keep = id ? (await db.all("SELECT id FROM photos WHERE listing_id=?", id)).filter((p) => !removed.includes(p.id)).length : 0;
-  const err = !v.title ? "Please add a title." : !v.price ? "Please add the price." : !v.description || v.description.length < 30 ? "Please describe the property (at least 30 characters)." : !loc ? "Please choose the estate or area."
-    : v.lister === "agent" && !v.earb ? "Agents must give their EARB registration number or ID number." : v.lister === "tenant" && !v.consent ? "Please confirm the landlord knows you are listing the house."
+  const single = ["tenant", "caretaker"].includes(v.lister) && !user.admin
+    ? (await db.one("SELECT COUNT(*) AS n FROM listings WHERE user_id=? AND lister IN ('tenant','caretaker') AND status IN ('live','pending') AND id<>?", user.id, id)).n : 0;
+  const err = single ? "Caretakers and outgoing tenants can have one listing at a time. Mark your other listing as let, or delete it, then post this one."
+    : !v.title ? "Please add a title." : !v.price ? "Please add the price." : !v.description || v.description.length < 30 ? "Please describe the property (at least 30 characters)." : !loc ? "Please choose the estate or area."
+    : v.lister === "agent" && !v.earb ? "Agents must give their EARB registration number or ID number." : v.lister === "tenant" && !v.consent ? "Please confirm the landlord knows you are listing the house." : v.lister === "caretaker" && !v.consent ? "Please confirm the owner knows you are listing the house."
     : keep + files.length > 12 ? "You can have at most 12 photos." : files.some((x) => x.size > 1900000) ? "One photo is too large. Please use photos under 2 MB." : files.some((x) => !/^image\//.test(x.type)) ? "Photos must be images." : "";
   if (err) return postForm(c, err, v);
   // Pin: must be within ~25 km of the chosen area, otherwise use the area centre.
@@ -158,15 +212,15 @@ export async function postSave(c) {
   const auto = (await db.one("SELECT v FROM settings WHERE k='auto_approve'"))?.v === "1";
   const now = Date.now();
   const status = user.admin ? "live" : auto && !note && (old?.status === "live" || !old) ? "live" : "pending";
-  const cols = [v.lister, v.deal, v.type, v.title, v.description, v.price, v.bedrooms, v.bathrooms, v.furnished, v.location_id, v.lat, v.lng, v.exact_pin, JSON.stringify(v.amen), v.viewing_fee];
+  const cols = [v.lister, v.deal, v.type, v.title, v.description, v.price, v.bedrooms, v.bathrooms, v.furnished, v.location_id, v.lat, v.lng, v.exact_pin, JSON.stringify(v.amen), v.viewing_fee, v.deposit];
   let lid = id;
   if (id) {
-    await db.run(`UPDATE listings SET lister=?,deal=?,type=?,title=?,description=?,price=?,bedrooms=?,bathrooms=?,furnished=?,location_id=?,lat=?,lng=?,exact_pin=?,amenities=?,viewing_fee=?,status=?,note=?,updated=? WHERE id=?`,
+    await db.run(`UPDATE listings SET lister=?,deal=?,type=?,title=?,description=?,price=?,bedrooms=?,bathrooms=?,furnished=?,location_id=?,lat=?,lng=?,exact_pin=?,amenities=?,viewing_fee=?,deposit=?,status=?,note=?,updated=? WHERE id=?`,
       ...cols, old.status === "live" && !note && !files.length ? "live" : status, note || null, now, id);
     for (const r of removed) await db.run("DELETE FROM photos WHERE id=? AND listing_id=?", r, id);
   } else {
-    lid = (await db.run(`INSERT INTO listings (lister,deal,type,title,description,price,bedrooms,bathrooms,furnished,location_id,lat,lng,exact_pin,amenities,viewing_fee,status,note,created,updated,expires,user_id)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...cols, status, note || null, now, now, now + 30 * DAY, user.id)).id;
+    lid = (await db.run(`INSERT INTO listings (lister,deal,type,title,description,price,bedrooms,bathrooms,furnished,location_id,lat,lng,exact_pin,amenities,viewing_fee,deposit,status,note,created,updated,expires,user_id)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, ...cols, status, note || null, now, now, now + 30 * DAY, user.id)).id;
   }
   let ord = keep;
   for (let i = 0; i < files.length; i++) {
@@ -174,6 +228,9 @@ export async function postSave(c) {
   }
   const cover = await db.one("SELECT id FROM photos WHERE listing_id=? ORDER BY ord LIMIT 1", lid);
   await db.run("UPDATE listings SET cover=? WHERE id=?", cover?.id || null, lid);
+  if (!id) send(c, { to: user.email, from: "hello", subject: status === "live" ? "Your listing is live on Plug wa Keja" : "We have your listing",
+    title: status === "live" ? "Your listing is live" : "Your listing is being reviewed",
+    lines: [`Hello ${user.name.split(" ")[0]}, we have "${v.title}".`, status === "live" ? "It is live now and tenants can message you." : "Our team checks every listing before it goes live, usually within a few hours. We will email you when it is live.", "Messages from tenants appear in your account."], cta: ["Open my listings", "/account#listings"] });
   return redirect(`/account?posted=${lid}`);
 }
 
@@ -204,11 +261,13 @@ export async function enquire(c) {
   const f = await c.req.formData();
   const id = +f.get("listing");
   const msg = String(f.get("message") || "").trim().slice(0, 1500);
-  const l = await db.one("SELECT id,user_id,title FROM listings WHERE id=? AND status='live'", id);
+  const l = await db.one("SELECT l.id,l.user_id,l.title,u.email AS u_email,u.name AS u_name FROM listings l JOIN users u ON u.id=l.user_id WHERE l.id=? AND l.status='live'", id);
   if (!l || !msg) return redirect("/");
   const recent = await db.one("SELECT COUNT(*) AS n FROM enquiries WHERE from_user=? AND created>?", user.id, Date.now() - 3600000);
   if (recent.n > 20) return html(page({ title: "Slow down", body: `<div class="wrap narrow">${empty("You have sent many messages in the last hour. Please try again later.")}</div>`, user }), 429);
   await db.run("INSERT INTO enquiries (listing_id,to_user,from_user,message,created) VALUES (?,?,?,?,?)", id, l.user_id, user.id, msg, Date.now());
+  send(c, { to: l.u_email, subject: `New message about "${l.title}"`, title: "You have a new message",
+    lines: [`${user.name.split(" ")[0]} sent a message about "${l.title}":`, msg.slice(0, 500), "Their phone number and email are in your account. Reply quickly: fast replies get the tenant."], cta: ["Read and reply", "/account#messages"] });
   return redirect(listingUrl(l) + "?sent=1");
 }
 
@@ -271,10 +330,19 @@ export async function account(c) {
   const agent = await db.one("SELECT status FROM agents WHERE user_id=?", user.id);
   const mover = await db.one("SELECT status FROM movers WHERE user_id=?", user.id);
   const posted = c.url.searchParams.get("posted");
+  const lister = mine.length > 0 || ["landlord", "agent"].includes(user.role);
+  const live = mine.filter((l) => l.status === "live" && l.expires >= now).length, waiting = mine.filter((l) => l.status === "pending").length, views = mine.reduce((a, l) => a + (l.views || 0), 0);
+  const soon = mine.filter((l) => l.status === "live" && l.expires >= now && l.expires - now < 7 * DAY).length;
+  const todo = user.role === "agent" && !agent ? `Next step: <a href="/agents/join">send your agent details</a> so we can verify you.`
+    : user.role === "mover" && !mover ? `Next step: <a href="/movers/join">send your company details</a> so we can verify you.`
+    : user.role === "landlord" && !mine.length ? `Next step: <a href="/post">post your first home</a>. It takes four short steps.`
+    : soon ? `${soon === 1 ? "One listing expires" : soon + " listings expire"} within 7 days. Tap “Still available” to keep ${soon === 1 ? "it" : "them"} live.` : "";
   const st = (l) => l.status === "live" && l.expires < now ? "Expired" : { live: "Live", pending: "Waiting for review", rejected: "Not approved", taken: "Let / sold" }[l.status] || l.status;
   const body = `<div class="wrap"><div class="acc-h"><h1>Hello, ${esc(user.name.split(" ")[0])}</h1><form method="post" action="/logout"><button class="btn btn-ghost">Sign out</button></form></div>
 ${posted ? `<p class="note">Thank you! Your listing has been saved. ${mine.find((m) => m.id == posted)?.status === "live" ? "It is now live." : "Our team will review it shortly."}</p>` : ""}
-<nav class="tabs"><a href="#listings">My listings</a><a href="#messages">Messages${inbox.some((e) => !e.seen) ? " •" : ""}</a><a href="#saved">Saved</a><a href="#requests">Requests</a><a href="#profile">Profile</a></nav>
+${lister ? `<div class="acc-stats"><div><b>${live}</b><span>live ${live === 1 ? "listing" : "listings"}</span></div><div><b>${views}</b><span>views</span></div><div><b>${inbox.length}</b><span>messages</span></div><div><b>${waiting}</b><span>waiting for review</span></div></div>` : ""}
+${todo ? `<p class="note">${todo}</p>` : ""}
+<nav class="tabs">${(lister ? ["listings", "messages", "saved", "requests", "profile"] : ["saved", "requests", "messages", "listings", "profile"]).map((k) => `<a href="#${k}">${{ listings: "My listings", messages: `Messages${inbox.some((e) => !e.seen) ? " •" : ""}`, saved: "Saved", requests: "Requests", profile: "Profile" }[k]}</a>`).join("")}</nav>
 <section id="listings" class="sec"><div class="sec-h"><h2>My listings</h2><a class="btn btn-sun" href="/post">Post a property</a></div>
 ${mine.length ? `<div class="rows">${mine.map((l) => `<div class="row">${l.cover ? `<img src="/photo/${l.cover}" alt="">` : `<div class="noimg sm"></div>`}
 <div class="row-b"><a href="${listingUrl(l)}"><b>${esc(l.title)}</b></a><span class="muted small">${kes(l.price)} · ${st(l)} · ${l.views} views · ${l.enq} messages${l.status === "live" ? ` · expires ${new Date(l.expires).toLocaleDateString("en-KE")}` : ""}</span>${l.note && l.status !== "live" ? `<span class="small warn-t">${esc(l.note)}</span>` : ""}</div>

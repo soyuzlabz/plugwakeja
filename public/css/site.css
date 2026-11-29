@@ -803,3 +803,31 @@ body:has(.sticky-cta){padding-bottom:calc(132px + env(safe-area-inset-bottom))!i
 .l-check svg{width:18px;height:18px;flex:none;margin-top:2px}
 .l-links{display:flex;flex-direction:column;gap:8px;font-size:.92rem;font-weight:600}
 .l-links a{text-decoration:underline}
+
+/* ===== Stage 2: sign-up by account type, stepped posting, account summary ===== */
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+@media(max-width:620px){.choose{grid-template-columns:1fr}}
+.choose a{display:flex;flex-direction:column;gap:6px;padding:20px;border:2px solid var(--line);border-radius:18px;background:#fff;text-decoration:none;color:var(--ink);min-height:96px;transition:border-color .2s,transform .2s}
+.choose a:hover{border-color:var(--sun);transform:translateY(-2px);color:var(--ink)}
+.choose b{font-family:var(--h);font-size:1.15rem}.choose span{color:var(--muted);font-size:.95rem}
+.ob-steps{list-style:none;display:flex;gap:8px;padding:0;margin:14px 0 18px;counter-reset:ob}
+.ob-steps li{flex:1;counter-increment:ob;font-size:.82rem;font-weight:700;color:var(--muted);border-top:4px solid var(--line);padding-top:8px}
+.ob-steps li::before{content:counter(ob) ". "}
+.ob-steps li.on{color:var(--ink);border-top-color:var(--sun)}
+.tag-caretaker{background:#fff3cf;color:#7a5800}
+.st-head{position:sticky;top:74px;z-index:5;background:var(--cream,#fff);padding:10px 0 12px}
+.st-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.st-top b{font-family:var(--h);font-size:1.2rem}.st-top span{font-size:.9rem;font-weight:700;color:var(--muted)}
+.st-bar{height:8px;border-radius:999px;background:var(--mist);overflow:hidden}
+.st-bar i{display:block;height:100%;width:25%;border-radius:999px;background:var(--sun);transition:width .3s}
+.st-nav{display:flex;gap:10px;justify-content:space-between}
+.st-nav .btn{min-height:48px}.st-nav #st-next{flex:1;max-width:320px;margin-left:auto}
+.st-last{display:flex;flex-direction:column;gap:14px}
+.st-sum{display:flex;flex-direction:column;gap:8px}
+.st-sum div{display:flex;justify-content:space-between;gap:16px;font-size:.95rem;border-top:1px solid var(--line);padding-top:8px}
+.st-sum div span:first-child{color:var(--muted)}.st-sum div span:last-child{font-weight:700;text-align:right}
+#postform [hidden]{display:none!important}
+.acc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px}
+@media(max-width:620px){.acc-stats{grid-template-columns:1fr 1fr}}
+.acc-stats div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.acc-stats b{display:block;font:900 1.6rem/1.1 var(--h)}.acc-stats span{font-size:.85rem;color:var(--muted);font-weight:600}

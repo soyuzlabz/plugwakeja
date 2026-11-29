@@ -183,7 +183,7 @@ export async function results(c, s) {
 <label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([a, b]) => [a, b]), s.type)}</select></label>
 <label class="f"><span>Bedrooms</span><select name="beds">${opts([["", "Any"], ["0", "Bedsitter / studio"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4 or more"]], s.beds)}</select></label>
 <div class="f2"><label class="f"><span>Min KES</span><input name="min" inputmode="numeric" value="${esc(s.min)}"></label><label class="f"><span>Max KES</span><input name="max" inputmode="numeric" value="${esc(s.max)}"></label></div>
-<label class="f"><span>Listed by</span><select name="lister">${opts([["", "Anyone"], ["owner", "Owner (no agent)"], ["tenant", "Outgoing tenant"], ["agent", "Registered agent"]], s.lister)}</select></label>
+<label class="f"><span>Listed by</span><select name="lister">${opts([["", "Anyone"], ["owner", "Owner (no agent)"], ["caretaker", "Caretaker"], ["tenant", "Outgoing tenant"], ["agent", "Registered agent"]], s.lister)}</select></label>
 <label class="chk"><input type="checkbox" name="furnished" value="1"${s.furnished ? " checked" : ""}> Furnished only</label>
 <details${s.amen.length ? " open" : ""}><summary>Amenities</summary><div class="amen">${AMENITIES.map(([k, t]) => `<label class="chk"><input type="checkbox" name="amen" value="${k}"${s.amen.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div></details>
 <button class="btn btn-sun">Show homes</button></form>`;
@@ -269,6 +269,7 @@ export async function listing(c, id) {
     ["Location", `${l.loc_name}, ${l.town}`],
     ["Listed", ago(l.created)],
     ["Listed by", LISTER[l.lister]],
+    ...(l.deal === "rent" && l.deposit ? [["Deposit", plural(l.deposit, "month") + " rent"]] : []),
     ["Viewing", l.lister === "agent" && l.viewing_fee ? `${kes(l.viewing_fee)} viewing fee, paid to the agent` : "Free viewing"],
   ];
   const expired = l.status === "live" && l.expires < Date.now();

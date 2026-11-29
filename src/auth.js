@@ -28,7 +28,7 @@ export async function currentUser(req, db) {
   const t = cookie(req, "pk_s");
   if (!t) return null;
   const u = await db.one(
-    "SELECT u.id,u.name,u.email,u.phone,u.role,u.admin,u.banned,u.verified,u.company FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?",
+    "SELECT u.id,u.name,u.email,u.phone,u.role,u.admin,u.banned,u.verified,u.company,u.kind FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?",
     t, Date.now());
   return u && !u.banned ? u : null;
 }

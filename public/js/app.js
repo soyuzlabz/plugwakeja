@@ -77,6 +77,7 @@
   if (pick && window.L) {
     const start = lat.value ? [+lat.value, +lng.value] : [-1.2864, 36.8172];
     const m = L.map(pick).setView(start, lat.value ? 16 : 12);
+    form._map = m;
     tiles(m);
     let mk = lat.value ? L.marker(start).addTo(m) : null;
     m.on("click", (e) => {
@@ -87,6 +88,40 @@
       const o = sel.selectedOptions[0];
       if (o && o.dataset.lat) { m.setView([+o.dataset.lat, +o.dataset.lng], 15); if (mk) { m.removeLayer(mk); mk = null; lat.value = lng.value = ""; } }
     });
+  }
+
+  // New listings: show the form one step at a time (photos, basics, details, check and submit).
+  if (form.dataset.steps) {
+    const total = +form.dataset.steps, head = $(".st-head", form), nav = $(".st-nav", form), back = $("#st-back"), next = $("#st-next"), sum = $("#st-sum");
+    const parts = $$("[data-step]", form);
+    let step = 1;
+    const val = (n) => { const e = form.elements[n]; return e ? (e.selectedOptions ? e.selectedOptions[0].textContent.trim() : e.value) : ""; };
+    const summary = () => {
+      const price = +String(form.price.value).replace(/\D/g, "") || 0, rent = form.deal.value === "rent";
+      const rows = [["Photos", ($("#preview").children.length || 0) + " added"], ["Listed by", form.querySelector("[name=lister]:checked").nextElementSibling.textContent],
+        ["Home", val("type") + (rent ? " for rent" : " for sale")], ["Price", "KES " + price.toLocaleString("en-KE") + (rent ? " a month" : "")],
+        ...(rent ? [["Deposit", val("deposit")]] : []), ["Area", val("location_id")], ["Title", form.title.value], ["Features", $$("[name=amen]:checked", form).length + " selected"]];
+      sum.innerHTML = "<b>Check your listing</b>";
+      rows.forEach(([k, v]) => { const d = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span"); a.textContent = k; b.textContent = v; d.append(a, b); sum.append(d); });
+      sum.hidden = false;
+    };
+    const show = (n) => {
+      step = n;
+      parts.forEach((p) => { p.hidden = +p.dataset.step !== n; });
+      $("#st-name").textContent = parts.find((p) => +p.dataset.step === n && p.dataset.name).dataset.name;
+      $("#st-count").textContent = "Step " + n + " of " + total;
+      $("#st-fill").style.width = (n / total) * 100 + "%";
+      back.hidden = n === 1; next.hidden = n === total;
+      if (n === total) summary();
+      if (form._map) setTimeout(() => form._map.invalidateSize(), 50);
+      head.scrollIntoView({ block: "start" });
+    };
+    const ok = () => parts.filter((p) => +p.dataset.step === step).every((p) => $$("input,select,textarea", p).every((el) => el.closest("[data-show]:not(.on)") || el.reportValidity()));
+    head.hidden = nav.hidden = false;
+    next.addEventListener("click", () => { if (ok()) show(step + 1); });
+    back.addEventListener("click", () => show(step - 1));
+    parts.forEach((p) => { p.hidden = +p.dataset.step !== 1; });
+    back.hidden = true; $("#st-fill").style.width = 100 / total + "%";
   }
 
   // Shrink photos in the browser before upload (max 1600 px, JPEG ~80%).
