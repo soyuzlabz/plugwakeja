@@ -831,3 +831,17 @@ body:has(.sticky-cta){padding-bottom:calc(132px + env(safe-area-inset-bottom))!i
 @media(max-width:620px){.acc-stats{grid-template-columns:1fr 1fr}}
 .acc-stats div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .acc-stats b{display:block;font:900 1.6rem/1.1 var(--h)}.acc-stats span{font-size:.85rem;color:var(--muted);font-weight:600}
+
+/* ===== Stage 3: agent jobs ===== */
+.job{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
+.job h3{margin:0;font-size:1.15rem}.job p{margin:0}
+.job-new{border:2px solid var(--sun)}
+.job-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.job-k{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--sun)}
+.job-clock{font:800 1.15rem var(--h)}
+.job-act{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.job-act .btn{min-height:48px}.job-new .job-act .btn-sun{flex:1}
+.job-over{opacity:.55}.job-over .job-act{display:none}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:14px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;margin-top:8px}
+.opt:has(input:checked){border-color:var(--sun);background:var(--mist)}
+.opt input{margin-top:4px}.opt span{display:flex;flex-direction:column;gap:2px}.opt small{color:var(--muted);font-size:.88rem}

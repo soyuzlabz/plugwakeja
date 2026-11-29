@@ -1,6 +1,7 @@
 // Hire-an-agent and verified movers.
 import { page, esc, kes, ago, field, opts, empty, plural, card } from "./ui.js";
 import { html, redirect } from "./auth.js";
+import { createJob, jobStatus } from "./jobs.js";
 
 // A national ID number is private: only show EARB numbers publicly. Plain 6–9 digit values are treated as ID numbers.
 const isIdNumber = (v) => /^\s*\d{6,9}\s*$/.test(String(v || ""));
@@ -63,23 +64,24 @@ export async function agentJoin(c) {
     const f = await c.req.formData();
     const areas = f.getAll("areas").map(Number).filter(Boolean).slice(0, 10);
     const earb = String(f.get("earb") || "").trim().slice(0, 40), office = String(f.get("office") || "").trim().slice(0, 120), bio = String(f.get("bio") || "").trim().slice(0, 1200);
-    const company = String(f.get("company") || "").trim().slice(0, 100);
+    const company = String(f.get("company") || "").trim().slice(0, 100), kra = String(f.get("kra") || "").trim().toUpperCase().slice(0, 20);
     if (!earb || !areas.length || !office) return msg(c, "Missing details", "Please give your EARB registration number or ID number, office location and at least one area.", `<a class="btn" href="/agents/join">Back</a>`);
-    if (cur) await db.run("UPDATE agents SET earb=?, areas=?, bio=?, office=?, status=CASE WHEN earb<>? THEN 'pending' ELSE status END WHERE user_id=?", earb, JSON.stringify(areas), bio, office, earb, user.id);
-    else await db.run("INSERT INTO agents (user_id,earb,areas,bio,office,created) VALUES (?,?,?,?,?,?)", user.id, earb, JSON.stringify(areas), bio, office, Date.now());
+    if (cur) await db.run("UPDATE agents SET earb=?, areas=?, bio=?, office=?, kra=?, status=CASE WHEN earb<>? THEN 'pending' ELSE status END WHERE user_id=?", earb, JSON.stringify(areas), bio, office, kra || null, earb, user.id);
+    else await db.run("INSERT INTO agents (user_id,earb,areas,bio,office,kra,created) VALUES (?,?,?,?,?,?,?)", user.id, earb, JSON.stringify(areas), bio, office, kra || null, Date.now());
     await db.run("UPDATE users SET role='agent', earb=?, company=? WHERE id=?", earb, company || null, user.id);
-    return msg(c, "Application received", cur?.status === "approved" ? "Your profile has been updated." : "Thank you. We will check it against the EARB register or the national register and let you know, usually within one working day.", `<a class="btn" href="/account">Go to my account</a>`);
+    return msg(c, "Application received", cur?.status === "approved" ? "Your profile has been updated." : "Thank you. We will check it against the EARB register or the national register and let you know, usually within one working day.", `<a class="btn btn-sun" href="/agents/jobs">Go to my jobs and verification</a>`);
   }
-  const body = `<div class="wrap narrow-l"><h1>Join as a house-finding agent</h1>
-<p class="lead">Clients post what they are looking for. Verified agents in that area send offers. Free while we launch.</p>
+  const body = `<div class="wrap narrow-l"><h1>Join as a verified agent</h1>
+<p class="lead">Tenants and landlords post what they need. Each job is offered to three verified agents near it, and the first to accept gets it. Free during the founding period.</p>
 ${cur ? `<p class="note">Your application status: <b>${esc(cur.status)}</b></p>` : ""}
 <form method="post" class="form">
 ${field("Agency or trading name", `<input name="company" value="${esc(user.company || "")}">`, "Leave empty to use your own name.")}
 ${field("EARB registration number / ID number", `<input name="earb" required value="${esc(cur?.earb || "")}" placeholder="EARB number or national ID number">`, "Only agents registered with the Estate Agents Registration Board and holding a current practising certificate are approved.")}
+${field("KRA PIN", `<input name="kra" value="${esc(cur?.kra || "")}" placeholder="e.g. A012345678Z" autocapitalize="characters">`, "Seen only by our review team.")}
 ${field("Office location", `<input name="office" required value="${esc(cur?.office || "")}" placeholder="e.g. Ngong Road, Kilimani">`)}
 ${field("Areas you cover (up to 10)", `<select name="areas" multiple size="10" required>${await locOptions(db, JSON.parse(cur?.areas || "[]"))}</select>`, "Hold Ctrl (or Cmd) to pick several. Choose “All of Nairobi” to cover the whole town.")}
 ${field("About you", `<textarea name="bio" rows="5" placeholder="Experience, languages, the kind of homes you find best">${esc(cur?.bio || "")}</textarea>`)}
-<p class="small muted">We may ask for a copy of your practising certificate and ID before approval.</p>
+<p class="small muted">After you apply, you verify your identity online and our team checks your EARB and KRA details.</p>
 <button class="btn btn-sun wide">${cur ? "Update profile" : "Apply"}</button></form></div>`;
   return html(page({ title: "Join as an agent", body, user, noindex: true }));
 }
@@ -96,21 +98,24 @@ export async function agentRequestForm(c) {
       user.id, loc, f.get("deal") === "sale" ? "sale" : "rent", parseInt(String(f.get("budget")).replace(/\D/g, "")) || 0, +f.get("bedrooms") || 0,
       String(f.get("move_date") || "").slice(0, 20), String(f.get("needs") || "").slice(0, 1500), Date.now());
     const pick = +f.get("agent");
-    if (pick) await db.run("INSERT INTO agent_offers (request_id,agent_id,fee,message,created,status) VALUES (?,?,0,'Requested by the client',?,'invited')", id, pick, Date.now());
+    const r = await db.one("SELECT r.*, loc.name AS loc FROM agent_requests r JOIN locations loc ON loc.id=r.location_id WHERE r.id=?", id);
+    await createJob(c, { kind: "request", ref: id, loc, owner: user.id, prefer: pick || null,
+      title: `${r.deal === "rent" ? "Tenant" : "Buyer"} looking for ${r.bedrooms ? r.bedrooms + " bedroom" : "a bedsitter or studio"} in ${r.loc}`,
+      detail: `Budget up to ${kes(r.budget)}${r.deal === "rent" ? " a month" : ""}.${r.move_date ? " Wants to move by " + r.move_date + "." : ""}${r.needs ? " Needs: " + r.needs.slice(0, 300) : ""}` });
     return redirect(`/find-an-agent/${id}`);
   }
   const agent = +q.get("agent") ? await db.one("SELECT u.name, u.company FROM agents a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.status='approved'", +q.get("agent")) : null;
   const body = `<div class="wrap narrow-l"><h1>Hire an agent to find you a home</h1>
-<p class="lead">Tell us what you need. Verified agents who cover that area send you offers with their fee, and you choose one. Free while we launch.</p>
-<ol class="steps"><li>Post what you need</li><li>Compare offers from verified agents</li><li>Hire one and get a shortlist</li></ol>
-<form method="post" class="form">${agent ? `<input type="hidden" name="agent" value="${+q.get("agent")}"><p class="note">You are inviting <b>${esc(agent.company || agent.name)}</b>. Other agents in the area can also send offers.</p>` : ""}
+<p class="lead">Tell us what you need. We offer your request to three verified agents who cover that area, and the first to accept contacts you within 24 hours.</p>
+<ol class="steps"><li>Post what you need</li><li>A verified agent accepts</li><li>They contact you with homes</li></ol>
+<form method="post" class="form">${agent ? `<input type="hidden" name="agent" value="${+q.get("agent")}"><p class="note">You asked for <b>${esc(agent.company || agent.name)}</b>. They are offered the job first, along with two other verified agents nearby.</p>` : ""}
 <div class="seg"><label><input type="radio" name="deal" value="rent" checked><span>To rent</span></label><label><input type="radio" name="deal" value="sale"><span>To buy</span></label></div>
 ${field("Where do you want to live?", `<select name="location_id" required><option value="">Choose…</option>${await locOptions(db, q.get("loc"))}</select>`)}
 <div class="f2">${field("Budget (KES)", `<input name="budget" inputmode="numeric" required placeholder="e.g. 35000">`, "Per month, or total if buying.")}
 ${field("Bedrooms", `<select name="bedrooms">${opts([[0, "Bedsitter / studio"], [1, 1], [2, 2], [3, 3], [4, "4+"]], 1)}</select>`)}</div>
 ${field("Moving date", `<input name="move_date" type="date">`)}
 ${field("Must-haves", `<textarea name="needs" rows="4" placeholder="Parking, reliable water, near a school, pets, ground floor…"></textarea>`)}
-<p class="small muted">Agents set their own fee and must show it before you hire them. Never pay anyone before you have agreed in writing.</p>
+<p class="small muted">Agents set their own fee and must tell you before they start. Never pay anyone before you have agreed in writing.</p>
 <button class="btn btn-sun wide">${user ? "Post my request" : "Sign in and post"}</button></form></div>`;
   return html(page({ title: "Hire an agent to find you a house", desc: "Post what you need and get offers from EARB-registered agents in that area.", body, user, canonical: "/find-an-agent", origin: c.origin }));
 }
@@ -125,23 +130,19 @@ export async function agentRequestView(c, id) {
     const f = await c.req.formData();
     if (isClient && f.get("hire")) {
       await db.tx([["UPDATE agent_offers SET status='hired' WHERE id=? AND request_id=?", +f.get("hire"), id], ["UPDATE agent_offers SET status='declined' WHERE request_id=? AND id<>?", id, +f.get("hire")], ["UPDATE agent_requests SET status='hired' WHERE id=?", id]]);
-    } else if (isClient && f.get("close")) await db.run("UPDATE agent_requests SET status='closed' WHERE id=?", id);
+    } else if (isClient && f.get("close")) { await db.run("UPDATE agent_requests SET status='closed' WHERE id=?", id); await db.run("UPDATE jobs SET status='closed' WHERE kind='request' AND ref_id=? AND status<>'done'", id); }
     return redirect(`/find-an-agent/${id}`);
   }
   const offers = await db.all("SELECT o.*, u.name, u.company, u.phone, a.earb FROM agent_offers o JOIN users u ON u.id=o.agent_id JOIN agents a ON a.user_id=o.agent_id WHERE o.request_id=? ORDER BY o.created", id);
   const myOffer = offers.find((o) => o.agent_id === user.id);
-  if (!isClient && !myOffer && !(await db.one("SELECT 1 AS y FROM agents WHERE user_id=? AND status='approved'", user.id))) return null;
+  const mine = await db.one("SELECT 1 AS y FROM jobs WHERE kind='request' AND ref_id=? AND agent_id=?", id, user.id);
+  if (!isClient && !myOffer && !mine) return null;
+  const job = isClient ? await jobStatus(c, "request", id) : "";
   const body = `<div class="wrap narrow-l"><p class="crumbs"><a href="/account#requests">My requests</a></p>
 <h1>Home search in ${esc(r.loc)}</h1><p class="muted">${r.deal === "rent" ? "To rent" : "To buy"} · ${r.bedrooms || "Bedsitter/studio"} bedrooms · budget ${kes(r.budget)} · move ${esc(r.move_date || "flexible")} · ${esc(r.status)}</p>
 ${r.needs ? `<p>${esc(r.needs)}</p>` : ""}
-<h2>Offers</h2>${offers.filter((o) => o.status !== "invited" || !isClient).length || offers.length ? `<div class="rows">${offers.map((o) => `<div class="row"><div class="row-b"><b><a href="/agents/${o.agent_id}">${esc(o.company || o.name)}</a></b> <span class="small muted">${regLabel(o.earb)} · ${o.status === "invited" ? "invited, waiting for offer" : o.status}</span>
-${o.status !== "invited" ? `<p>${o.fee ? `<b>Fee: ${kes(o.fee)}</b> · ` : ""}${esc(o.message)}</p>` : ""}
-${o.status === "hired" && isClient ? `<p class="small">Contact: <a href="tel:+${o.phone}">+${o.phone}</a> · <a href="https://wa.me/${o.phone}" target="_blank" rel="noopener">WhatsApp</a></p>` : ""}</div>
-${isClient && r.status === "open" && o.status === "sent" ? `<form method="post"><button class="btn btn-sun sm" name="hire" value="${o.id}">Hire</button></form>` : ""}</div>`).join("")}</div>`
-    : empty("No offers yet. Verified agents covering this area can see your request.")}
-${!isClient && r.status === "open" ? `<h2>${myOffer && myOffer.status !== "invited" ? "Update your offer" : "Send an offer"}</h2><form method="post" action="/agents/offer" class="form"><input type="hidden" name="request" value="${id}">
-${field("Your fee (KES)", `<input name="fee" inputmode="numeric" required value="${myOffer?.fee || ""}">`, "The total you will charge the client to find the home. Shown to the client before hiring.")}
-${field("Message", `<textarea name="message" rows="4" required>${esc(myOffer?.status === "sent" ? myOffer.message : "")}</textarea>`, "How soon you can send a shortlist and what you know about the area.")}<button class="btn btn-sun">Send offer</button></form>` : ""}
+${job || (offers.length ? "" : empty("This request is waiting to be offered to agents."))}
+${offers.some((o) => o.status !== "invited") ? `<h2>Earlier offers</h2><div class="rows">${offers.filter((o) => o.status !== "invited").map((o) => `<div class="row"><div class="row-b"><b><a href="/agents/${o.agent_id}">${esc(o.company || o.name)}</a></b> <span class="small muted">${regLabel(o.earb)} · ${o.status}</span><p>${o.fee ? `<b>Fee: ${kes(o.fee)}</b> · ` : ""}${esc(o.message)}</p></div></div>`).join("")}</div>` : ""}
 ${isClient && r.status === "open" ? `<form method="post" class="mt"><button class="btn btn-ghost sm" name="close" value="1">Close this request</button></form>` : ""}</div>`;
   return html(page({ title: "Home search request", body, user, noindex: true }));
 }

@@ -45,6 +45,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS team_checks (date TEXT, task_id TEXT, done INTEGER DEFAULT 0, note TEXT, at INTEGER, PRIMARY KEY(date, task_id))`,
   `CREATE TABLE IF NOT EXISTS team_days (date TEXT PRIMARY KEY, log TEXT, completed_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY, kind TEXT, ref_id INTEGER, location_id INTEGER, owner_id INTEGER, prefer INTEGER,
+    status TEXT DEFAULT 'queued', round INTEGER DEFAULT 0, agent_id INTEGER, title TEXT, detail TEXT, created INTEGER, assigned_at INTEGER, contacted_at INTEGER, done_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS ix_jobs ON jobs(status, agent_id)`,
+  `CREATE TABLE IF NOT EXISTS job_offers (id INTEGER PRIMARY KEY, job_id INTEGER, agent_id INTEGER, round INTEGER DEFAULT 0, status TEXT DEFAULT 'offered',
+    offered_at INTEGER, expires_at INTEGER, responded_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS ix_joffers ON job_offers(agent_id, status)`,
   `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, admin_id INTEGER, action TEXT, target TEXT, created INTEGER)`,
 ];
 
@@ -54,7 +60,7 @@ export class Database extends DurableObject {
     this.sql = ctx.storage.sql;
     ctx.blockConcurrencyWhile(async () => {
       for (const s of SCHEMA) this.sql.exec(s);
-      for (const a of ["ALTER TABLE scam_reports ADD COLUMN title TEXT", "ALTER TABLE scam_reports ADD COLUMN anon INTEGER DEFAULT 1", "ALTER TABLE scam_reports ADD COLUMN metoo INTEGER DEFAULT 0", "ALTER TABLE listings ADD COLUMN viewing_fee INTEGER", "ALTER TABLE users ADD COLUMN kind TEXT", "ALTER TABLE users ADD COLUMN looking TEXT", "ALTER TABLE listings ADD COLUMN deposit INTEGER"])
+      for (const a of ["ALTER TABLE scam_reports ADD COLUMN title TEXT", "ALTER TABLE scam_reports ADD COLUMN anon INTEGER DEFAULT 1", "ALTER TABLE scam_reports ADD COLUMN metoo INTEGER DEFAULT 0", "ALTER TABLE listings ADD COLUMN viewing_fee INTEGER", "ALTER TABLE users ADD COLUMN kind TEXT", "ALTER TABLE users ADD COLUMN looking TEXT", "ALTER TABLE listings ADD COLUMN deposit INTEGER", "ALTER TABLE agents ADD COLUMN kyc_status TEXT", "ALTER TABLE agents ADD COLUMN kyc_session TEXT", "ALTER TABLE agents ADD COLUMN kyc_at INTEGER", "ALTER TABLE agents ADD COLUMN founding INTEGER DEFAULT 0", "ALTER TABLE agents ADD COLUMN member_until INTEGER", "ALTER TABLE agents ADD COLUMN kra TEXT", "ALTER TABLE listings ADD COLUMN want_agent INTEGER DEFAULT 0", "ALTER TABLE listings ADD COLUMN agent_id INTEGER"])
         try { this.sql.exec(a); } catch {}
       const n = this.sql.exec("SELECT COUNT(*) AS n FROM locations").one().n;
       if (!n) for (const r of locationRows())

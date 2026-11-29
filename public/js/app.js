@@ -32,6 +32,14 @@
     if (on) a.setAttribute("aria-current", "page");
   });
 
+  // Agent job offers: live countdown
+  const clocks = $$(".job-clock[data-exp]");
+  if (clocks.length) {
+    const tick = () => clocks.forEach((el) => { const s = Math.max(0, Math.round((+el.dataset.exp - Date.now()) / 1000));
+      el.textContent = s ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left" : "Time is up"; if (!s) el.closest(".job").classList.add("job-over"); });
+    tick(); setInterval(tick, 1000);
+  }
+
   // Homepage: rotating word in the headline
   const rot = $(".rot");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,6 +76,7 @@
   const sync = () => {
     const v = (form.querySelector("[name=lister]:checked") || {}).value;
     $$("[data-show]", form).forEach((el) => el.classList.toggle("on", el.dataset.show === v));
+    $$("[data-hide]", form).forEach((el) => { el.hidden = el.dataset.hide === v; });
   };
   form.addEventListener("change", (e) => { if (e.target.name === "lister") sync(); });
   sync();

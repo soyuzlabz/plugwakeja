@@ -249,7 +249,7 @@ export function publicPoint(l) {
 
 export async function listing(c, id) {
   const { db, user } = c;
-  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.town_slug, loc.slug AS loc_slug, u.name AS u_name, u.phone AS u_phone, u.company AS u_company, u.verified AS u_verified, u.created AS u_created
+  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.town_slug, loc.slug AS loc_slug, u.name AS u_name, COALESCE((SELECT phone FROM users ag WHERE ag.id=l.agent_id), u.phone) AS u_phone, (SELECT COALESCE(company,name) FROM users ag WHERE ag.id=l.agent_id) AS ag_name, u.company AS u_company, u.verified AS u_verified, u.created AS u_created
     FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.id=?`, id);
   const mine = user && (user.id === l?.user_id || user.admin);
   if (!l || (!["live", "taken"].includes(l.status) && !mine)) return null;
@@ -281,7 +281,7 @@ export async function listing(c, id) {
     ? `<a class="btn btn-sun wide" href="/login?next=${encodeURIComponent(listingUrl(l))}">Sign in to contact</a><p class="muted small">A free account keeps scammers out and lets you save homes.</p>`
     : user.id === l.user_id ? `<a class="btn wide" href="/post?edit=${l.id}">Edit listing</a>`
     : `<form method="post" action="/enquire" class="enq"><input type="hidden" name="listing" value="${l.id}">
-<label class="f"><span>Message ${esc(l.u_name.split(" ")[0])}</span><textarea name="message" rows="4" required>Hi, is this home still available? I would like to book a viewing.</textarea></label>
+<label class="f"><span>Message ${esc((l.ag_name || l.u_name).split(" ")[0])}</span><textarea name="message" rows="4" required>Hi, is this home still available? I would like to book a viewing.</textarea></label>
 <button class="btn btn-sun wide">Send message</button></form>
 ${l.u_phone ? `<div class="reveal"><a class="btn btn-ghost wide" href="tel:+${l.u_phone}">Call +${l.u_phone}</a><a class="btn btn-wa wide" href="https://wa.me/${l.u_phone}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}`;
   const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.town_slug}/">${esc(l.town)}</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.loc_slug}/">${esc(l.loc_name)}</a></div>
@@ -298,7 +298,7 @@ ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>
 </div><aside class="side"><div class="box" id="contact">${contact}
 <form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide">${fav ? "Saved ✓" : "Save home"}</button></form></div>
 <div class="box warn"><b>Stay safe.</b> Pay a viewing fee only to the verified agent, and only the amount shown on the listing. Never pay a deposit or booking fee before you have seen the house and signed an agreement. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a> before you pay.</div>
-<div class="box"><p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>${mmLine}
+<div class="box">${l.ag_name ? `<p class="small"><b>Viewings by <a href="/agents/${l.agent_id}">${esc(l.ag_name)}</a></b>, a verified agent chosen for this home. Messages and calls go to them.</p>` : ""}<p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>${mmLine}
 <details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">
 <select name="reason">${opts([["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]])}</select>
 <button class="btn btn-ghost">Send report</button></form></details></div></aside></div></div>

@@ -6,9 +6,10 @@ import { THEMES } from "./ui.js";
 import * as MM from "./mulika.js";
 import * as TEAM from "./team.js";
 import { send } from "./mail.js";
+import * as J from "./jobs.js";
 
 const CLAIM_HASH = "2bb86d708648b3a1aa4ebc6376dc3170a4df6209d927402c5e0c160c83cb4f2e";
-const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"]];
+const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["jobs", "Agent jobs"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"]];
 
 export async function claim(c) {
   if (!c.user) return redirect("/login?next=/admin/claim");
@@ -86,7 +87,7 @@ ${actBtn(l.id, l.featured ? "unfeature" : "feature", l.featured ? "Unfeature" : 
     return shell(c, tab, `<form class="inline-f" method="get"><select name="status">${opts([["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Rejected"], ["suspended", "Suspended"]], st)}</select><button class="btn">Show</button></form>
 ${tab === "agents" ? `<p class="small">Check each number against the <a href="https://estateagentsboard.or.ke" target="_blank" rel="noopener">EARB register</a> or the national register before approving.</p>` : `<p class="small">Ask for the business registration certificate${" "}and insurance certificate before approving.</p>`}
 ${rows.length ? `<div class="rows">${rows.map((r) => `<div class="row"><div class="row-b"><b>${esc(r.company || r.ucompany || r.name)}</b><span class="small">${esc(r.name)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a> · <a href="tel:+${r.phone}">+${r.phone}</a></span>
-<span class="small">${tab === "agents" ? `EARB / ID <b>${esc(r.earb)}</b> · office ${esc(r.office)}` : `KRA ${esc(r.kra)} · ${r.insured ? "says insured" : "no insurance"} · ${esc(r.vehicles || "")}`}</span>
+<span class="small">${tab === "agents" ? `EARB / ID <b>${esc(r.earb)}</b> · KRA ${esc(r.kra || "not given")} · identity check: <b>${esc(r.kyc_status || "not started")}</b>${r.founding ? " · founding agent" : ""} · office ${esc(r.office)}` : `KRA ${esc(r.kra)} · ${r.insured ? "says insured" : "no insurance"} · ${esc(r.vehicles || "")}`}</span>
 <span class="small muted">Areas: ${JSON.parse(r.areas || "[]").map((i) => esc(names[i])).join(", ")} · applied ${ago(r.created)}</span>${r.bio ? `<span class="small">${esc(r.bio)}</span>` : ""}</div>
 <form method="post" class="row-a"><input type="hidden" name="id" value="${r.user_id}">${r.status !== "approved" ? actBtn(0, "approve", "Approve", "", "btn btn-sun sm") : ""}${r.status === "pending" ? actBtn(0, "reject", "Reject") : ""}${r.status === "approved" ? actBtn(0, "suspend", "Suspend") : ""}</form></div>`).join("")}</div>` : empty("Nothing here.")}`);
   }
@@ -121,6 +122,7 @@ ${r.status === "open" ? `<form method="post" class="row-a"><input type="hidden" 
 ${field("Estate name", `<input name="name" required>`)}<div class="f2">${field("Latitude", `<input name="lat" required>`)}${field("Longitude", `<input name="lng" required>`)}</div><p class="small muted">Right-click the place in Google Maps to copy its coordinates.</p><button class="btn">Add</button></form>`);
   }
 
+  if (tab === "jobs") return shell(c, tab, await J.adminTab(c));
   if (tab === "mulika") return shell(c, tab, await MM.adminTab(c));
   if (tab === "team") return shell(c, tab, await TEAM.adminTab(c));
   if (tab === "settings") {
@@ -140,6 +142,7 @@ async function act(c, tab) {
   const f = await c.req.formData();
   const a = String(f.get("act") || ""), id = +f.get("id") || 0, now = Date.now();
   const log = (what) => db.run("INSERT INTO audit (admin_id,action,target,created) VALUES (?,?,?,?)", user.id, a, what, now);
+  if (tab === "jobs") { await J.adminAct(c, f); await log(`job #${id}`); }
   if (tab === "listings") {
     const m = { approve: ["UPDATE listings SET status='live', note=NULL, expires=MAX(expires, ?) WHERE id=?", now + 30 * 86400000, id], reject: ["UPDATE listings SET status='rejected', note=? WHERE id=?", String(f.get("note") || "Did not meet our listing rules"), id],
       feature: ["UPDATE listings SET featured=1 WHERE id=?", id], unfeature: ["UPDATE listings SET featured=0 WHERE id=?", id] }[a];
@@ -150,6 +153,7 @@ async function act(c, tab) {
         ? { to: o.email, from: "hello", subject: "Your listing is live on Plug wa Keja", title: "Your listing is live", lines: [`Hello ${o.name.split(" ")[0]}, "${o.title}" has been checked and is now live.`, "Tenants can now find it and message you. We will ask you every 30 days whether it is still available."], cta: ["View your listing", `/listing/${id}`] }
         : { to: o.email, from: "hello", subject: "Your listing needs a change", title: "Your listing was not approved yet", lines: [`Hello ${o.name.split(" ")[0]}, "${o.title}" was not approved.`, `Reason: ${o.note || "It did not meet our listing rules."}`, "You can fix it and send it again."], cta: ["Edit your listing", `/post?edit=${id}`] });
     }
+    if (a === "approve") await J.listingJob(c, id);
     if (a === "delete") await db.tx([["DELETE FROM photos WHERE listing_id=?", id], ["DELETE FROM listings WHERE id=?", id], ["DELETE FROM favourites WHERE listing_id=?", id]]);
     await log(`listing #${id}`);
   }
@@ -157,6 +161,11 @@ async function act(c, tab) {
     const s = { approve: "approved", reject: "rejected", suspend: "suspended" }[a];
     if (s) await db.run(`UPDATE ${tab} SET status=? WHERE user_id=?`, s, id);
     if (a === "approve") await db.run("UPDATE users SET verified=1 WHERE id=?", id);
+    if (a === "approve" && tab === "agents") {
+      await J.markFounding(db, id);
+      const u = await db.one("SELECT email,name FROM users WHERE id=?", id);
+      if (u) send(c, { to: u.email, from: "hello", subject: "You are approved as a Plug wa Keja agent", title: "You are approved", lines: [`Hello ${u.name.split(" ")[0]}, your agent details are approved.`, "Jobs near your areas are offered to you between 7am and 8pm. The first of three agents to accept gets each job, so answer quickly."], cta: ["Open my jobs", "/agents/jobs"] });
+    }
     await log(`${tab.slice(0, -1)} user #${id}`);
   }
   if (tab === "users" && id !== user.id) {

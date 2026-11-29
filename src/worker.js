@@ -8,6 +8,7 @@ import * as S from "./services.js";
 import { admin, claim } from "./admin.js";
 import * as BL from "./blog.js";
 import * as TEAM from "./team.js";
+import * as J from "./jobs.js";
 export { Database } from "./db.js";
 
 const notFound = (c) => html(page({ title: "Page not found", user: c.user, noindex: true,
@@ -60,6 +61,11 @@ export default {
     if (c.user && (r.headers.get("content-type") || "").includes("text/html")) r.headers.set("cache-control", "private, no-store");
     return r;
   },
+  // Every few minutes: move agent jobs along (send queued offers, roll expired rounds, reclaim silent jobs).
+  async scheduled(ev, env, ctx) {
+    const db = env.DB.get(env.DB.idFromName("main"));
+    ctx.waitUntil(J.advance({ env, ctx, db }).catch((e) => console.error("jobs advance", e.stack || e)));
+  },
 };
 
 let themeCache = { t: null, at: 0 };
@@ -108,7 +114,10 @@ async function route(c, path) {
 
   if (path === "/agents/" || path === "/agents") return S.agentsDir(c);
   if (path === "/agents/join") return S.agentJoin(c);
-  if (path === "/agents/requests") return S.agentInbox(c);
+  if (path === "/agents/requests") return redirect("/agents/jobs");
+  if (path === "/agents/jobs") return J.agentJobs(c);
+  if (path === "/kyc/start") return J.kycStart(c);
+  if (path === "/kyc/didit") return J.kycHook(c);
   if (path === "/agents/offer" && M === "POST") return S.agentOffer(c);
   if ((x = m(/^\/agents\/(\d+)$/))) return S.agentProfile(c, +x[1]);
   if (path === "/find-an-agent") return S.agentRequestForm(c);
