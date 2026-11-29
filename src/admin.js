@@ -7,6 +7,7 @@ import * as MM from "./mulika.js";
 import * as TEAM from "./team.js";
 import { send } from "./mail.js";
 import * as J from "./jobs.js";
+import { notifyMatches } from "./tenant.js";
 
 const CLAIM_HASH = "2bb86d708648b3a1aa4ebc6376dc3170a4df6209d927402c5e0c160c83cb4f2e";
 const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["jobs", "Agent jobs"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"]];
@@ -153,7 +154,7 @@ async function act(c, tab) {
         ? { to: o.email, from: "hello", subject: "Your listing is live on Plug wa Keja", title: "Your listing is live", lines: [`Hello ${o.name.split(" ")[0]}, "${o.title}" has been checked and is now live.`, "Tenants can now find it and message you. We will ask you every 30 days whether it is still available."], cta: ["View your listing", `/listing/${id}`] }
         : { to: o.email, from: "hello", subject: "Your listing needs a change", title: "Your listing was not approved yet", lines: [`Hello ${o.name.split(" ")[0]}, "${o.title}" was not approved.`, `Reason: ${o.note || "It did not meet our listing rules."}`, "You can fix it and send it again."], cta: ["Edit your listing", `/post?edit=${id}`] });
     }
-    if (a === "approve") await J.listingJob(c, id);
+    if (a === "approve") { await J.listingJob(c, id); await notifyMatches(c, id); }
     if (a === "delete") await db.tx([["DELETE FROM photos WHERE listing_id=?", id], ["DELETE FROM listings WHERE id=?", id], ["DELETE FROM favourites WHERE listing_id=?", id]]);
     await log(`listing #${id}`);
   }

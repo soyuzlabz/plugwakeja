@@ -1,10 +1,11 @@
 // Public pages: home, search and location pages, listing details, info pages, sitemap.
 import { latestPosts, blogCards } from "./blog.js";
 import { sitemapUrls } from "./blog.js";
+import { isSaved, myViewing, nextDays, SLOTS } from "./tenant.js";
 import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER, ICON } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
-const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,loc.name AS loc_name,loc.town";
+export const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.lat,l.lng,l.exact_pin,loc.name AS loc_name,loc.town";
 
 export async function home(c) {
   const { db, user } = c;
@@ -37,37 +38,10 @@ export async function home(c) {
 <div class="hp-check"><div><b>Check a number before you pay</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number.</span></div>
 <form action="/mulika-mwizi" method="get"><input name="check" inputmode="tel" placeholder="e.g. 0712 345 678" aria-label="Phone, till or paybill number" required><button>Check</button></form></div>
 </div>
-<div class="wrap"><div class="kb" id="kb">
-<div class="kb-l">
-<span class="kb-k">🧮 Budget planner</span>
-<h2>How much keja can you afford?</h2>
-<p class="kb-sub">Slide to your monthly take-home pay. We'll suggest a rent limit and the cash you need to move in.</p>
-<label class="kb-lab" for="kb-inc">Monthly take-home pay</label>
-<div class="kb-inc"><b id="kb-incv">KES 60,000</b></div>
-<input type="range" id="kb-inc" min="10000" max="500000" step="5000" value="60000" aria-describedby="kb-out">
-<div class="kb-row"><span>How much of your pay for rent?</span><div class="kb-seg" role="radiogroup" aria-label="Share of pay for rent">
-<button type="button" data-p="25">25%</button><button type="button" data-p="30" class="on">30%</button><button type="button" data-p="35">35%</button></div></div>
-<div class="kb-row"><span>Deposit the landlord asks for</span><div class="kb-seg" role="radiogroup" aria-label="Deposit months">
-<button type="button" data-d="1" class="on">1 month</button><button type="button" data-d="2">2 months</button><button type="button" data-d="3">3 months</button></div></div>
-<div class="kb-out" id="kb-out" aria-live="polite">
-<div><small>Aim for rent up to</small><b id="kb-rent">KES 18,000</b><i>per month</i></div>
-<div><small>Cash to move in</small><b id="kb-cash">KES 36,000</b><i id="kb-cashi">1st month + 1 month deposit</i></div></div>
-<a class="btn btn-sun kb-go" id="kb-go" href="/search?deal=rent&amp;max=18000">Show homes up to <span id="kb-gov">KES 18,000</span> →</a>
-<p class="kb-note">A common rule of thumb is to keep rent to about a third of your pay or less. Always confirm the deposit and any viewing fee before you pay.</p>
-</div>
-<div class="kb-r" aria-hidden="true"><svg viewBox="0 0 420 400" class="kb-svg">
-<circle class="kb-sun" cx="340" cy="70" r="34" fill="#E0A93B"/>
-<g class="kb-cloud c1"><ellipse cx="80" cy="70" rx="38" ry="16" fill="#fff"/><ellipse cx="105" cy="60" rx="26" ry="18" fill="#fff"/></g>
-<g class="kb-cloud c2"><ellipse cx="250" cy="40" rx="30" ry="12" fill="#fff"/><ellipse cx="270" cy="33" rx="20" ry="13" fill="#fff"/></g>
-<rect x="0" y="330" width="420" height="70" fill="#9DB07A"/><rect x="0" y="352" width="420" height="26" fill="#4A4A4A"/>
-<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="70" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="130" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="190" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="250" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="310" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="370" y="363" width="26" height="4" fill="#CFE3D6"/></g>
-<g id="kb-bld"></g>
-<g class="kb-tree"><rect x="52" y="290" width="8" height="42" fill="#8a5a2b"/><circle cx="56" cy="282" r="24" fill="#7E9663"/></g>
-<g class="kb-tree"><rect x="358" y="296" width="7" height="36" fill="#8a5a2b"/><circle cx="361" cy="288" r="20" fill="#7E9663"/></g>
-<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#2E9469"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="0" y="352" width="64" height="3" fill="#CFE3D6"/><circle cx="14" cy="361" r="5" fill="#1D2A23"/><circle cx="50" cy="361" r="5" fill="#1D2A23"/></g>
-<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#1D2A23"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
-</svg></div>
-</div></div>
+<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Fresh homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
+${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest.length ? 1 : 0}">${latest.map(card).join("")}</div><p class="feed-end" id="feed-end" hidden>You have seen every home. New ones are added daily.</p>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
+<div class="hp-ask"><p>Can't find the right home? Tell us what you need and a verified agent in that area finds it for you.</p><a class="btn" href="/find-an-agent">Ask an agent</a></div></section>
+<div class="wrap">${plannerHtml(false)}</div>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>What kind of keja?</h2></div>
 <div class="hp-cats">${cats.map(([t, e, n, d], i) => `<a class="hp-cat c${i % 4}" href="/${t}-for-${d}/"><span class="hp-ce">${e}</span><b>${n}</b><small>${d === "rent" ? "For rent" : "For sale"} →</small></a>`).join("")}</div></section>
 <section class="hp-steps-w"><div class="wrap hp-sec">
@@ -92,9 +66,6 @@ export async function home(c) {
 <a class="m3" href="/apartments-for-rent/kilimani/1-bedroom/"><img src="/img/kilimani-apartments.webp" alt="Apartments behind jacaranda trees in Kilimani" loading="lazy" width="720" height="758"><span>1 bedroom</span></a>
 <a class="m4" href="/apartments-for-rent/kilimani/3-bedroom/"><img src="/img/kilimani-towers.webp" alt="Residential tower with a landscaped gate in Kilimani" loading="lazy" width="900" height="548"><span>3 bedrooms</span></a>
 </div></section>
-<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Latest homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
-${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
-<div class="hp-ask"><p>Can't find the right home? Tell us what you need and a verified agent in that area finds it for you.</p><a class="btn" href="/find-an-agent">Ask an agent</a></div></section>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Browse by town</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
 <div class="hp-towns">${towns.map((t, i) => `<a class="t${i % 5}" href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>House hunting tips</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
@@ -106,6 +77,45 @@ ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"
       potentialAction: { "@type": "SearchAction", target: `${c.origin}/search?loc={search_term_string}`, "query-input": "required name=search_term_string" } }];
   return page({ body, user, canonical: "/", origin: c.origin, title: "", desc: "Plug wa Keja (House Hunting Kenya): verified houses, apartments, bedsitters and land for rent and sale in Nairobi, Mombasa, Kisumu, Nakuru and every major town. No fake listings.",
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
+}
+
+// The budget planner (homepage and /budget-planner). `full` adds the other-costs inputs.
+export function plannerHtml(full) {
+  return `<div class="kb" id="kb">
+<div class="kb-l">
+<span class="kb-k">🧮 Budget planner</span>
+<h2>How much keja can you afford?</h2>
+<p class="kb-sub">Slide to your monthly take-home pay. We'll suggest a rent limit and the cash you need to move in.</p>
+<label class="kb-lab" for="kb-inc">Monthly take-home pay</label>
+<div class="kb-inc"><b id="kb-incv">KES 60,000</b></div>
+<input type="range" id="kb-inc" min="10000" max="500000" step="5000" value="60000" aria-describedby="kb-out">
+<div class="kb-row"><span>How much of your pay for rent?</span><div class="kb-seg" role="radiogroup" aria-label="Share of pay for rent">
+<button type="button" data-p="25">25%</button><button type="button" data-p="30" class="on">30%</button><button type="button" data-p="35">35%</button></div></div>
+<div class="kb-row"><span>Deposit the landlord asks for</span><div class="kb-seg" role="radiogroup" aria-label="Deposit months">
+<button type="button" data-d="1" class="on">1 month</button><button type="button" data-d="2">2 months</button><button type="button" data-d="3">3 months</button></div></div>
+${full ? `<div class="kb-xs"><span class="kb-lab">Your other monthly costs (optional)</span><div class="kb-xg">
+<label>Transport<input class="kb-x" inputmode="numeric" placeholder="KES"></label><label>Food<input class="kb-x" inputmode="numeric" placeholder="KES"></label>
+<label>Power and water<input class="kb-x" inputmode="numeric" placeholder="KES"></label><label>Everything else<input class="kb-x" inputmode="numeric" placeholder="KES"></label></div>
+<p class="kb-left" id="kb-left" hidden></p></div>` : ""}
+<div class="kb-out" id="kb-out" aria-live="polite">
+<div><small>Aim for rent up to</small><b id="kb-rent">KES 18,000</b><i>per month</i></div>
+<div><small>Cash to move in</small><b id="kb-cash">KES 36,000</b><i id="kb-cashi">1st month + 1 month deposit</i></div></div>
+<a class="btn btn-sun kb-go" id="kb-go" href="/search?deal=rent&amp;max=18000">Show homes up to <span id="kb-gov">KES 18,000</span> →</a>
+<p class="kb-note">A common rule of thumb is to keep rent to about a third of your pay or less. Always confirm the deposit and any viewing fee before you pay.</p>
+</div>
+<div class="kb-r" aria-hidden="true"><svg viewBox="0 0 420 400" class="kb-svg">
+<circle class="kb-sun" cx="340" cy="70" r="34" fill="#E0A93B"/>
+<g class="kb-cloud c1"><ellipse cx="80" cy="70" rx="38" ry="16" fill="#fff"/><ellipse cx="105" cy="60" rx="26" ry="18" fill="#fff"/></g>
+<g class="kb-cloud c2"><ellipse cx="250" cy="40" rx="30" ry="12" fill="#fff"/><ellipse cx="270" cy="33" rx="20" ry="13" fill="#fff"/></g>
+<rect x="0" y="330" width="420" height="70" fill="#9DB07A"/><rect x="0" y="352" width="420" height="26" fill="#4A4A4A"/>
+<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="70" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="130" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="190" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="250" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="310" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="370" y="363" width="26" height="4" fill="#CFE3D6"/></g>
+<g id="kb-bld"></g>
+<g class="kb-tree"><rect x="52" y="290" width="8" height="42" fill="#8a5a2b"/><circle cx="56" cy="282" r="24" fill="#7E9663"/></g>
+<g class="kb-tree"><rect x="358" y="296" width="7" height="36" fill="#8a5a2b"/><circle cx="361" cy="288" r="20" fill="#7E9663"/></g>
+<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#2E9469"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="0" y="352" width="64" height="3" fill="#CFE3D6"/><circle cx="14" cy="361" r="5" fill="#1D2A23"/><circle cx="50" cy="361" r="5" fill="#1D2A23"/></g>
+<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#1D2A23"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
+</svg></div>
+</div>${full ? "" : `<p class="kb-note"><a href="/budget-planner">Open the full budget planner</a> to add transport, food and bills.</p>`}`;
 }
 
 // Parse /{type}-for-{deal}/{loc}/{n}-bedroom/ or /search?...
@@ -144,13 +154,7 @@ export function searchPath(s, extra = {}) {
   return p + (qs ? "?" + qs : "");
 }
 
-export async function results(c, s) {
-  const { db, user } = c;
-  let loc = null;
-  if (s.loc) {
-    loc = await db.one("SELECT * FROM locations WHERE slug=?", s.loc);
-    if (!loc) return null;
-  }
+export function searchWhere(s, loc) {
   const where = ["l.status='live'", "l.expires>?", "l.deal=?"], p = [Date.now(), s.deal];
   if (s.type === "houses") where.push(`l.type IN (${HOME_TYPES.map(() => "?").join(",")})`), p.push(...HOME_TYPES);
   else where.push("l.type=?"), p.push(s.type);
@@ -158,14 +162,24 @@ export async function results(c, s) {
     if (loc.level === "town") where.push("loc.town_slug=?"), p.push(loc.town_slug);
     else where.push("l.location_id=?"), p.push(loc.id);
   }
-  if (s.beds !== "") { if (s.beds === "4") where.push("l.bedrooms>=4"); else where.push("l.bedrooms=?"), p.push(+s.beds); }
+  if (s.beds !== "" && s.beds != null) { if (s.beds === "4") where.push("l.bedrooms>=4"); else where.push("l.bedrooms=?"), p.push(+s.beds); }
   if (s.min) where.push("l.price>=?"), p.push(+s.min);
   if (s.max) where.push("l.price<=?"), p.push(+s.max);
   if (s.furnished) where.push("l.furnished=1");
   if (LISTER[s.lister]) where.push("l.lister=?"), p.push(s.lister);
-  for (const a of s.amen) if (AMENITY[a]) where.push("l.amenities LIKE ?"), p.push(`%"${a}"%`);
+  for (const a of s.amen || []) if (AMENITY[a]) where.push("l.amenities LIKE ?"), p.push(`%"${a}"%`);
+  return { W: where.join(" AND "), p };
+}
+
+export async function results(c, s) {
+  const { db, user } = c;
+  let loc = null;
+  if (s.loc) {
+    loc = await db.one("SELECT * FROM locations WHERE slug=?", s.loc);
+    if (!loc) return null;
+  }
+  const { W, p } = searchWhere(s, loc);
   const order = { new: "l.featured DESC, l.created DESC", cheap: "l.price ASC", dear: "l.price DESC", views: "l.views DESC" }[s.sort] || "l.created DESC";
-  const W = where.join(" AND ");
   const total = (await db.one(`SELECT COUNT(*) AS n FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE ${W}`, ...p)).n;
   const per = 24;
   const rows = await db.all(`SELECT ${LIST_COLS} FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE ${W} ORDER BY ${order} LIMIT ${per} OFFSET ${(s.page - 1) * per}`, ...p);
@@ -191,13 +205,18 @@ export async function results(c, s) {
   const intro = !loc || loc.level === "town" ? `<div class="guide"><h2>${esc(what)} for ${s.deal} in ${esc(where_)}</h2>
 <p>Looking to ${word} in ${esc(where_)}? ${SITE.brand} lists ${esc(what.toLowerCase())} posted by owners, outgoing tenants and EARB-registered agents, and our team checks every listing before it goes live.${estates.length ? ` Popular areas include ${estates.slice(0, 8).map((e) => `<a href="/${s.type}-for-${s.deal}/${e.slug}/">${esc(e.name)}</a>`).join(", ")}.` : ""}</p>
 <p>Filter by price, bedrooms, furnishing and amenities such as reliable water, backup power, parking and security. Agents show their viewing fee up front, and you can <a href="/mulika-mwizi">check any phone or M-Pesa number</a> before you pay. Too busy to search? <a href="/find-an-agent">Hire a verified agent</a> to find a home for you, and read our <a href="/blog/">house hunting guides</a>.</p></div>` : "";
+  const saved = await isSaved(c, s);
   const pager = total > per ? `<nav class="pager">${s.page > 1 ? `<a href="${searchPath(s, { page: s.page - 1 })}">Previous</a>` : ""}<span>Page ${s.page} of ${Math.ceil(total / per)}</span>${s.page * per < total ? `<a href="${searchPath(s, { page: s.page + 1 })}">Next</a>` : ""}</nav>` : "";
   const sorts = [["new", "Newest"], ["cheap", "Cheapest"], ["dear", "Most expensive"], ["views", "Most viewed"]];
   const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${s.type}-for-${s.deal}/">${esc(TYPE_PLURAL[s.type])} for ${s.deal}</a>${loc ? (loc.level === "estate" ? ` › <a href="/${s.type}-for-${s.deal}/${loc.town_slug}/">${esc(loc.town)}</a> › ${esc(loc.name)}` : ` › ${esc(loc.name)}`) : ""}</div>
 <div class="wrap results"><aside><button class="btn btn-ghost show-f" onclick="document.getElementById('filters').classList.toggle('open')">Filters</button>${filters}</aside>
-<section><div class="r-head"><div><h1>${esc(h1)}</h1><p class="muted">${plural(total, "home")} found</p></div>
+<section id="results"><div class="r-head"><div><h1>${esc(h1)}</h1><p class="muted">${plural(total, "home")} found</p></div>
 <div class="sort">${sorts.map(([k, t]) => `<a href="${searchPath(s, { sort: k, page: 1 })}"${s.sort === k ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div></div>
 ${estates.length ? `<div class="chips chips-l">${estates.map((e) => `<a href="/${s.type}-for-${s.deal}/${e.slug}/">${esc(e.name)}</a>`).join("")}</div>` : ""}
+<div class="r-tools"><form method="post" action="/save-search"><input type="hidden" name="path" value="${esc(searchPath(s, { sort: "new", page: 1 }))}"><input type="hidden" name="label" value="${esc(h1 + (s.max ? ", up to " + kes(s.max) : ""))}">
+<button class="btn btn-ghost sm r-save"${saved ? ' aria-pressed="true"' : ""}>${ICON.bell}${saved ? "Alert on: we email you new matches" : "Save this search and get alerts"}</button></form>
+${rows.length ? `<button type="button" class="btn btn-ghost sm" id="map-btn" aria-expanded="false">${ICON.pin}Map</button>` : ""}</div>
+${rows.length ? `<div id="rmap" class="map rmap" hidden></div><script type="application/json" id="pts">${JSON.stringify(rows.map((l) => { const pt = publicPoint(l); return { u: listingUrl(l), t: l.title, p: kes(l.price), lat: pt.lat, lng: pt.lng, x: pt.exact ? 1 : 0 }; })).replace(/</g, "\\u003c")}</script>` : ""}
 ${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>${pager}` : empty(`No ${what.toLowerCase()} for ${s.deal} in ${esc(where_)} yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.slug : ""}">Ask a verified agent to find one</a> <a class="btn btn-ghost" href="/post">List a property here</a>`)}
 ${loc?.guide ? `<div class="guide"><h2>Living in ${esc(loc.name)}</h2>${esc(loc.guide).replace(/\n/g, "<br>")}</div>` : intro}
 </section></div>`;
@@ -272,6 +291,28 @@ export async function listing(c, id) {
     ...(l.deal === "rent" && l.deposit ? [["Deposit", plural(l.deposit, "month") + " rent"]] : []),
     ["Viewing", l.lister === "agent" && l.viewing_fee ? `${kes(l.viewing_fee)} viewing fee, paid to the agent` : "Free viewing"],
   ];
+  const ex = (() => { try { return JSON.parse(l.extras || "{}") || {}; } catch { return {}; } })();
+  const exRows = [["Water (estimate)", ex.water], ["Garbage", ex.garbage], ["Service charge", ex.service]].filter(([, v]) => v > 0);
+  const exSum = exRows.reduce((a, [, v]) => a + v, 0);
+  const cost = l.deal !== "rent" ? "" : `<div class="box cost" data-total="${l.price + exSum}"><h2>True monthly cost</h2>
+<div><span>Rent</span><span>${kes(l.price)}</span></div>${exRows.map(([k, v]) => `<div><span>${k}</span><span>${kes(v)}</span></div>`).join("")}
+<div class="cost-t"><span>Total each month</span><span>${kes(l.price + exSum)}</span></div>
+${l.deposit ? `<div class="cost-m"><span>Cash to move in (first month + ${plural(l.deposit, "month")} deposit)</span><span>${kes(l.price * (1 + l.deposit))}</span></div>` : ""}
+<p class="small muted">${exRows.length ? "Extras are the lister's own figures. Power tokens are not included." : `The lister has not given water, garbage or service charges. <a href="/blog/hidden-charges-nairobi-rentals/">Ask about these before you pay</a>.`}</p>
+<p class="small cost-fit" id="cost-fit" hidden></p></div>`;
+  const mine2 = user && (user.id === l.user_id || user.id === l.agent_id);
+  const view = l.status !== "live" || mine2 ? "" : await (async () => {
+    const v = await myViewing(c, l.id), fee = l.lister === "agent" && l.viewing_fee ? `Viewing fee ${kes(l.viewing_fee)}, paid to the agent at the viewing.` : "Viewing is free.";
+    if (v) return `<div class="box" id="viewing"><b>Your viewing</b><p>${esc(v.when)}</p><p class="small"><b>${v.state}</b>. ${fee}</p>
+<form method="post" action="/viewing-action"><input type="hidden" name="id" value="${v.id}"><button class="btn btn-ghost sm" name="act" value="cancel">Cancel viewing</button></form></div>`;
+    return `<div class="box" id="viewing"><b>Book a viewing</b>
+${user ? `<form method="post" action="/viewing" class="enq"><input type="hidden" name="listing" value="${l.id}">
+<label class="f"><span>Day</span><select name="day">${opts(nextDays(), "")}</select></label>
+<label class="f"><span>Time</span><select name="slot">${opts(SLOTS, "morning")}</select></label>
+<p class="small muted">${fee} Never pay a deposit before you have seen the house.</p>
+<button class="btn btn-sun wide">Request this viewing</button></form>` : `<p class="small muted">${fee}</p><a class="btn btn-sun wide" href="/login?next=${encodeURIComponent(listingUrl(l))}">Sign in to book a viewing</a>`}</div>`;
+  })();
+  const flash = c.url.searchParams.get("booked") ? `<div class="note">Viewing requested. The lister will confirm, and this home is now in your Saved list.</div>` : c.url.searchParams.get("sent") ? `<div class="note">Message sent.</div>` : "";
   const expired = l.status === "live" && l.expires < Date.now();
   const status = l.status === "taken" ? `<div class="note note-warn">This home has been let or sold.</div>`
     : expired ? `<div class="note note-warn">This listing has not been confirmed in the last 30 days and may no longer be available.</div>`
@@ -285,18 +326,19 @@ export async function listing(c, id) {
 <button class="btn btn-sun wide">Send message</button></form>
 ${l.u_phone ? `<div class="reveal"><a class="btn btn-ghost wide" href="tel:+${l.u_phone}">Call +${l.u_phone}</a><a class="btn btn-wa wide" href="https://wa.me/${l.u_phone}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}`;
   const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.town_slug}/">${esc(l.town)}</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.loc_slug}/">${esc(l.loc_name)}</a></div>
-<div class="wrap">${status}
-<div class="gallery">${photos.length ? photos.map((p, i) => `<img src="/photo/${p.id}" alt="${esc(l.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ""}>`).join("") : `<div class="noimg big">No photos yet</div>`}</div>
+<div class="wrap">${status}${flash}
+<div class="gallery" id="gallery">${photos.length ? photos.map((p, i) => `<img src="/photo/${p.id}" alt="${esc(l.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ""}>`).join("") : `<div class="noimg big">No photos yet</div>`}</div>
 <div class="detail"><div>
 <div class="d-head"><div><span class="tag tag-${l.lister}">${LISTER[l.lister]}</span><h1>${esc(l.title)}</h1><p class="muted">${esc(l.loc_name)}, ${esc(l.town)}</p></div>
 <div class="price big">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div></div>
 <dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
+${cost}
 <h2>About this ${l.type === "land" ? "land" : "property"}</h2><div class="desc">${esc(l.description).replace(/\n/g, "<br>")}</div>
 ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>${esc(AMENITY[a] || a)}</li>`).join("")}</ul>` : ""}
 <h2>Location</h2><div class="map" id="map" data-lat="${pt.lat}" data-lng="${pt.lng}" data-exact="${pt.exact ? 1 : 0}"></div>
 <p class="muted small">${pt.exact ? "The pin shows the exact building." : "The circle shows the general area. The agent shares the exact building when you book a viewing."}</p>
-</div><aside class="side"><div class="box" id="contact">${contact}
-<form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide">${fav ? "Saved ✓" : "Save home"}</button></form></div>
+</div><aside class="side">${view}<div class="box" id="contact">${contact}
+<form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide" data-save="${l.id}"${fav ? ' aria-pressed="true"' : ""}>${ICON.heart}<span>${fav ? "Saved" : "Save home"}</span></button></form></div>
 <div class="box warn"><b>Stay safe.</b> Pay a viewing fee only to the verified agent, and only the amount shown on the listing. Never pay a deposit or booking fee before you have seen the house and signed an agreement. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a> before you pay.</div>
 <div class="box">${l.ag_name ? `<p class="small"><b>Viewings by <a href="/agents/${l.agent_id}">${esc(l.ag_name)}</a></b>, a verified agent chosen for this home. Messages and calls go to them.</p>` : ""}<p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>${mmLine}
 <details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">

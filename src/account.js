@@ -3,6 +3,7 @@ import { page, esc, kes, ago, listingUrl, field, opts, empty, TYPES, TYPE_ONE, A
 import { hashPass, checkPass, startSession, redirect, html, cleanPhone, cleanEmail, sha256, cookie } from "./auth.js";
 import { send } from "./mail.js";
 import { listingJob } from "./jobs.js";
+import { alertsSection, viewingsSection, notifyMatches } from "./tenant.js";
 
 const ROLES = [["tenant", "Looking for a home"], ["landlord", "Landlord or owner"], ["agent", "Estate agent"], ["mover", "Moving company"]];
 const DAY = 86400000;
@@ -119,6 +120,7 @@ export async function postForm(c, err = "", v = null) {
   lg += "</optgroup>";
   const defLister = l.lister || (user.role === "agent" ? "agent" : user.kind === "caretaker" ? "caretaker" : user.role === "tenant" || user.kind === "tenant" ? "tenant" : "owner");
   const amen = l.amen || [];
+  const xs = l.extras && typeof l.extras === "object" ? l.extras : (() => { try { return JSON.parse(l.extras || "{}") || {}; } catch { return {}; } })();
   const stepped = !editId && !err;
   const body = `<div class="wrap narrow-l"><h1>${editId ? "Edit your listing" : "Post a property for free"}</h1>
 <p class="muted">Every listing is checked by our team before it goes live, usually within a few hours.</p>
@@ -143,7 +145,9 @@ ${field("Type", `<select name="type" required>${opts(TYPES.filter(([s]) => s !==
 ${field("Deposit (rentals)", `<select name="deposit">${opts([[0, "Not stated"], [1, "1 month rent"], [2, "2 months rent"], [3, "3 months rent"]], l.deposit ?? 1)}</select>`)}</div>
 <div class="f2">${field("Bedrooms", `<select name="bedrooms">${opts([[0, "Bedsitter / studio / none"], [1, 1], [2, 2], [3, 3], [4, 4], [5, "5+"]], l.bedrooms ?? 1)}</select>`)}
 ${field("Bathrooms", `<select name="bathrooms">${opts([[1, 1], [2, 2], [3, 3], [4, "4+"]], l.bathrooms ?? 1)}</select>`)}</div>
-<label class="chk"><input type="checkbox" name="furnished" value="1"${l.furnished ? " checked" : ""}> Furnished</label></fieldset>
+<label class="chk"><input type="checkbox" name="furnished" value="1"${l.furnished ? " checked" : ""}> Furnished</label>
+<div class="f"><span>Other monthly charges for rentals (optional)</span><div class="f3">${[["water", "Water"], ["garbage", "Garbage"], ["service", "Service charge"]].map(([k, t]) => `<label class="f"><span class="small">${t}</span><input name="x_${k}" inputmode="numeric" placeholder="KES" value="${esc(xs[k] || "")}"></label>`).join("")}</div>
+<small>Tenants see the true monthly cost. Listings with clear costs get more serious enquiries.</small></div></fieldset>
 <fieldset data-step="3" data-name="The details"><legend>The details</legend>
 ${field("Title", `<input name="title" required maxlength="90" value="${esc(l.title || "")}" placeholder="e.g. Spacious 2 bedroom with balcony near Yaya Centre">`)}
 ${field("Description", `<textarea name="description" rows="6" required minlength="30" maxlength="4000" placeholder="What is great about it? Water, parking, security, distance to the stage, rules…">${esc(l.description || "")}</textarea>`, "At least 30 characters. Do not put your phone number here. Agents: do not name the building.")}
@@ -183,6 +187,7 @@ export async function postSave(c) {
     price: parseInt(g("price").replace(/\D/g, "")) || 0, bedrooms: Math.min(5, +g("bedrooms") || 0), bathrooms: Math.min(4, +g("bathrooms") || 1),
     furnished: f.get("furnished") ? 1 : 0, description: g("description").slice(0, 4000), location_id: +g("location_id") || 0,
     lat: parseFloat(g("lat")), lng: parseFloat(g("lng")), exact_pin: 0, earb: g("earb").slice(0, 40), viewing_fee: g("lister") === "agent" ? parseInt(g("viewing_fee").replace(/\D/g, "")) || 0 : null, consent: f.get("consent") ? 1 : 0,
+    extras: Object.fromEntries(["water", "garbage", "service"].map((k) => [k, Math.min(500000, parseInt(g("x_" + k).replace(/\D/g, "")) || 0)])),
     want_agent: !id && g("viewings") === "agent" && g("lister") !== "agent" ? 1 : 0,
     deposit: g("deal") === "sale" ? null : Math.min(3, +g("deposit") || 0) || null,
     amen: f.getAll("amen").map(String).filter((a) => AMENITIES.some(([k]) => k === a)),
@@ -233,7 +238,9 @@ export async function postSave(c) {
   }
   const cover = await db.one("SELECT id FROM photos WHERE listing_id=? ORDER BY ord LIMIT 1", lid);
   await db.run("UPDATE listings SET cover=? WHERE id=?", cover?.id || null, lid);
+  await db.run("UPDATE listings SET extras=? WHERE id=?", v.deal === "rent" ? JSON.stringify(v.extras) : null, lid);
   if (!id && v.want_agent) { await db.run("UPDATE listings SET want_agent=1 WHERE id=?", lid); await listingJob(c, lid); }
+  if (status === "live") await notifyMatches(c, lid);
   if (!id) send(c, { to: user.email, from: "hello", subject: status === "live" ? "Your listing is live on Plug wa Keja" : "We have your listing",
     title: status === "live" ? "Your listing is live" : "Your listing is being reviewed",
     lines: [`Hello ${user.name.split(" ")[0]}, we have "${v.title}".`, status === "live" ? "It is live now and tenants can message you." : "Our team checks every listing before it goes live, usually within a few hours. We will email you when it is live.", "Messages from tenants appear in your account."], cta: ["Open my listings", "/account#listings"] });
@@ -330,7 +337,8 @@ export async function account(c) {
   const inbox = await db.all("SELECT e.*, l.title, l.id AS lid, u.name, u.phone, u.email FROM enquiries e JOIN listings l ON l.id=e.listing_id JOIN users u ON u.id=e.from_user WHERE e.to_user=? ORDER BY e.created DESC LIMIT 100", user.id);
   await db.run("UPDATE enquiries SET seen=1 WHERE to_user=?", user.id);
   const sent = await db.all("SELECT e.*, l.title, l.id AS lid FROM enquiries e JOIN listings l ON l.id=e.listing_id WHERE e.from_user=? ORDER BY e.created DESC LIMIT 50", user.id);
-  const favs = await db.all("SELECT l.id,l.title,l.price,l.deal,l.status FROM favourites f JOIN listings l ON l.id=f.listing_id WHERE f.user_id=? ORDER BY l.created DESC", user.id);
+  const favs = await db.all("SELECT l.id,l.title,l.price,l.deal,l.status,l.cover FROM favourites f JOIN listings l ON l.id=f.listing_id WHERE f.user_id=? ORDER BY l.created DESC", user.id);
+  const alerts = await alertsSection(c), vw = await viewingsSection(c);
   const reqs = await db.all("SELECT r.*, loc.name AS loc, (SELECT COUNT(*) FROM agent_offers o WHERE o.request_id=r.id) AS offers FROM agent_requests r JOIN locations loc ON loc.id=r.location_id WHERE client_id=? ORDER BY created DESC", user.id);
   const moves = await db.all("SELECT m.*, a.name AS f, b.name AS t, (SELECT COUNT(*) FROM move_bids x WHERE x.request_id=m.id) AS bids FROM move_requests m JOIN locations a ON a.id=m.from_loc JOIN locations b ON b.id=m.to_loc WHERE client_id=? ORDER BY created DESC", user.id);
   const agent = await db.one("SELECT status FROM agents WHERE user_id=?", user.id);
@@ -343,13 +351,14 @@ export async function account(c) {
     : agent && user.role === "agent" ? `Your agent jobs, identity check and membership are on the <a href="/agents/jobs">jobs page</a>.`
     : user.role === "mover" && !mover ? `Next step: <a href="/movers/join">send your company details</a> so we can verify you.`
     : user.role === "landlord" && !mine.length ? `Next step: <a href="/post">post your first home</a>. It takes four short steps.`
+    : vw.waiting ? `${vw.waiting === 1 ? "One viewing request is" : vw.waiting + " viewing requests are"} waiting for your reply. <a href="#viewings">Confirm or decline</a>.`
     : soon ? `${soon === 1 ? "One listing expires" : soon + " listings expire"} within 7 days. Tap “Still available” to keep ${soon === 1 ? "it" : "them"} live.` : "";
   const st = (l) => l.status === "live" && l.expires < now ? "Expired" : { live: "Live", pending: "Waiting for review", rejected: "Not approved", taken: "Let / sold" }[l.status] || l.status;
   const body = `<div class="wrap"><div class="acc-h"><h1>Hello, ${esc(user.name.split(" ")[0])}</h1><form method="post" action="/logout"><button class="btn btn-ghost">Sign out</button></form></div>
 ${posted ? `<p class="note">Thank you! Your listing has been saved. ${mine.find((m) => m.id == posted)?.status === "live" ? "It is now live." : "Our team will review it shortly."}</p>` : ""}
 ${lister ? `<div class="acc-stats"><div><b>${live}</b><span>live ${live === 1 ? "listing" : "listings"}</span></div><div><b>${views}</b><span>views</span></div><div><b>${inbox.length}</b><span>messages</span></div><div><b>${waiting}</b><span>waiting for review</span></div></div>` : ""}
 ${todo ? `<p class="note">${todo}</p>` : ""}
-<nav class="tabs">${(lister ? ["listings", "messages", "saved", "requests", "profile"] : ["saved", "requests", "messages", "listings", "profile"]).map((k) => `<a href="#${k}">${{ listings: "My listings", messages: `Messages${inbox.some((e) => !e.seen) ? " •" : ""}`, saved: "Saved", requests: "Requests", profile: "Profile" }[k]}</a>`).join("")}</nav>
+<nav class="tabs">${(lister ? ["listings", "viewings", "messages", "saved", "alerts", "requests", "profile"] : ["saved", "alerts", "viewings", "requests", "messages", "listings", "profile"]).map((k) => `<a href="#${k}">${{ listings: "My listings", messages: `Messages${inbox.some((e) => !e.seen) ? " •" : ""}`, saved: "Saved", alerts: "Alerts", viewings: `Viewings${vw.waiting ? " •" : ""}`, requests: "Requests", profile: "Profile" }[k]}</a>`).join("")}</nav>
 <section id="listings" class="sec"><div class="sec-h"><h2>My listings</h2><a class="btn btn-sun" href="/post">Post a property</a></div>
 ${mine.length ? `<div class="rows">${mine.map((l) => `<div class="row">${l.cover ? `<img src="/photo/${l.cover}" alt="">` : `<div class="noimg sm"></div>`}
 <div class="row-b"><a href="${listingUrl(l)}"><b>${esc(l.title)}</b></a><span class="muted small">${kes(l.price)} · ${st(l)} · ${l.views} views · ${l.enq} messages${l.status === "live" ? ` · expires ${new Date(l.expires).toLocaleDateString("en-KE")}` : ""}</span>${l.note && l.status !== "live" ? `<span class="small warn-t">${esc(l.note)}</span>` : ""}${l.want_agent ? `<span class="small">${l.agent_name ? `Viewings handled by ${esc(l.agent_name)}` : l.status === "live" ? "Finding a verified agent for viewings" : "A verified agent is assigned once the listing is live"}</span>` : ""}</div>
@@ -361,7 +370,8 @@ ${mine.length ? `<div class="rows">${mine.map((l) => `<div class="row">${l.cover
 ${inbox.length ? `<div class="rows">${inbox.map((e) => `<div class="row msg${e.seen ? "" : " new"}"><div class="row-b"><b>${esc(e.name)}</b> about <a href="/listing/${e.lid}">${esc(e.title)}</a> <span class="muted small">${ago(e.created)}</span><p>${esc(e.message)}</p>
 <span class="small"><a href="tel:+${e.phone}">+${e.phone}</a> · <a href="https://wa.me/${e.phone}" target="_blank" rel="noopener">WhatsApp</a> · <a href="mailto:${esc(e.email)}">${esc(e.email)}</a></span></div></div>`).join("")}</div>` : empty("No messages yet.")}
 ${sent.length ? `<h3>Messages you sent</h3><div class="rows">${sent.map((e) => `<div class="row"><div class="row-b"><a href="/listing/${e.lid}">${esc(e.title)}</a> <span class="muted small">${ago(e.created)}</span><p class="small">${esc(e.message)}</p></div></div>`).join("")}</div>` : ""}</section>
-<section id="saved" class="sec"><h2>Saved homes</h2>${favs.length ? `<div class="rows">${favs.map((l) => `<div class="row"><div class="row-b"><a href="${listingUrl(l)}"><b>${esc(l.title)}</b></a><span class="muted small">${kes(l.price)}${l.status !== "live" ? " · no longer available" : ""}</span></div></div>`).join("")}</div>` : empty("Tap “Save home” on any listing to keep it here.")}</section>
+<section id="saved" class="sec"><h2>Saved homes</h2>${favs.length ? `<div class="rows">${favs.map((l) => `<div class="row">${l.cover ? `<img src="/photo/${l.cover}" alt="">` : `<div class="noimg sm"></div>`}<div class="row-b"><a href="${listingUrl(l)}"><b>${esc(l.title)}</b></a><span class="muted small">${kes(l.price)}${l.status !== "live" ? " · no longer available" : ""}</span></div></div>`).join("")}</div>` : empty("Tap “Save home” on any listing to keep it here.")}</section>
+${alerts}${vw.html}
 <section id="requests" class="sec"><h2>Agent and moving requests</h2>
 ${reqs.map((r) => `<div class="row"><div class="row-b"><a href="/find-an-agent/${r.id}"><b>Home search in ${esc(r.loc)}</b></a><span class="muted small">${r.status} · ${r.offers} offers · ${ago(r.created)}</span></div></div>`).join("")}
 ${moves.map((m) => `<div class="row"><div class="row-b"><a href="/moving-request/${m.id}"><b>Move from ${esc(m.f)} to ${esc(m.t)}</b></a><span class="muted small">${m.status} · ${m.bids} quotes · ${esc(m.move_date)}</span></div></div>`).join("")}

@@ -9,6 +9,7 @@ import { admin, claim } from "./admin.js";
 import * as BL from "./blog.js";
 import * as TEAM from "./team.js";
 import * as J from "./jobs.js";
+import * as T from "./tenant.js";
 export { Database } from "./db.js";
 
 const notFound = (c) => html(page({ title: "Page not found", user: c.user, noindex: true,
@@ -109,7 +110,14 @@ async function route(c, path) {
   if (path === "/post") return M === "POST" ? A.postSave(c) : A.postForm(c);
   if (path === "/listing-action" && M === "POST") return A.listingAction(c);
   if (path === "/enquire" && M === "POST") return A.enquire(c);
-  if (path === "/favourite" && M === "POST") return A.favourite(c);
+  if (path === "/favourite" && M === "POST") return T.favourite(c);
+  if (path === "/feed") return T.feed(c);
+  if (path === "/saved.json") return T.savedIds(c);
+  if (path === "/save-search" && M === "POST") return T.saveSearch(c);
+  if ((x = m(/^\/saved-search\/(\d+)$/))) return T.openSearch(c, +x[1]);
+  if (path === "/viewing" && M === "POST") return T.bookViewing(c);
+  if (path === "/viewing-action" && M === "POST") return T.viewingAction(c);
+  if (path === "/budget-planner") return T.budgetPage(c);
   if (path === "/report" && M === "POST") return A.report(c);
 
   if (path === "/agents/" || path === "/agents") return S.agentsDir(c);

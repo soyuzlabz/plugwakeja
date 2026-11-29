@@ -54,6 +54,8 @@ export const ICON = {
   plus: ic(`<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>`),
   heart: ic(`<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/>`),
   user: ic(`<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>`),
+  bell: ic(`<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>`),
+  pin: ic(`<path d="M12 21s-6-5.500-6-10a6 6 0 0 1 12 0c0 4.500-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>`),
   truck: ic(`<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>`),
 };
 const LOGO = `<img class="logo-full" src="/img/logo.svg" alt="Plug wa Keja – House Hunting Kenya" width="845" height="250">`;
@@ -74,10 +76,10 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#1E6B49"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=27">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=28">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
-<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Check a number</a><a class="nav-more" href="/movers/">Movers</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
+<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Check a number</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/movers/">Movers</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
 <button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
 <main>${body}</main>
@@ -86,11 +88,11 @@ ${tabbar}
 <div><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO_DARK}</a><p>${SITE.tagline}.</p>
 <p class="safe">Pay viewing fees only to verified agents, and never pay a deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
 <div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
-<div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/safety">Avoid scams</a><a href="/mulika-mwizi">Mulika Mwizi: report a scammer</a></div>
+<div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/budget-planner">Budget planner</a><a href="/safety">Avoid scams</a><a href="/mulika-mwizi">Mulika Mwizi: report a scammer</a></div>
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=11" defer></script></body></html>`;
+<script src="/js/app.js?v=12" defer></script></body></html>`;
 }
 
 export const THEMES = {
@@ -101,7 +103,7 @@ export const themeHead = (t) => `<link href="https://fonts.googleapis.com/css2?$
 export function card(l) {
   const photo = l.cover ? `<img src="/photo/${l.cover}" alt="" loading="lazy">` : `<div class="noimg">No photo yet</div>`;
   const beds = l.type === "land" || l.type === "commercial" ? TYPE_ONE[l.type] : l.bedrooms == 0 ? TYPE_ONE[l.type] : `${l.bedrooms} bed ${TYPE_ONE[l.type]?.toLowerCase()}`;
-  return `<article class="card"><a href="${listingUrl(l)}"><div class="card-img">${photo}<span class="tag tag-${l.lister}">${LISTER[l.lister] || ""}</span></div>
+  return `<article class="card" data-price="${l.price}" data-deal="${l.deal}"><form method="post" action="/favourite" class="card-save"><input type="hidden" name="listing" value="${l.id}"><button data-save="${l.id}" aria-label="Save this home" aria-pressed="false">${ICON.heart}</button></form><a href="${listingUrl(l)}"><div class="card-img">${photo}<span class="tag tag-${l.lister}">${LISTER[l.lister] || ""}</span></div>
 <div class="card-b"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div>
 <h3>${esc(l.title)}</h3><p class="muted">${esc(beds)} · ${esc(l.loc_name)}, ${esc(l.town)}</p><p class="vfee">${l.lister === "agent" && l.viewing_fee ? `Viewing fee ${kes(l.viewing_fee)}` : "Free viewing"}</p></div></a></article>`;
 }

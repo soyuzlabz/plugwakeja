@@ -8,9 +8,117 @@
     if (b && !confirm(b.dataset.confirm)) e.preventDefault();
   });
 
-  // Search filters: auto-submit select changes on wide screens
+  // ---- Saved homes: hearts on cards and listings, without leaving the page ----
+  const markSaved = (root = document) => {
+    if (!$("[data-save]", root)) return;
+    (markSaved.p = markSaved.p || fetch("/saved.json").then((r) => r.json()).catch(() => ({ ids: [] }))).then((d) => {
+      markSaved.ids = markSaved.ids || new Set(d.ids);
+      $$("[data-save]", root).forEach((b) => setSaved(b, markSaved.ids.has(+b.dataset.save)));
+    });
+  };
+  const setSaved = (b, on) => { b.setAttribute("aria-pressed", on ? "true" : "false"); const t = $("span", b); if (t) t.textContent = on ? "Saved" : "Save home"; else b.setAttribute("aria-label", on ? "Remove from saved homes" : "Save this home"); };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-save]");
+    if (!b) return;
+    e.preventDefault();
+    const fd = new FormData(); fd.append("listing", b.dataset.save);
+    fetch("/favourite", { method: "POST", body: fd, headers: { "x-fetch": "1" } }).then((r) => {
+      if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search); return; }
+      return r.json().then((d) => { if (markSaved.ids) markSaved.ids[d.saved ? "add" : "delete"](+b.dataset.save); $$('[data-save="' + b.dataset.save + '"]').forEach((x) => setSaved(x, d.saved)); });
+    }).catch(() => b.closest("form") && b.closest("form").submit());
+  });
+
+  // ---- Budget from the planner: mark homes that fit ----
+  const budget = () => { try { return +localStorage.getItem("pk_budget") || 0; } catch { return 0; } };
+  const markBudget = (root = document) => {
+    const b = budget(); if (!b) return;
+    $$(".card[data-deal=rent]", root).forEach((c) => { if (+c.dataset.price <= b && !$(".fit", c)) { const t = document.createElement("span"); t.className = "fit"; t.textContent = "Within your budget"; $(".card-b", c).append(t); } });
+    const fit = $("#cost-fit");
+    if (fit) { const tot = +fit.closest(".cost").dataset.total, d = b - tot; fit.hidden = false; fit.classList.toggle("over", d < 0);
+      fit.textContent = d >= 0 ? "KES " + d.toLocaleString("en-KE") + " under the rent limit from your budget planner." : "KES " + (-d).toLocaleString("en-KE") + " over the rent limit from your budget planner."; }
+    const max = $(".hp-search [name=max]"); if (max && !max.value) max.placeholder = "Your limit: " + b.toLocaleString("en-KE");
+  };
+  const refresh = (root) => { markSaved(root); markBudget(root); };
+  refresh();
+
+  // ---- Home feed: more homes load as you scroll ----
+  const feed = $("#feed");
+  if (feed && feed.dataset.more === "1" && "IntersectionObserver" in window) {
+    let pg = 2, busy = false; const end = $("#feed-end"), mark = document.createElement("div"); feed.after(mark);
+    const io = new IntersectionObserver((es) => {
+      if (!es[0].isIntersecting || busy) return; busy = true;
+      fetch("/feed?page=" + pg).then((r) => r.text().then((h) => {
+        const t = document.createElement("template"); t.innerHTML = h; const n = t.content.children.length; feed.append(t.content); refresh(feed); pg++; busy = false;
+        if (r.headers.get("x-more") !== "1" || !n) { io.disconnect(); mark.remove(); if (end) end.hidden = false; }
+      })).catch(() => { busy = false; });
+    }, { rootMargin: "600px" });
+    io.observe(mark);
+  }
+
+  // ---- Search: filters update the results without a full reload ----
   const ff = $("#filters");
-  if (ff && matchMedia("(min-width:901px)").matches) ff.addEventListener("change", (e) => { if (e.target.matches("select,input[type=radio]")) ff.submit(); });
+  if (ff && window.fetch && window.DOMParser && history.pushState) {
+    let timer = 0, seq = 0;
+    const go = (url, push = true) => {
+      const me = ++seq, box = $("#results"); box.classList.add("loading");
+      fetch(url).then((r) => r.text().then((h) => {
+        if (me !== seq) return;
+        const d = new DOMParser().parseFromString(h, "text/html"), nb = $("#results", d);
+        if (!nb) { location.href = url; return; }
+        box.innerHTML = nb.innerHTML; box.classList.remove("loading"); document.title = d.title;
+        const crumbs = $(".crumbs", d), cur = $(".crumbs"); if (crumbs && cur) cur.innerHTML = crumbs.innerHTML;
+        if (push) history.pushState({ pk: 1 }, "", r.url);
+        refresh(box); initMap();
+      })).catch(() => { location.href = url; });
+    };
+    const submit = () => go("/search?" + new URLSearchParams(new FormData(ff)).toString());
+    ff.addEventListener("change", (e) => { if (!e.target.matches("[name=min],[name=max]")) submit(); });
+    ff.addEventListener("input", (e) => { if (e.target.matches("[name=min],[name=max]")) { clearTimeout(timer); timer = setTimeout(submit, 600); } });
+    ff.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(timer); submit(); ff.classList.remove("open"); });
+    document.addEventListener("click", (e) => { const a = e.target.closest("#results .sort a, #results .pager a"); if (a) { e.preventDefault(); const f = ff.elements.sort, u = new URL(a.href); if (f) f.value = u.searchParams.get("sort") || "new"; go(a.href); if (a.closest(".pager")) $("#results").scrollIntoView(); } });
+    addEventListener("popstate", () => location.reload());
+  }
+
+  // ---- Search: map of the results (loads only when opened) ----
+  let leaf = null;
+  const loadLeaflet = () => leaf || (leaf = new Promise((res, rej) => {
+    if (window.L) return res();
+    const c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.append(c);
+    const j = document.createElement("script"); j.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; j.onload = res; j.onerror = rej; document.head.append(j);
+  }));
+  function initMap() {
+    const btn = $("#map-btn"), box = $("#rmap"), data = $("#pts");
+    if (!btn || !box || !data || btn._on) return; btn._on = 1;
+    btn.addEventListener("click", () => {
+      const open = box.hidden; box.hidden = !open; btn.setAttribute("aria-expanded", open);
+      if (!open || box._m) { if (box._m) box._m.invalidateSize(); return; }
+      loadLeaflet().then(() => {
+        const pts = JSON.parse(data.textContent), m = box._m = L.map(box, { scrollWheelZoom: false });
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(m);
+        const marks = pts.map((p) => { const el = document.createElement("a"); el.href = p.u; el.textContent = p.p + " · " + p.t; el.style.fontWeight = "700";
+          return (p.x ? L.marker([p.lat, p.lng]) : L.circle([p.lat, p.lng], { radius: 400, color: "#1E6B49", fillColor: "#CFE3D6", fillOpacity: 0.35, weight: 2 })).addTo(m).bindPopup(el); });
+        m.fitBounds(L.featureGroup(marks).getBounds().pad(0.2), { maxZoom: 15 });
+      }).catch(() => { box.textContent = "The map could not load. Check your connection."; });
+    });
+  }
+  initMap();
+
+  // ---- Listing: tap a photo to see it full screen ----
+  const gal = $("#gallery");
+  if (gal && $("img", gal)) {
+    const imgs = $$("img", gal); let i = 0, lb = null;
+    const show = (n) => { i = (n + imgs.length) % imgs.length; $("img", lb).src = imgs[i].src; $(".lb-n", lb).textContent = i + 1 + " of " + imgs.length; };
+    const close = () => { lb.remove(); lb = null; document.removeEventListener("keydown", key); };
+    const key = (e) => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") show(i + 1); if (e.key === "ArrowLeft") show(i - 1); };
+    gal.addEventListener("click", (e) => {
+      const t = e.target.closest("img"); if (!t) return;
+      lb = document.createElement("div"); lb.className = "lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-label", "Photos");
+      lb.innerHTML = '<button class="lb-x" aria-label="Close photos">×</button><button class="lb-p" aria-label="Previous photo">‹</button><img alt=""><button class="lb-q" aria-label="Next photo">›</button><span class="lb-n"></span>';
+      document.body.append(lb); show(imgs.indexOf(t));
+      $(".lb-x", lb).onclick = close; $(".lb-p", lb).onclick = () => show(i - 1); $(".lb-q", lb).onclick = () => show(i + 1);
+      lb.addEventListener("click", (ev) => { if (ev.target === lb) close(); }); document.addEventListener("keydown", key); $(".lb-x", lb).focus();
+    });
+  }
 
   // Map tiles (OpenStreetMap). Swap for Google Maps once an API key is added.
   const tiles = (m) => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(m);
@@ -197,8 +305,14 @@ document.getElementById('kb-cashi').textContent='1st month + '+D+' month'+(D>1?'
 document.getElementById('kb-gov').textContent=k(rent);document.getElementById('kb-go').href='/search?deal=rent&max='+rent;
 var t=(inc-r.min)/(r.max-r.min),fl=1+Math.round(Math.sqrt(t)*6);build(fl,Math.round(fl*4*(0.35+0.65*P/35)));
 document.getElementById('kb-tagt').textContent=k(rent)+'/mo'}
-r.addEventListener('input',upd);
+var touched=false,xs=document.querySelectorAll('.kb-x'),left=document.getElementById('kb-left');
+function keep(){touched=true;upd();var rent=Math.floor(+r.value*P/100/500)*500;try{localStorage.setItem('pk_budget',rent);localStorage.setItem('pk_income',r.value)}catch(e){}
+if(left){var sum=0;xs.forEach(function(x){sum+=+String(x.value).replace(/\D/g,'')||0});var rest=+r.value-rent-sum;left.hidden=!sum;left.className='kb-left'+(rest<0?' over':'');
+left.textContent=rest>=0?'After rent and these costs you keep '+k(rest)+' a month.':'These costs and rent are '+k(-rest)+' more than your pay. Try a lower rent share.'}}
+try{var inc0=+localStorage.getItem('pk_income');if(inc0>=+r.min&&inc0<=+r.max)r.value=inc0}catch(e){}
+xs.forEach(function(x){x.addEventListener('input',keep)});
+r.addEventListener('input',keep);
 document.querySelectorAll('.kb-seg button').forEach(function(b){b.addEventListener('click',function(){
 b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-if(b.dataset.p)P=+b.dataset.p;if(b.dataset.d)D=+b.dataset.d;upd()})});
+if(b.dataset.p)P=+b.dataset.p;if(b.dataset.d)D=+b.dataset.d;keep()})});
 upd()})();
