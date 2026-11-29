@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Plug wa Keja</string>
+    <string name="title_activity_main">Plug wa Keja</string>
+    <string name="package_name">com.househuntingkenya.app</string>
+    <string name="custom_url_scheme">com.househuntingkenya.app</string>
+</resources>

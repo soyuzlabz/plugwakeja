@@ -26,7 +26,10 @@ export default {
     const path = url.pathname;
     // Static files
     if (path === "/google1dbfca29273a7c11.html") return new Response("google-site-verification: google1dbfca29273a7c11.html", { headers: { "content-type": "text/html; charset=utf-8" } });
-    if (/^\/(css|js|img)\/|^\/(manifest\.json|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
+    if (/^\/(css|js|img)\/|^\/(manifest\.json|sw\.js|offline|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
+    if (path === "/.well-known/assetlinks.json") return env.APP_CERT_SHA256
+      ? new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: SITE.appId, sha256_cert_fingerprints: String(env.APP_CERT_SHA256).split(",").map((s) => s.trim()) } }]), { headers: { "content-type": "application/json" } })
+      : new Response("Not found", { status: 404 });
     if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${SITE.origin}/sitemap.xml\n`);
     // Old temporary address -> real domain
     if (url.hostname.endsWith(".workers.dev")) return Response.redirect(SITE.origin + path + url.search, 301);
@@ -118,6 +121,7 @@ async function route(c, path) {
   if (path === "/viewing" && M === "POST") return T.bookViewing(c);
   if (path === "/viewing-action" && M === "POST") return T.viewingAction(c);
   if (path === "/budget-planner") return T.budgetPage(c);
+  if (path === "/app") return T.appPage(c);
   if (path === "/report" && M === "POST") return A.report(c);
 
   if (path === "/agents/" || path === "/agents") return S.agentsDir(c);

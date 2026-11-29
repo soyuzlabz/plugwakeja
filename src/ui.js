@@ -8,6 +8,8 @@ export const SITE = {
   tagline: "Plugging Kenyans into better homes",
   company: "Soyuz Developers",
   email: "househuntingkenya.help@gmail.com",
+  appId: "com.househuntingkenya.app",
+  play: "https://play.google.com/store/apps/details?id=com.househuntingkenya.app",
 };
 
 export const TYPES = [
@@ -76,12 +78,13 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#1E6B49"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=28">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=29">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
-<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Check a number</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/movers/">Movers</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
+<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Check a number</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/movers/">Movers</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
 <button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
+<div class="appbar no-app" id="appbar" hidden><img src="/img/icon-192.png" alt="" width="40" height="40"><div><b>Plug wa Keja app</b><span>Faster on your phone. Free on Google Play.</span></div><a class="btn btn-sun sm" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dbanner">Get the app</a><button type="button" aria-label="Close" id="appbar-x">×</button></div>
 <main>${body}</main>
 ${tabbar}
 <footer class="foot"><div class="wrap foot-in">
@@ -90,9 +93,9 @@ ${tabbar}
 <div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
 <div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/budget-planner">Budget planner</a><a href="/safety">Avoid scams</a><a href="/mulika-mwizi">Mulika Mwizi: report a scammer</a></div>
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
-<div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
+<div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a class="no-app" href="/app">Get the Android app</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=12" defer></script></body></html>`;
+<script src="/js/app.js?v=13" defer></script></body></html>`;
 }
 
 export const THEMES = {

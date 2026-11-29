@@ -879,3 +879,13 @@ body:has(.sticky-cta){padding-bottom:calc(132px + env(safe-area-inset-bottom))!i
 .kb-xg input{height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font:inherit;font-weight:600}
 .kb-left{margin:10px 0 0;font-weight:700;color:var(--sun)}.kb-left.over{color:var(--warn)}
 .kb+.kb-note{text-align:center;margin:12px 0 0;font-size:.95rem}
+
+/* ===== App link and bar ===== */
+.in-app .no-app{display:none!important}
+.appbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.appbar[hidden]{display:none}
+.appbar img{border-radius:10px;flex:none}
+.appbar div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.appbar b{font-size:.92rem}.appbar span{font-size:.78rem;color:var(--muted)}
+.appbar #appbar-x{width:44px;height:44px;border:0;background:transparent;font-size:1.5rem;color:var(--muted);cursor:pointer;flex:none}
+.app-get{font-size:1.1rem;padding:16px 26px}
