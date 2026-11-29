@@ -54,16 +54,16 @@ export async function home(c) {
 <p class="kb-note">A common rule of thumb is to keep rent to about a third of your pay or less. Always confirm the deposit and any viewing fee before you pay.</p>
 </div>
 <div class="kb-r" aria-hidden="true"><svg viewBox="0 0 420 400" class="kb-svg">
-<circle class="kb-sun" cx="340" cy="70" r="34" fill="#FFC43D"/>
+<circle class="kb-sun" cx="340" cy="70" r="34" fill="#D8C3A0"/>
 <g class="kb-cloud c1"><ellipse cx="80" cy="70" rx="38" ry="16" fill="#fff"/><ellipse cx="105" cy="60" rx="26" ry="18" fill="#fff"/></g>
 <g class="kb-cloud c2"><ellipse cx="250" cy="40" rx="30" ry="12" fill="#fff"/><ellipse cx="270" cy="33" rx="20" ry="13" fill="#fff"/></g>
-<rect x="0" y="330" width="420" height="70" fill="#2fbf71"/><rect x="0" y="352" width="420" height="26" fill="#3b4a6b"/>
-<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#FFC43D"/><rect x="70" y="363" width="26" height="4" fill="#FFC43D"/><rect x="130" y="363" width="26" height="4" fill="#FFC43D"/><rect x="190" y="363" width="26" height="4" fill="#FFC43D"/><rect x="250" y="363" width="26" height="4" fill="#FFC43D"/><rect x="310" y="363" width="26" height="4" fill="#FFC43D"/><rect x="370" y="363" width="26" height="4" fill="#FFC43D"/></g>
+<rect x="0" y="330" width="420" height="70" fill="#9DB07A"/><rect x="0" y="352" width="420" height="26" fill="#4A4A4A"/>
+<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="70" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="130" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="190" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="250" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="310" y="363" width="26" height="4" fill="#D8C3A0"/><rect x="370" y="363" width="26" height="4" fill="#D8C3A0"/></g>
 <g id="kb-bld"></g>
-<g class="kb-tree"><rect x="52" y="290" width="8" height="42" fill="#8a5a2b"/><circle cx="56" cy="282" r="24" fill="#26a65b"/></g>
-<g class="kb-tree"><rect x="358" y="296" width="7" height="36" fill="#8a5a2b"/><circle cx="361" cy="288" r="20" fill="#26a65b"/></g>
-<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#FF5A3C"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#cfe8ff"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#cfe8ff"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#cfe8ff"/><rect x="0" y="352" width="64" height="3" fill="#FFC43D"/><circle cx="14" cy="361" r="5" fill="#1B2A4A"/><circle cx="50" cy="361" r="5" fill="#1B2A4A"/></g>
-<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#1B2A4A"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
+<g class="kb-tree"><rect x="52" y="290" width="8" height="42" fill="#8a5a2b"/><circle cx="56" cy="282" r="24" fill="#7E9663"/></g>
+<g class="kb-tree"><rect x="358" y="296" width="7" height="36" fill="#8a5a2b"/><circle cx="361" cy="288" r="20" fill="#7E9663"/></g>
+<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#EC5A24"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#F3EADB"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#F3EADB"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#F3EADB"/><rect x="0" y="352" width="64" height="3" fill="#D8C3A0"/><circle cx="14" cy="361" r="5" fill="#2E2E2E"/><circle cx="50" cy="361" r="5" fill="#2E2E2E"/></g>
+<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#2E2E2E"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
 </svg></div>
 </div></div>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>What kind of keja?</h2></div>
@@ -104,7 +104,8 @@ ${latest.length ? `<div class="grid">${latest.map(card).join("")}</div>` : `<div
 <a href="/mulika-mwizi" class="hp-hc h3"><span class="hp-ce">🚨</span><h3>Mulika Mwizi</h3><p>Check a phone number before you pay, and report house-hunting scammers.</p><span class="btn">Check a number</span></a>
 </section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>House hunting tips</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
-<section class="wrap"><div class="hp-cta hp-cta-img"><div class="hp-cta-txt"><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>`;
+<section class="wrap"><div class="hp-cta hp-cta-img"><div class="hp-cta-txt"><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>
+<script src="/js/fx.js?v=1" defer></script>`;
   const ld = [{ "@context": "https://schema.org", "@type": "Organization", name: SITE.brand, alternateName: SITE.name, url: c.origin, logo: `${c.origin}/img/icon-512.png`, email: SITE.email, slogan: SITE.tagline, areaServed: "KE",
       parentOrganization: { "@type": "Organization", name: SITE.company } },
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.brand, alternateName: SITE.name, url: c.origin + "/", inLanguage: "en-KE",
