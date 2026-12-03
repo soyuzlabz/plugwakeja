@@ -363,7 +363,7 @@ async function searchScreen(m, q, el, me) {
   const query = () => qs(S.search);
   const sync = () => history.replaceState(history.state, "", "/m/search" + (query() ? "?" + query() : ""));
   let f;
-  const run = () => { chips(); sync(); $("#sn", el).textContent = "Searching…"; f ? f.reset() : (f = feed($("#res", el), query, (n) => ($("#sn", el).innerHTML = `<b>${n.toLocaleString("en-KE")}</b> ${n === 1 ? "property" : "properties"}`))); };
+  const run = () => { me.last = query(); chips(); sync(); $("#sn", el).textContent = "Searching…"; f ? f.reset() : (f = feed($("#res", el), query, (n) => ($("#sn", el).innerHTML = `<b>${n.toLocaleString("en-KE")}</b> ${n === 1 ? "property" : "properties"}`))); };
   $("#sc", el).onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.id === "sloc") return locationSheet(S.search.loc, (v) => { setSearch({ loc: v }); run(); });
