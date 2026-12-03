@@ -78,7 +78,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#123B30"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=31"><link rel="stylesheet" href="/css/premium.css?v=14">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=31"><link rel="stylesheet" href="/css/premium.css?v=15">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
@@ -95,7 +95,7 @@ __WA_FAB__${tabbar}
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a class="no-app" href="/app">Get the Android app</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=17" defer></script></body></html>`;
+<script src="/js/app.js?v=18" defer></script></body></html>`;
 }
 
 export const THEMES = {
