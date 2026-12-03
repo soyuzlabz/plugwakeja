@@ -63,7 +63,7 @@ export default {
       // A preview cookie only counts if it was set after the admin last changed the palette.
       const [cp, cAt] = String(cookie(req, "hh_pal") || "").split(".");
       const cookiePal = PALETTES.includes(cp) && +cAt > (themeCache.palAt || 0) ? cp : "";
-      const pal = PALETTES.includes(qp) ? qp : cookiePal || themeCache.pal || "highland";
+      const pal = PALETTES.includes(qp) ? qp : cookiePal || themeCache.pal || "coast";
       let html = (await r.text()).replaceAll("__PAL__", "pal-" + pal);
       if (pal === "coast") html = html.replaceAll("/img/logo.svg", "/img/logo-coast.svg").replaceAll("/img/logo-dark.svg", "/img/logo-dark-coast.svg").replace('href="/img/favicon.svg"', 'href="/img/favicon-coast.svg"').replace('<meta name="theme-color" content="#1E6B49">', '<meta name="theme-color" content="#1D4FD0">');
       const body = html.replaceAll("__WA_FAB__", waFab(wa, path)).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
@@ -105,7 +105,7 @@ async function defaultTheme(db) {
   const wa = (await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v || "";
   const p = (await db.one("SELECT v FROM settings WHERE k='palette'"))?.v;
   const palAt = +((await db.one("SELECT v FROM settings WHERE k='palette_at'"))?.v || 0);
-  themeCache = { t: THEMES[v] ? v : "vibrant", wa, pal: PALETTES.includes(p) ? p : "highland", palAt, at: Date.now() };
+  themeCache = { t: THEMES[v] ? v : "vibrant", wa, pal: PALETTES.includes(p) ? p : "coast", palAt, at: Date.now() };
   return themeCache.t;
 }
 

@@ -114,6 +114,7 @@ const PAL = document.documentElement.classList.contains("pal-coast") ? { c: "#1D
       if(lb) return;
       opener=t; lb=document.createElement("dialog"); lb.className="lb"; lb.setAttribute("aria-label","Property photos");
       lb.innerHTML='<button type="button" class="lb-x" aria-label="Close photos">×</button><button type="button" class="lb-p" aria-label="Previous photo">‹</button><img alt=""><button type="button" class="lb-q" aria-label="Next photo">›</button><span class="lb-n" aria-live="polite"></span>';
+      if(imgs.length<2){ $(".lb-p",lb).hidden=true; $(".lb-q",lb).hidden=true; $(".lb-p",lb).style.display=$(".lb-q",lb).style.display="none"; } // nothing to move to with one photo
       document.body.append(lb); lb.showModal(); show(imgs.indexOf(t));
       $(".lb-x",lb).onclick=close; $(".lb-p",lb).onclick=()=>show(i-1); $(".lb-q",lb).onclick=()=>show(i+1);
       lb.addEventListener("close",()=>{lb.remove();lb=null;opener.focus();});
