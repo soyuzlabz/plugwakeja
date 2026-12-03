@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "62427049666",
+    "project_id": "plug-wa-keja-26796",
+    "storage_bucket": "plug-wa-keja-26796.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:62427049666:android:b5cd421eec1c6f85cbd55b",
+        "android_client_info": {
+          "package_name": "com.plugwakeja.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAujWpZ85Zyn9QHzTIwnsRBz0SuXzwavs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
