@@ -255,3 +255,9 @@ html[data-theme] .nairobi-services a:last-child{border:0}
 html[data-theme] .nairobi-services a:hover{background:var(--mist)}
 html[data-theme] .nairobi-services span{font-size:.82rem;color:var(--muted)}
 @media(max-width:760px){html[data-theme] .nairobi-hero{padding:20px 16px;background:linear-gradient(#f7f4eb 20%,#f7f4ebed 70%,#f7f4eb90),url('/img/skyline-emerald.svg') center bottom/auto 55% no-repeat,#f7f4eb;min-height:0}html[data-theme] .nairobi-hero .hp-fields{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-theme] .nairobi-services{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-theme] .nairobi-services a{border:0;padding:10px}}
+
+/* Photorealistic Nairobi hero asset, with a vector fallback until uploaded. */
+html[data-theme] .nairobi-hero{min-height:560px;background-image:linear-gradient(90deg,#f7f4ebf5 0%,#f7f4ebdb 28%,#f7f4eb00 65%),linear-gradient(0deg,#f7f4eb 0%,#f7f4eb00 18%),url('/img/nairobi-hero.webp'),url('/img/skyline-emerald.svg');background-position:center,center,center,right bottom;background-size:cover,cover,cover,auto 85%;background-repeat:no-repeat}
+html[data-theme] .nairobi-hero h1{max-width:19ch;font-size:clamp(2.5rem,4.2vw,4.5rem)}
+html[data-theme] .nairobi-hero .hp-search{box-shadow:0 12px 36px #123b3020}
+@media(max-width:760px){html[data-theme] .nairobi-hero{min-height:0;padding-bottom:clamp(140px,42vw,280px);background-image:linear-gradient(180deg,#f7f4eb 0%,#f7f4ebf5 42%,#f7f4eb00 78%),linear-gradient(0deg,#f7f4eb 0%,#f7f4eb00 10%),url('/img/nairobi-hero.webp'),url('/img/skyline-emerald.svg');background-size:cover,cover,auto 100%,auto 45%;background-position:center,center,65% bottom,center bottom}}
