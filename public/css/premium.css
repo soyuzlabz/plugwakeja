@@ -280,3 +280,7 @@ html[data-theme] .nairobi-hero{background:#f7f4eb}
 @media(max-width:760px){html[data-theme] .nairobi-hero .nairobi-motion{background-position:65% bottom;background-size:auto 100%;animation:none}html[data-theme] .nairobi-hero .nairobi-motion::after{background:linear-gradient(180deg,#f7f4eb 0%,#f7f4ebf5 42%,transparent 78%),linear-gradient(0deg,#f7f4eb,transparent 10%)}}
 @media(prefers-reduced-motion:reduce){html[data-theme] .nairobi-hero .nairobi-motion{animation:none;transform:none}}
 html[data-theme] .nairobi-hero:focus-within .nairobi-motion{animation-play-state:paused}
+
+/* Keep the right-hand roadway visible alongside the search panel. */
+@media(min-width:1000px){html[data-theme] .nairobi-hero .hp-search{max-width:min(650px,48%)}html[data-theme] .nairobi-hero .nairobi-motion{background-position:right center}}
+@media(max-width:760px){html[data-theme] .nairobi-hero .nairobi-motion{background-position:67% bottom}}
