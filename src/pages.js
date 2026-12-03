@@ -52,14 +52,7 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <section class="wrap hp-sec" id="moving-calculator"><div class="moving-calc"><div><span class="hp-eyebrow">PLAN BEFORE YOU MOVE</span><h2>New keja. No budget surprises.</h2><p>Estimate your upfront moving costs in Kenyan shillings. Enter the amounts agreed with your landlord and mover.</p><form id="move-cost-form" class="move-cost-form">${[["rent","First month's rent"],["deposit","Security deposit"],["transport","Moving transport"],["viewing","Viewing fees"],["utilities","Utility connections"],["other","Other expenses"]].map(([k,t])=>`<label class="f"><span>${t} (KES)</span><input name="${k}" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="0"></label>`).join("")}<button type="reset" class="btn btn-ghost">Reset amounts</button></form></div><div class="move-cost-summary"><span>ESTIMATED UPFRONT TOTAL</span><output id="move-cost-total" for="move-cost-form" aria-live="polite">KSh 0</output><p>Planning estimate only, not a mover's quote. Confirm all charges before paying.</p><a class="btn" href="/moving-request">Request moving quotes →</a><a href="/mulika-mwizi">Check a number before paying →</a></div></div></section>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>Different spaces. Different lifestyles.</h2></div>
 <div class="property-directory">${["rent", "sale"].map(d => `<div class="property-group"><h3>${d === "rent" ? "Rent a home" : "Buy property"}</h3><div class="property-links">${cats.filter(c => c[2] === d).map(([t,n]) => `<a href="/${t}-for-${d}/"><span>${n}</span><span aria-hidden="true">↗</span></a>`).join("")}</div></div>`).join("")}</div></section>
-<section class="hp-steps-w"><div class="wrap hp-sec">
-<div class="hp-h"><span class="hp-eyebrow">How it works</span><h2>House hunting, minus the stress</h2></div>
-<div class="hp-steps">
-<div class="hp-step"><i>1</i><b>Find your fit</b><p>Filter by estate, budget, bedrooms and must-haves like water, parking or a lift.</p></div>
-<div class="hp-step"><i>2</i><b>Check the details</b><p>Every listing is reviewed. Agents show their EARB number and viewing fee upfront.</p></div>
-<div class="hp-step"><i>3</i><b>Make the connection</b><p>Talk to the owner or agent directly, book a viewing and see the house yourself.</p></div>
-<div class="hp-step"><i>4</i><b>Make it yours</b><p>Sign, pay safely after viewing, and book a checked mover if you need one.</p></div>
-</div></div></section>
+<section class="hp-steps-w"><div class="wrap hp-sec"><h2>How it works</h2><div class="hp-steps">${[["Search","Find your ideal home."],["Verify","Check the listing and fees."],["View","Contact the lister and visit."],["Move","Sign and pay safely."]].map(([t,d],i)=>`<div class="hp-step"><i>${i+1}</i><div><b>${t}</b><p>${d}</p></div></div>`).join("")}</div></div></section>
 <section class="hp-stats"><div class="wrap hp-stats-in">
 <div><b data-count="${counts.towns}">${counts.towns}</b><span>towns covered</span></div>
 <div><b data-count="${counts.locs}">${counts.locs}</b><span>estates and areas</span></div>
