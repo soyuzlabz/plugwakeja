@@ -347,7 +347,7 @@ ${l.deal === "rent" ? `<a href="/blog/hidden-charges-nairobi-rentals/">Extra cha
   const ld = { "@context": "https://schema.org", "@type": "Offer", name: l.title, price: l.price, priceCurrency: "KES", url: c.origin + listingUrl(l), image: photos[0] ? `${c.origin}/photo/${photos[0].id}` : undefined };
   return page({
     title: `${l.title}, ${l.loc_name}`, desc: `${kes(l.price)}${l.deal === "rent" ? " a month" : ""}. ${String(l.description).slice(0, 130)}`, body, user,
-    canonical: listingUrl(l), noindex: l.status !== "live", origin: c.origin,
+    canonical: listingUrl(l), noindex: l.status !== "live", origin: c.origin, ogImage: photos[0] ? `/photo/${photos[0].id}` : "",
     head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
   });
 }

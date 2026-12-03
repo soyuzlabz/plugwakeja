@@ -63,7 +63,7 @@ export const ICON = {
 const LOGO = `<img class="logo-full" src="/img/logo.svg" alt="Plug wa Keja – House Hunting Kenya" width="845" height="250">`;
 const LOGO_DARK = `<img class="logo-full" src="/img/logo-dark.svg" alt="Plug wa Keja – House Hunting Kenya" width="845" height="250" loading="lazy">`;
 
-export function page({ title, desc = "Find verified houses, apartments, bedsitters and land for rent and sale across Kenya. Owners and registered agents, checked.", body, user, canonical, noindex, head = "", origin = "", ogType = "website" }) {
+export function page({ title, desc = "Find verified houses, apartments, bedsitters and land for rent and sale across Kenya. Owners and registered agents, checked.", body, user, canonical, noindex, head = "", origin = "", ogType = "website", ogImage = "" }) {
   origin = origin || SITE.origin;
   const t = title ? `${title} | ${SITE.brand}` : `${SITE.full} | ${SITE.tagline}`;
   const nav = user
@@ -74,7 +74,7 @@ export function page({ title, desc = "Find verified houses, apartments, bedsitte
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta name="description" content="${esc(desc)}">
 ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noindex ? `<meta name="robots" content="noindex">` : ""}
-<meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}"><meta property="og:type" content="${ogType}"><meta property="og:locale" content="en_KE">${canonical ? `<meta property="og:url" content="${origin}${canonical}">` : ""}<meta property="og:image" content="${origin}/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">__VERIFY__
+<meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:site_name" content="${SITE.brand}"><meta property="og:type" content="${ogType}"><meta property="og:locale" content="en_KE">${canonical ? `<meta property="og:url" content="${origin}${canonical}">` : ""}${ogImage ? `<meta property="og:image" content="${origin}${ogImage}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${origin}${ogImage}">` : `<meta name="twitter:card" content="summary">`}__VERIFY__
 <meta name="theme-color" content="#102A43"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
