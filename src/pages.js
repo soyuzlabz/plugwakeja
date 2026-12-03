@@ -23,7 +23,7 @@ export async function home(c) {
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="hp-top"><div>
-<span class="hp-kicker">🇰🇪 Plugging Kenyans into better homes</span>
+<span class="hp-kicker">YOUR HOME SEARCH STARTS HERE</span>
 <h1>Find a place to <span class="rot">call home.</span></h1>
 <p class="lead">Explore homes for rent and sale across Kenya. Connect directly with owners and checked agents, at a budget that works for you.</p></div></div>
 <form class="hp-search" action="/search" method="get">
@@ -59,7 +59,7 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <div><b>24h</b><span>listing review</span></div></div></section>
 <section class="wrap hp-sec hp-kili"><div class="hp-h"><span class="hp-eyebrow">NEIGHBOURHOOD SPOTLIGHT</span><h2>Discover Kilimani</h2></div>
 <div class="kili-editorial">
-<div class="kili-photo"><img src="/img/kilimani-towers.webp" alt="Residential towers and landscaped entrance in Kilimani" loading="lazy" width="900" height="548"><div class="kili-location"><span>Nairobi, Kenya</span><strong>Kilimani</strong></div></div>
+<div class="kili-photo kili-place"><span class="kili-place-k">NEIGHBOURHOOD  /  NAIROBI</span><strong>Kilimani<span>.</span></strong><p>Explore the neighbourhood by budget, property type and number of bedrooms.</p><div class="kili-place-line" aria-hidden="true"></div></div>
 <div class="kili-content"><span class="kili-overline">CITY LIVING</span><h3>A neighbourhood to call home.</h3><p>Tree-lined streets, modern apartments and convenient access to Yaya Centre, Westlands and the city centre.</p>
 <div class="kili-links"><a href="/apartments-for-rent/kilimani/"><span>Explore rentals</span><span aria-hidden="true">↗</span></a><a href="/apartments-for-sale/kilimani/"><span>Explore apartments for sale</span><span aria-hidden="true">↗</span></a></div>
 <p class="kili-label">Browse rentals by size</p><div class="kili-sizes"><a href="/apartments-for-rent/kilimani/1-bedroom/">1 bedroom</a><a href="/apartments-for-rent/kilimani/2-bedroom/">2 bedrooms</a><a href="/apartments-for-rent/kilimani/3-bedroom/">3 bedrooms</a></div>
@@ -67,7 +67,7 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Browse by town</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
 <div class="hp-towns">${towns.map((t, i) => `<a class="t${i % 5}" href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>House hunting tips</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
-<section class="wrap"><div class="hp-cta hp-cta-img"><div class="hp-cta-txt"><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>
+<section class="wrap"><div class="hp-cta hp-cta-clean"><div class="hp-cta-txt"><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>
 <script src="/js/fx.js?v=2" defer></script>`;
   const ld = [{ "@context": "https://schema.org", "@type": "Organization", name: SITE.brand, alternateName: SITE.name, url: c.origin, logo: `${c.origin}/img/icon-512.png`, email: SITE.email, slogan: SITE.tagline, areaServed: "KE",
       parentOrganization: { "@type": "Organization", name: SITE.company } },
