@@ -74,7 +74,7 @@ ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"
       parentOrganization: { "@type": "Organization", name: SITE.company } },
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.brand, alternateName: SITE.name, url: c.origin + "/", inLanguage: "en-KE",
       potentialAction: { "@type": "SearchAction", target: `${c.origin}/search?loc={search_term_string}`, "query-input": "required name=search_term_string" } }];
-  return page({ body, user, canonical: "/", origin: c.origin, title: "", desc: "Plug wa Keja (House Hunting Kenya): verified houses, apartments, bedsitters and land for rent and sale in Nairobi, Mombasa, Kisumu, Nakuru and every major town. No fake listings.",
+  return page({ body, user, canonical: "/", origin: c.origin, title: "", desc: "Verified houses, apartments, bedsitters and land for rent and sale in Nairobi, Mombasa, Kisumu, Nakuru and across Kenya. Every listing checked. No fake listings.",
     head: `<link rel="preload" as="image" href="/img/nairobi-hero.webp?v=3" fetchpriority="high"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
 }
 
@@ -395,7 +395,7 @@ const INFO = {
 <p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, unknown agents taking viewing fees, and houses that are suddenly "taken". House Hunting Kenya keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>
 <ul><li>Every listing is reviewed before it goes live.</li><li>Agents must be registered with EARB before they can be hired.</li><li>Agents show their viewing fee up front, so you know the cost before you go.</li><li>Listings expire unless the lister confirms they are still available.</li></ul>
 <p>House Hunting Kenya is free for everyone while we grow. It is run by ${SITE.company}, Nairobi.</p>`],
-  terms: ["Terms of use", "Terms of use for House Hunting Kenya.", `
+  terms: ["Terms of use", "Terms of use for Plug wa Keja (House Hunting Kenya): listing rules, viewing fees, your account, privacy and how we handle scams and complaints.", `
 <p>By using House Hunting Kenya you agree to these terms. The service is run by ${SITE.company} ("we").</p>
 <h2>Listings</h2><p>You may only list a property you own, manage, are leaving as a tenant with the landlord's knowledge, or are authorised to market as a registered estate agent. Listings must be accurate, show the real property and the real price. We may edit, pause or remove any listing.</p>
 <h2>Fees</h2><p>Using House Hunting Kenya is currently free. Agents may charge a viewing fee that they set themselves. They must show it on the listing and must not charge more than the amount shown. Owners and outgoing tenants must not charge a viewing fee.</p>
@@ -415,7 +415,7 @@ const INFO = {
 <h2>What is deleted</h2><p>Your account (name, email, phone number, password), your listings and their photos, your saved homes, and your agent or mover profile are deleted straight away.</p>
 <h2>What is kept</h2><p>Messages you already sent stay with the people you sent them to. Stories you shared on Mulika Mwizi stay published as “Anonymous” without your name or contact details; ask us if you want them removed too. Records of admin actions are kept for up to 12 months for security.</p>
 <h2>Delete only some data</h2><p>You can delete any single listing from <b>My account</b>, or email us to remove a specific story, comment or message.</p>`],
-  contact: ["Contact us", "Contact House Hunting Kenya (Plug wa Keja) by email or WhatsApp.", `
+  contact: ["Contact us", "Contact Plug wa Keja (House Hunting Kenya) by email or WhatsApp for help with listings, your account, agents, movers or reporting a scam.", `
 <p class="lead">Questions about a listing, your account, agents, movers or Mulika Mwizi? We are happy to help.</p>
 <div class="contact-cards"><div class="box"><h3>Email</h3><p><a href="mailto:${SITE.email}">${SITE.email}</a></p><p class="small muted">We reply within one working day.</p></div>
 <div class="box"><h3>WhatsApp</h3>__WA_CONTACT__<p class="small muted">Monday to Saturday, 8 am – 6 pm.</p></div></div>

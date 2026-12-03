@@ -189,7 +189,7 @@ export async function moversDir(c) {
 ${rows.length ? `<div class="pros">${rows.map((m) => `<article class="pro"><h3>${esc(m.company)}</h3><p class="small">${m.insured ? "Goods-in-transit insurance ✓ · " : ""}${plural(m.jobs, "job")} through House Hunting Kenya</p>
 <p class="small muted">Serves: ${esc(m.areaNames)}</p><p>${esc(String(m.bio || "").slice(0, 180))}</p></article>`).join("")}</div>` : empty("Our first verified movers are being checked now. Post your move and we will connect you.")}
 <div class="box mt"><h2>Run a moving company?</h2><p>Get moving jobs from people who just found a home. Free while we launch.</p><a class="btn" href="/movers/join">Join as a mover</a></div></div>`;
-  return html(page({ title: `Verified movers${loc ? " in " + loc.name : " in Kenya"}`, desc: "Compare quotes from checked, insured moving companies in Kenya.", body, user: c.user, canonical: "/movers/", origin: c.origin }));
+  return html(page({ title: `Verified movers${loc ? " in " + loc.name : " in Kenya"}`, desc: `Compare quotes from checked, insured moving companies${loc ? " in " + loc.name : " in Nairobi, Mombasa and across Kenya"}. Post your move once and choose the best price.`, body, user: c.user, canonical: "/movers/", origin: c.origin }));
 }
 
 export async function moverJoin(c) {
@@ -237,7 +237,7 @@ export async function moveRequestForm(c) {
 ${field("Special items or notes", `<textarea name="items" rows="4" placeholder="Fridge, piano, glass table, 4th floor with no lift…"></textarea>`)}
 <label class="chk"><input type="checkbox" name="packing" value="1"> I need packing too</label>
 <button class="btn btn-sun wide">${user ? "Get quotes" : "Sign in and get quotes"}</button></form></div>`;
-  return html(page({ title: "Get moving quotes", desc: "Compare quotes from verified moving companies in Kenya.", body, user, canonical: "/moving-request", origin: c.origin }));
+  return html(page({ title: "Get moving quotes", desc: "Post your move once and get quotes from verified moving companies in Kenya. Free to use, no obligation: compare prices and choose the mover you trust.", body, user, canonical: "/moving-request", origin: c.origin }));
 }
 
 export async function moveRequestView(c, id) {

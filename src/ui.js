@@ -65,7 +65,9 @@ const LOGO_DARK = `<img class="logo-full" src="/img/logo-dark.svg" alt="Plug wa 
 
 export function page({ title, desc = "Find verified houses, apartments, bedsitters and land for rent and sale across Kenya. Owners and registered agents, checked.", body, user, canonical, noindex, head = "", origin = "", ogType = "website", ogImage = "" }) {
   origin = origin || SITE.origin;
-  const t = title ? `${title} | ${SITE.brand}` : `${SITE.full} | ${SITE.tagline}`;
+  // Keep titles within what search results show (about 65 characters): drop the brand suffix when needed.
+  const t = !title ? `${SITE.brand}: Houses & Apartments for Rent and Sale in Kenya` : (title.length + SITE.brand.length + 3 <= 65 ? `${title} | ${SITE.brand}` : title.length <= 70 ? title : title.slice(0, 67).replace(/\s+\S*$/, "") + "…");
+  if (!head.includes("application/ld+json") && canonical && !noindex) head += `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebPage", name: title || SITE.full, description: desc, url: (origin || SITE.origin) + canonical, isPartOf: { "@type": "WebSite", name: SITE.brand, url: SITE.origin }, inLanguage: "en-KE" }).replace(/</g, "\\u003c")}</script>`;
   const nav = user
     ? `${user.role === "agent" ? `<a href="/agents/jobs">Jobs</a>` : ""}<a href="/account">My account</a>${user.admin ? `<a href="/admin">Admin</a>` : ""}<a class="btn btn-sun" href="/post">Post a property</a>`
     : `<a href="/login">Sign in</a><a class="btn btn-sun" href="/post">Post a property</a>`;
@@ -78,7 +80,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#102A43"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=32"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
+<link rel="stylesheet" href="/css/site.css?v=33"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/short-stays/">Short stays</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>

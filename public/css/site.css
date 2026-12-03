@@ -615,7 +615,7 @@ html.pal-terra[data-theme]{--persimmon:#EC5A24;--persimmon-d:#C9481A;--persimmon
 --ink:#2E2E2E;--ink2:#4A4A4A;--sun:#C9481A;--sun2:#D9531E;--on-sun:#fff;--paper:#fff;--mist:#F1E7D6;--line:#E3D5BD;--muted:#5E5E5E;
 --yellow:#D8C3A0;--cream:#F7F1E7;--coral-soft:#F9DCCD;--hero-t:#2E2E2E;--hero-l:#5E5E5E;--hero-acc:#EC5A24;--gold-bg:#F4EADA}
 html.pal-terra[data-theme] body{background:var(--cream)}
-html.pal-terra[data-theme] a:hover{color:var(--persimmon-d)}
+html.pal-terra[data-theme] a:not(.btn):hover{color:var(--persimmon-d)}
 html.pal-terra[data-theme] .top{background:rgba(247,241,231,.92)}
 html.pal-terra[data-theme] .nav a:not(.btn)::after{background:var(--persimmon)}
 html.pal-terra[data-theme] .nav-mm{color:var(--persimmon-dd)!important}
@@ -709,7 +709,7 @@ html.pal-highland[data-theme]{--persimmon:#2E9469;--persimmon-d:#1E6B49;--persim
 --ink:#1D2A23;--ink2:#2F4037;--sun:#1E6B49;--sun2:#257A55;--on-sun:#fff;--paper:#fff;--mist:#E9F0EA;--line:#D6DFD6;--muted:#55635B;
 --yellow:#CFE3D6;--cream:#F3F6F1;--coral-soft:#DCEBE2;--hero-t:#1D2A23;--hero-l:#55635B;--hero-acc:#1E6B49;--gold-bg:#EAF2EC}
 html.pal-highland[data-theme] body{background:var(--cream)}
-html.pal-highland[data-theme] a:hover{color:var(--persimmon-d)}
+html.pal-highland[data-theme] a:not(.btn):hover{color:var(--persimmon-d)}
 html.pal-highland[data-theme] .top{background:rgba(243,246,241,.92)}
 html.pal-highland[data-theme] .nav a:not(.btn)::after{background:var(--persimmon)}
 html.pal-highland[data-theme] .nav-mm{color:var(--persimmon-dd)!important}
@@ -776,7 +776,7 @@ html.pal-coast[data-theme]{--persimmon:#3B6FE6;--persimmon-d:#1D4FD0;--persimmon
 --ink:#14233B;--ink2:#26385A;--sun:#1D4FD0;--sun2:#2A5CDB;--on-sun:#fff;--paper:#fff;--mist:#E8EEF8;--line:#D4DDEA;--muted:#516079;
 --yellow:#C9D8F7;--cream:#F2F5FA;--coral-soft:#DCE6FB;--hero-t:#14233B;--hero-l:#516079;--hero-acc:#1D4FD0;--gold-bg:#EAF0FB}
 html.pal-coast[data-theme] body{background:var(--cream)}
-html.pal-coast[data-theme] a:hover{color:var(--persimmon-d)}
+html.pal-coast[data-theme] a:not(.btn):hover{color:var(--persimmon-d)}
 html.pal-coast[data-theme] .top{background:rgba(242,245,250,.92)}
 html.pal-coast[data-theme] .nav a:not(.btn)::after{background:var(--persimmon)}
 html.pal-coast[data-theme] .nav-mm{color:var(--persimmon-dd)!important}

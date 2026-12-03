@@ -26,7 +26,7 @@ export function index(c, cat) {
 <nav class="sort">${[["", "All"], ...Object.entries(CATS)].map(([k, t]) => `<a href="/blog/${k ? k + "/" : ""}"${(cat || "") === k ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</nav>
 ${list.length ? blogCards(list) : `<div class="empty">No posts here yet.</div>`}
 ${all.length > per ? `<nav class="pager">${pg > 1 ? `<a href="?page=${pg - 1}">Newer</a>` : ""}${pg * per < all.length ? `<a href="?page=${pg + 1}">Older</a>` : ""}</nav>` : ""}</div>`;
-  return page({ title, desc: "Guides for house hunters in Kenya: renting, buying, moving, costs, estates and how to avoid scams.", body, user: c.user,
+  return page({ title, desc: cat ? `${CATS[cat]}: practical guides for house hunters in Kenya from Plug wa Keja, covering costs, estates, your rights and how to avoid scams.` : "Guides for house hunters in Kenya: renting, buying, moving, costs, estates and how to avoid scams.", body, user: c.user,
     canonical: cat ? `/blog/${cat}/` : "/blog/", origin: c.origin, noindex: pg > 1 || !list.length,
     head: `<link rel="alternate" type="application/rss+xml" title="House Hunting Kenya blog" href="/blog/feed.xml">` });
 }
