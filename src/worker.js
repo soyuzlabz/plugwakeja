@@ -80,6 +80,11 @@ export default {
   // Every few minutes: move agent jobs along (send queued offers, roll expired rounds, reclaim silent jobs).
   async scheduled(ev, env, ctx) {
     const db = env.DB.get(env.DB.idFromName("main"));
+    // Daily at 00:00 UTC (3 am Nairobi): encrypted full backup to separate storage.
+    if (ev.cron === "0 0 * * *") {
+      if (env.BACKUPS) ctx.waitUntil(db.backupNow({ kind: "daily" }).then((m) => console.log("backup ok", m.id, m.bytes)).catch((e) => console.error("backup failed", e.stack || e)));
+      return;
+    }
     ctx.waitUntil(J.advance({ env, ctx, db }).catch((e) => console.error("jobs advance", e.stack || e)));
   },
 };
@@ -92,7 +97,7 @@ const WA_HIDE = /^\/(admin|login|signup|logout|post|account|kyc|team|reset|forgo
 function waFab(wa, path) {
   if (!wa || WA_HIDE.test(path)) return "";
   const msg = path.startsWith("/listing/") ? `Hello Plug wa Keja, I'm asking about this home: https://plugwakeja.com${path}` : "Hello Plug wa Keja, ";
-  return `<a class="wa-fab" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Chat with Plug wa Keja on WhatsApp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.300-3.900A8 8 0 1 1 8 19z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Chat on WhatsApp</span></a>`;
+  return `<a class="wa-fab" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Chat with Plug wa Keja on WhatsApp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.300-3.900A8 8 0 1 1 8 19z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Chat on WhatsApp</span></a><script>(()=>{const f=document.currentScript.previousElementSibling,t=document.querySelector(".nairobi-services");if(f&&t&&"IntersectionObserver"in window)new IntersectionObserver((e)=>f.classList.toggle("wa-away",e[0].isIntersecting)).observe(t)})()</script>`;
 }
 async function defaultTheme(db) {
   if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;

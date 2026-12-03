@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import * as BK from "./backup-core.js";
 import { locationRows } from "./locations.js";
 
 // One Durable Object holds the whole database (SQLite). The worker calls it over RPC.
@@ -85,4 +86,10 @@ export class Database extends DurableObject {
   tx(list) {
     return this.ctx.storage.transactionSync(() => list.map(([q, ...p]) => this.run(q, ...p)));
   }
+
+  // Backups and restore points (see backup-core.js). Only the worker can call these.
+  backupNow(opts) { return BK.makeBackup(this, opts); }
+  restorePointNow(opts) { return BK.saveRestorePoint(this, opts); }
+  restoreTo(opts) { return BK.restoreTo(this, opts); }
+  counts() { return BK.tableCounts(this.sql); }
 }

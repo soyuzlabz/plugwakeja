@@ -7,10 +7,14 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Database"] }],
   "observability": { "enabled": true },
   "previews": {
-    "durable_objects": { "bindings": [{ "name": "DB", "class_name": "Database" }] }
+    "durable_objects": { "bindings": [{ "name": "DB", "class_name": "Database" }] },
+    // Previews get their own backup store, so a preview can never read or write production backups.
+    "kv_namespaces": [{ "binding": "BACKUPS", "id": "6c3bffbddeae4e8b918e4dff60108687" }]
   },
   "workers_dev": true,
-  "triggers": { "crons": ["*/5 * * * *"] },
+  "triggers": { "crons": ["*/5 * * * *", "0 0 * * *"] },
+  // Encrypted database backups live here, outside the database itself.
+  "kv_namespaces": [{ "binding": "BACKUPS", "id": "ccc8e8e0fe8e4280bcb2350e78a49edf" }],
   "routes": [
     { "pattern": "plugwakeja.com", "custom_domain": true },
     { "pattern": "www.plugwakeja.com", "custom_domain": true },
