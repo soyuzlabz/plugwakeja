@@ -322,6 +322,6 @@ upd()})();
 (function(){
  var form=document.querySelector('.hp-search'),label=document.getElementById('home-search-label');
  if(!form||!label)return;
- function sync(){var deal=form.querySelector('input[name="deal"]:checked');var sale=deal&&deal.value==='sale';label.textContent=sale?'Find my next property':'Find my next keja';var budget=form.querySelector('input[name="max"]');if(budget)budget.placeholder=sale?'Purchase price (KES)':'Monthly rent (KES)';}
+ function sync(){var deal=form.querySelector('input[name="deal"]:checked');var sale=deal&&deal.value==='sale';label.textContent=sale?'Find my next property':'Find my next keja';var budget=form.querySelector('input[name="max"]');if(budget)budget.placeholder=sale?'Price (KES)':'Rent (KES)';}
  form.addEventListener('change',sync);sync();
 })();
