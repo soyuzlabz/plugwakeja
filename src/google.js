@@ -16,14 +16,29 @@ export const googleOn = (env) => !!(env && env.GOOGLE_CLIENT_ID && env.GOOGLE_CL
 const safeNext = (n) => (typeof n === "string" && /^\/(?!\/)[^\s]*$/.test(n) ? n : "/account");
 const b64url = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0))));
 
+// App sign-in state is signed instead of kept in a cookie: the phone's browser that finishes the
+// sign-in may not be the one that started it. Safety for the app comes from the cc/verifier pair.
+const hmac = async (env, msg) => {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.GOOGLE_CLIENT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+};
+
 export async function googleStart(c) {
   if (!googleOn(c.env)) return redirect("/login?err=google");
   const q = c.url.searchParams;
+  // A website "Continue with Google" link tapped inside the Android app: use the app's own flow,
+  // because Google sign-in cannot finish inside the app's web view.
+  if (q.get("app") !== "1" && cookie(c.req, "pwk_app") === "1") return redirect(`/m/login?google=1&next=${encodeURIComponent(safeNext(q.get("next") || "/m/account"))}`);
   const state = token();
   // For the app: cc is the SHA-256 of a secret kept inside the app, so only the app that started
   // sign-in can use the one-time code, even if another app intercepts the link.
   const cc = /^[0-9a-f]{64}$/.test(q.get("cc") || "") ? q.get("cc") : "";
-  if (q.get("app") === "1" && !cc) return redirect("/login");
+  if (q.get("app") === "1") {
+    if (!cc) return redirect("/login");
+    const body = `a.${Date.now() + 600000}.${cc}.${encodeURIComponent(safeNext(q.get("next") || "/m/account"))}`;
+    const st = `${body}.${await hmac(c.env, body)}`;
+    return redirect(`${AUTH}?${new URLSearchParams({ client_id: c.env.GOOGLE_CLIENT_ID, redirect_uri: c.url.origin + "/auth/google/callback", response_type: "code", scope: "openid email profile", state: st, prompt: "select_account" })}`);
+  }
   const data = [state, encodeURIComponent(safeNext(q.get("next") || "")), q.get("app") === "1" ? "1" : "0", cc].join(".");
   const url = `${AUTH}?${new URLSearchParams({ client_id: c.env.GOOGLE_CLIENT_ID, redirect_uri: c.url.origin + "/auth/google/callback", response_type: "code", scope: "openid email profile", state, prompt: "select_account" })}`;
   return redirect(url, { "set-cookie": `g_state=${data}; Path=/auth/google; HttpOnly; SameSite=Lax; Max-Age=600${c.secure ? "; Secure" : ""}` });
@@ -34,9 +49,16 @@ const fail = (c, msg) => html(page({ title: "Google sign-in", noindex: true, use
 export async function googleCallback(c) {
   const { db, env } = c, q = c.url.searchParams;
   if (!googleOn(env)) return redirect("/login");
-  const [state, nextEnc, app, cc] = String(cookie(c.req, "g_state") || "").split(".");
+  let [state, nextEnc, app, cc] = String(cookie(c.req, "g_state") || "").split(".");
   const clear = `g_state=; Path=/auth/google; Max-Age=0${c.secure ? "; Secure" : ""}`;
-  if (!state || state !== q.get("state")) return fail(c, "That sign-in link has expired. Please try again.");
+  const qs = String(q.get("state") || "");
+  if (qs.startsWith("a.")) {
+    // App flow: check the signature and the 10-minute limit instead of a cookie.
+    const i = qs.lastIndexOf("."), body = qs.slice(0, i), [, exp, ccA, nx] = body.split(".");
+    if (qs.slice(i + 1) !== (await hmac(env, body)) || +exp < Date.now() || !/^[0-9a-f]{64}$/.test(ccA || "")) return fail(c, "That sign-in link has expired. Please go back to the app and try again.");
+    state = qs; nextEnc = nx; app = "1"; cc = ccA;
+  }
+  if (!state || state !== qs) return fail(c, "That sign-in link has expired. Please try again.");
   if (q.get("error") || !q.get("code")) return redirect("/login");
   const r = await fetch(TOKEN, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ code: q.get("code"), client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: c.url.origin + "/auth/google/callback", grant_type: "authorization_code" }) }).catch(() => null);
