@@ -78,14 +78,14 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#123B30"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=31"><link rel="stylesheet" href="/css/premium.css?v=27">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=31"><link rel="stylesheet" href="/css/premium.css?v=28">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
-<button class="menu" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
+<button class="menu" type="button" aria-controls="nav" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
 <div class="appbar no-app" id="appbar" hidden><img src="/img/icon-192.png" alt="" width="40" height="40"><div><b>Plug wa Keja app</b><span>Faster on your phone. Free on Google Play.</span></div><a class="btn btn-sun sm" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dbanner">Get the app</a><button type="button" aria-label="Close" id="appbar-x">×</button></div>
-<main>${body}</main>
+<main id="main-content" tabindex="-1">${body}</main>
 __WA_FAB__${tabbar}
 <footer class="foot"><div class="wrap foot-in">
 <div><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO_DARK}</a><p>${SITE.tagline}.</p>
