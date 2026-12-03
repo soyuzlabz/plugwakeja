@@ -2,7 +2,6 @@
 // The app's screens live at /m/ (a small single-page app in public/m/), and read data from /m/api/*.
 // Everything that changes data (sign in, save, message, report, post) goes through the website's own
 // endpoints, so moderation, ID checks, rate limits and privacy rules stay exactly as they are.
-import { previewSeed } from "./preview-seed.js";
 import { googleOn } from "./google.js";
 import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } from "./ui.js";
 
@@ -11,7 +10,6 @@ const CARD = `l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.c
   loc.name AS loc_name,loc.town,loc.county,u.verified AS u_verified`;
 const FROM = "FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id)";
 const PER = 20;
-const PREVIEW = /^[a-z0-9-]+-plugwakeja\.househuntingkenya-help\.workers\.dev$/;
 const NO_STORE = { "cache-control": "private, no-store" };
 const SHORT = { "cache-control": "public, max-age=60" };
 
@@ -151,8 +149,6 @@ export async function app(c, path) {
   if (path === "/m/api/locations") return locations(c);
   if (path === "/m/api/me") return me(c);
   if (path === "/m/api/cards") return cards(c);
-  // Isolated branch previews only: copy the live public listings in, so the app can be tested.
-  if (path === "/m/api/_preview-seed" && PREVIEW.test(c.url.hostname)) return previewSeed(c);
   let x;
   if ((x = path.match(/^\/m\/api\/listing\/(\d+)$/))) return detail(c, +x[1]);
   if (path.startsWith("/m/api/")) return json1({ error: "not_found" }, NO_STORE, 404);
