@@ -57,15 +57,13 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <div><b data-count="${counts.locs}">${counts.locs}</b><span>estates and areas</span></div>
 <div><b>KES 0</b><span>to list or search</span></div>
 <div><b>24h</b><span>listing review</span></div></div></section>
-<section class="wrap hp-sec hp-kili"><div class="hp-h hp-row"><div><span class="hp-eyebrow">📍 Area spotlight</span><h2>Living in Kilimani</h2></div><a class="hp-more" href="/apartments-for-rent/kilimani/">Kilimani apartments →</a></div>
-<p class="hp-kili-p">Leafy streets, modern towers with lifts, gyms and backup water, and a short ride to the CBD, Yaya Centre and Westlands. One of Nairobi's favourite places to rent.</p>
-<div class="hp-mosaic">
-<a class="m0" href="/apartments-for-rent/kilimani/"><img src="/img/kilimani-heights.webp" alt="Apartment blocks on a tree-lined street in Kilimani" loading="lazy" width="900" height="589"><span>Apartments for rent</span></a>
-<a class="m1" href="/apartments-for-rent/kilimani/2-bedroom/"><img src="/img/kilimani-residence.webp" alt="High-rise residence with a gated entrance in Kilimani" loading="lazy" width="720" height="767"><span>2 bedrooms</span></a>
-<a class="m2" href="/apartments-for-sale/kilimani/"><img src="/img/kilimani-tower-entrance.webp" alt="Lit lobby entrance of a Kilimani apartment tower" loading="lazy" width="720" height="754"><span>Apartments for sale</span></a>
-<a class="m3" href="/apartments-for-rent/kilimani/1-bedroom/"><img src="/img/kilimani-apartments.webp" alt="Apartments behind jacaranda trees in Kilimani" loading="lazy" width="720" height="758"><span>1 bedroom</span></a>
-<a class="m4" href="/apartments-for-rent/kilimani/3-bedroom/"><img src="/img/kilimani-towers.webp" alt="Residential tower with a landscaped gate in Kilimani" loading="lazy" width="900" height="548"><span>3 bedrooms</span></a>
-</div></section>
+<section class="wrap hp-sec hp-kili"><div class="hp-h"><span class="hp-eyebrow">NEIGHBOURHOOD SPOTLIGHT</span><h2>Discover Kilimani</h2></div>
+<div class="kili-editorial">
+<div class="kili-photo"><img src="/img/kilimani-towers.webp" alt="Residential towers and landscaped entrance in Kilimani" loading="lazy" width="900" height="548"><div class="kili-location"><span>Nairobi, Kenya</span><strong>Kilimani</strong></div></div>
+<div class="kili-content"><span class="kili-overline">CITY LIVING</span><h3>A neighbourhood to call home.</h3><p>Tree-lined streets, modern apartments and convenient access to Yaya Centre, Westlands and the city centre.</p>
+<div class="kili-links"><a href="/apartments-for-rent/kilimani/"><span>Explore rentals</span><span aria-hidden="true">↗</span></a><a href="/apartments-for-sale/kilimani/"><span>Explore apartments for sale</span><span aria-hidden="true">↗</span></a></div>
+<p class="kili-label">Browse rentals by size</p><div class="kili-sizes"><a href="/apartments-for-rent/kilimani/1-bedroom/">1 bedroom</a><a href="/apartments-for-rent/kilimani/2-bedroom/">2 bedrooms</a><a href="/apartments-for-rent/kilimani/3-bedroom/">3 bedrooms</a></div>
+</div></div></section>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Browse by town</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
 <div class="hp-towns">${towns.map((t, i) => `<a class="t${i % 5}" href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>House hunting tips</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
