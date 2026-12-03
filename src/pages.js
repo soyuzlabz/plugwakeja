@@ -21,7 +21,7 @@ export async function home(c) {
     ["/search?deal=rent&lister=owner", "Direct from owners"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
-<div class="nairobi-hero"><div class="nairobi-motion" aria-hidden="true"><video class="nairobi-drive-video" muted playsinline loop preload="none" tabindex="-1"></video></div><div class="hp-top"><div>
+<div class="nairobi-hero"><div class="nairobi-motion" aria-hidden="true"></div><div class="hp-top"><div>
 <span class="hp-kicker"><svg class="ke-mini-flag" viewBox="0 0 90 60" role="img" aria-label="Kenyan flag"><path fill="#fff" d="M0 0h90v60H0z"/><path fill="#000" d="M0 0h90v18H0z"/><path fill="#bb0000" d="M0 21h90v18H0z"/><path fill="#006600" d="M0 42h90v18H0z"/><path d="M33 53L57 7M57 53L33 7" stroke="#000" stroke-width="3"/><path d="M33 53L57 7M57 53L33 7" stroke="#fff" stroke-width="1.5"/><path d="M45 9Q26 30 45 51Q64 30 45 9" fill="#bb0000" stroke="#000" stroke-width="1"/><path d="M37 20Q32 30 37 40L40 30zM53 20Q58 30 53 40L50 30z" fill="#000"/><path d="M45 13v34" stroke="#fff" stroke-width="1.5"/><ellipse cx="45" cy="30" rx="2" ry="4" fill="#fff"/></svg>PROPERTY · PEOPLE · POSSIBILITIES</span>
 <h1>Plugging Kenyans <span class="hero-heading-line">into better homes</span></h1>
 <p class="lead">From Nairobi’s skyline to the coast. Find your place in Kenya.</p></div></div>
