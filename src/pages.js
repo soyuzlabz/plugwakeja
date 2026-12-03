@@ -41,7 +41,7 @@ export async function home(c) {
 <a href="/post"><small>FOR PROPERTY OWNERS</small><strong>Have a place to list?</strong><span>Post your property →</span></a>
 </div>
 <section class="smart-finder" id="smart-finder" aria-labelledby="finder-title"><div class="finder-intro"><span class="hp-eyebrow">YOUR HOME, YOUR TERMS</span><h2 id="finder-title">Find my kind of keja.</h2><p>Tell us what matters. We’ll show you available listings that fit your choices.</p></div><form action="/search" method="get" class="finder-form"><label class="f"><span>I'm looking to</span><select name="deal"><option value="rent">Rent a home</option><option value="sale">Buy property</option></select></label><label class="f"><span>Preferred estate or town</span><input name="loc" list="loclist" placeholder="Anywhere in Kenya"></label><label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([s,p])=>[s,p]),"houses")}</select></label><label class="f"><span>Bedrooms</span><select name="beds">${opts([["","Any"],["0","Bedsitter / studio"],["1","1"],["2","2"],["3","3"],["4","4 or more"]],"")}</select></label><label class="f"><span>Maximum budget (KES)</span><input name="max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit"></label><button class="btn btn-sun" type="submit">Show matching properties →</button></form></section>
-<div class="hp-check"><div><b>Love the house? Check before you pay.</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number.</span></div>
+<div class="hp-check"><div><b>Love the house? Check before you pay.</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number. <a href="/safety" style="color:inherit;text-decoration:underline">Open the safety checklist →</a></span></div>
 <form action="/mulika-mwizi" method="get"><input name="check" inputmode="tel" placeholder="e.g. 0712 345 678" aria-label="Phone, till or paybill number" required><button>Check</button></form></div>
 </div>
 <section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>New doors are opening.</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
@@ -417,9 +417,14 @@ const INFO = {
 <button class="btn btn-sun">Send</button></form>`],
 };
 
+function safetyChecklist() {
+  const checks = ["I checked the agent’s registration and confirmed who is authorised to let the property.","I confirmed the advertised viewing fee, if any, and who should receive it.","I checked the payment number on Mulika Mwizi.","I visited the actual property before agreeing to a deposit or booking fee.","I confirmed the landlord or management company and the payment recipient.","I reviewed the written agreement, including deposit refund terms.","I arranged to obtain receipts and document the property’s condition at handover."];
+  return `<section class="safety-checklist" aria-labelledby="safety-check-title"><span class="hp-eyebrow">BEFORE YOU PAY</span><h2 id="safety-check-title">Check first. Move with confidence.</h2><p>Use this checklist for one property at a time. Reset it when you start considering another home.</p><div class="safety-progress"><progress id="safety-progress" max="${checks.length}" value="0" aria-label="Safety checks completed"></progress><span id="safety-count" role="status">0 of ${checks.length} checked</span></div><div id="safety-items">${checks.map((t,i)=>`<label class="safety-item"><input type="checkbox" value="${i}"><span>${esc(t)}</span></label>`).join("")}</div><p class="muted small">Completing these checks does not guarantee a property or payment is safe. A number with no reports may still be fraudulent.</p><div class="safety-actions"><a class="btn btn-sun" href="/mulika-mwizi">Check a number</a><a class="btn btn-ghost" href="/mulika-mwizi/report">Report a scam</a><button type="button" class="btn btn-ghost" id="safety-reset">Reset checklist</button></div></section>`;
+}
+
 export function info(c, key) {
   const [title, desc, html] = INFO[key];
-  return page({ title, desc, body: `<div class="wrap prose"><h1>${title}</h1>${html}</div>`, user: c.user, canonical: "/" + key, origin: c.origin });
+  return page({ title, desc, body: `<div class="wrap prose"><h1>${title}</h1>${key === "safety" ? safetyChecklist() : ""}${html}</div>`, user: c.user, canonical: "/" + key, origin: c.origin });
 }
 
 export async function sitemap(c) {
