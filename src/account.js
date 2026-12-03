@@ -1,5 +1,6 @@
 // Sign up, sign in, account dashboard, posting and managing listings, enquiries.
 import { page, esc, kes, ago, listingUrl, field, opts, empty, TYPES, TYPE_ONE, AMENITIES, LISTER } from "./ui.js";
+import { googleOn, googleButton } from "./google.js";
 import { hashPass, checkPass, startSession, redirect, html, cleanPhone, cleanEmail, sha256, cookie } from "./auth.js";
 import { send } from "./mail.js";
 import { listingJob } from "./jobs.js";
@@ -47,13 +48,15 @@ ${field("Password", `<input name="password" type="password" minlength="8" requir
 
 const authPage = (c, mode, err = "", v = {}) => {
   const next = esc(c.url.searchParams.get("next") || v.next || "");
+  const g = googleOn(c.env) ? `<div class="g-sign">${googleButton(c.url.searchParams.get("next") || v.next || "/account")}<p class="small muted" style="text-align:center;margin:10px 0">or ${mode === "login" ? "sign in" : "sign up"} with your email</p></div>` : "";
   const body = mode === "login" ? `<div class="wrap narrow"><h1>Sign in</h1>${err ? `<p class="note note-warn">${esc(err)}</p>` : ""}
+${c.url.searchParams.get("err") === "google" ? `<p class="note note-warn">Google sign-in is not available right now. Please use your email and password.</p>` : ""}${g}
 <form method="post" action="/login" class="form"><input type="hidden" name="next" value="${next}">
 ${field("Email", `<input name="email" type="email" autocomplete="email" required value="${esc(v.email || "")}">`)}
 ${field("Password", `<input name="password" type="password" autocomplete="current-password" required>`)}
 <button class="btn btn-sun wide">Sign in</button></form>
 <p>New here? <a href="/signup${next ? "?next=" + encodeURIComponent(next) : ""}">Create a free account</a></p></div>`
-    : signupBody(c, err, v, next);
+    : signupBody(c, err, v, next).replace("</h1>", "</h1>" + g);
   return page({ title: mode === "login" ? "Sign in" : "Create account", body, user: null, noindex: true });
 };
 

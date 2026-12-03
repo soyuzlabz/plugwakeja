@@ -982,3 +982,7 @@ body:has(.sticky-cta) .wa-fab{bottom:calc(144px + env(safe-area-inset-bottom))}
 .wa-fab{transition:opacity .2s ease,transform .2s ease}.wa-fab.wa-away{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px)}
 @media(prefers-reduced-motion:reduce){.wa-fab{transition:none}}
 @media print{.wa-fab{display:none}}
+/* Sign in with Google button */
+.btn-google{gap:10px;background:#fff!important;color:#1f1f1f!important;border:1px solid #dadce0!important;box-shadow:none!important}
+.btn-google:hover{background:#f8f9fa!important;color:#1f1f1f!important}
+.btn-google svg{flex:none}

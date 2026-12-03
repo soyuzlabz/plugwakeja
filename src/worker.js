@@ -1,4 +1,5 @@
 import { currentUser, html, redirect, sameOrigin } from "./auth.js";
+import * as G from "./google.js";
 import * as ST from "./stays.js";
 import * as APP from "./app.js";
 import { page, empty, TYPE_ONE, THEMES, themeHead, SITE } from "./ui.js";
@@ -116,6 +117,7 @@ async function route(c, path) {
   const m = (re) => path.match(re);
   const M = c.req.method;
   let x;
+  if (path === "/m/auth") return G.appAuth(c); // app: one-time code from Google sign-in -> session
   if (path === "/m" || path.startsWith("/m/")) return APP.app(c, path); // mobile app screens and data
   if (path === "/") return html(await P.home(c));
   if (path === "/search") return redirect(await P.searchRedirect(c, c.url));
@@ -138,6 +140,11 @@ async function route(c, path) {
   if (path === "/blog/feed.xml") return BL.feed(c);
   if ((x = m(/^\/blog\/([a-z0-9-]+)\/?$/))) { if (!path.endsWith("/")) return redirect(path + "/"); const out = BL.CATS[x[1]] ? BL.index(c, x[1]) : BL.post(c, x[1]); return out ? html(out) : null; }
 
+  if (path === "/auth/google") return G.googleStart(c);
+  if (path === "/auth/google/callback") return G.googleCallback(c);
+  if (path === "/add-phone") return G.addPhone(c);
+  // Accounts made with Google have no phone yet: listers need one to reply, so ask before contacting or posting.
+  if (c.user && !c.user.phone && M === "POST" && ["/enquire", "/viewing", "/post"].includes(path)) return redirect(`/add-phone?next=${encodeURIComponent(new URL(c.req.headers.get("referer") || (path === "/post" ? "/post" : "/account"), c.url).pathname)}`);
   if (path === "/login") return A.login(c);
   if (path === "/signup") return A.signup(c);
   if (path === "/logout" && M === "POST") return A.logout(c);

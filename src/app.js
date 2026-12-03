@@ -3,6 +3,7 @@
 // Everything that changes data (sign in, save, message, report, post) goes through the website's own
 // endpoints, so moderation, ID checks, rate limits and privacy rules stay exactly as they are.
 import { previewSeed } from "./preview-seed.js";
+import { googleOn } from "./google.js";
 import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
@@ -112,7 +113,7 @@ async function locations(c) {
 
 async function me(c) {
   const { db, user } = c;
-  if (!user) return json1({ user: null }, NO_STORE);
+  if (!user) return json1({ user: null, google: googleOn(c.env) }, NO_STORE);
   const [saved, mine, inbox, sent] = await Promise.all([
     db.all(`SELECT ${CARD} FROM favourites f JOIN listings l ON l.id=f.listing_id JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE f.user_id=? ORDER BY l.created DESC`, user.id),
     db.all(`SELECT ${CARD}, l.status, l.note, l.views FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.user_id=? ORDER BY l.created DESC`, user.id),

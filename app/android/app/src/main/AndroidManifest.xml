@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Google sign-in returns to the app here with a one-time code -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.plugwakeja.app" android:host="auth" />
+            </intent-filter>
+
             <!-- Property links (plugwakeja.com/listing/...) open in the app once the site's assetlinks.json lists this app -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
