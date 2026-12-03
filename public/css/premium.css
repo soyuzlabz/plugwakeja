@@ -220,3 +220,14 @@ html[data-theme] .hp-cta-clean .hp-cta-btns{grid-column:2;grid-row:1/3;margin:0}
 html[data-theme] .hp-cta-clean .hp-cta-b{background:#f7f4eb;color:#123b30}
 html[data-theme] .hp-cta-clean .hp-cta-b2{background:transparent;color:white;border:1px solid #ffffff80}
 @media(max-width:760px){html[data-theme] .hp-top{text-align:left}html[data-theme] .hp-hero h1,html[data-theme] .hp-hero .lead{margin-inline:0}html[data-theme] .hp-quick{justify-content:flex-start}html[data-theme] .kili-place{aspect-ratio:auto;min-height:220px}html[data-theme] .hp-cta-clean .hp-cta-txt{display:block}html[data-theme] .hp-cta-clean .hp-cta-btns{margin-top:20px}}
+
+/* Property directory: compact, typography-led navigation. */
+html[data-theme] .property-directory{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+html[data-theme] .property-group{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,30px)}
+html[data-theme] .property-group h3{font-size:1.3rem;margin:0 0 16px;color:var(--ink)}
+html[data-theme] .property-links{display:grid;border-top:1px solid var(--line)}
+html[data-theme] .property-links a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:12px 8px;border-bottom:1px solid var(--line);color:var(--ink);font-weight:600;text-decoration:none;transition:background .15s}
+html[data-theme] .property-links a span:last-child{color:var(--muted);font-size:1.1rem}
+html[data-theme] .property-links a:hover{background:var(--mist)}
+html[data-theme] .property-links a:last-child{border-bottom:0}
+@media(max-width:640px){html[data-theme] .property-directory{grid-template-columns:1fr;gap:12px}}
