@@ -11,7 +11,7 @@ export async function previewSeed(c) {
   const i = +c.url.searchParams.get("i") || 0;
   const sm = await (await fetch(SRC + "/sitemap.xml")).text();
   const urls = [...new Set(sm.match(/\/listing\/\d+[^<]*/g) || [])].sort();
-  if (i >= urls.length) return Response.json({ done: true, total: urls.length });
+  if (i >= urls.length) return Response.json({ done: true, total: urls.length, got: sm.length, start: sm.slice(0, 80) });
   let seller = await db.one("SELECT id FROM users WHERE email='preview-seller@plugwakeja.invalid'");
   if (!seller) seller = { id: (await db.run("INSERT INTO users (name,email,phone,role,pass,created,verified) VALUES ('Preview Seller','preview-seller@plugwakeja.invalid','254700000000','landlord','!',?,1)", Date.now())).id };
   const h = await (await fetch(SRC + urls[i])).text();
