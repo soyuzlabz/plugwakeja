@@ -1,12 +1,13 @@
 {
-  "name": "plug-wa-keja-app",
-  "version": "1.1.0",
+  "name": "plug-wa-keja-marketplace",
+  "version": "1.0.0",
   "private": true,
-  "description": "Android app for Plug wa Keja (House Hunting Kenya). Loads https://plugwakeja.com inside a native shell.",
+  "description": "Plug wa Keja Android app (com.plugwakeja.app): property marketplace screens served from https://plugwakeja.com/m/",
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
+    "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2"
   },
   "devDependencies": {

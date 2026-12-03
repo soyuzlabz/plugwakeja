@@ -22,12 +22,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Links to plugwakeja.com open in the app once the site serves /.well-known/assetlinks.json -->
+            <!-- Property links (plugwakeja.com/listing/...) open in the app once the site's assetlinks.json lists this app -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="plugwakeja.com" />
+                <data android:scheme="https" android:host="plugwakeja.com" android:pathPrefix="/listing/" />
+                <data android:scheme="https" android:host="plugwakeja.com" android:pathPrefix="/m/" />
             </intent-filter>
 
         </activity>
@@ -46,4 +47,5 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
 </manifest>

@@ -1,22 +1,27 @@
 {
-  "appId": "com.househuntingkenya.app",
+  "appId": "com.plugwakeja.app",
   "appName": "Plug wa Keja",
   "webDir": "www",
   "server": {
-    "url": "https://plugwakeja.com",
+    "url": "https://plugwakeja.com/m/",
     "androidScheme": "https",
-    "allowNavigation": ["plugwakeja.com", "www.plugwakeja.com", "househuntingkenya.com", "www.househuntingkenya.com"],
+    "allowNavigation": [
+      "plugwakeja.com",
+      "www.plugwakeja.com",
+      "househuntingkenya.com",
+      "www.househuntingkenya.com"
+    ],
     "errorPath": "offline.html"
   },
   "android": {
-    "backgroundColor": "#F3F6F1",
+    "backgroundColor": "#FFFFFF",
     "allowMixedContent": false
   },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": true,
       "launchShowDuration": 600,
-      "backgroundColor": "#F3F6F1",
+      "backgroundColor": "#FFFFFF",
       "showSpinner": false
     }
   }

@@ -1,4 +1,5 @@
 import { currentUser, html, redirect, sameOrigin } from "./auth.js";
+import * as APP from "./app.js";
 import { page, empty, TYPE_ONE, THEMES, themeHead, SITE } from "./ui.js";
 import { cookie } from "./auth.js";
 import * as MM from "./mulika.js";
@@ -27,6 +28,7 @@ export default {
     // Static files
     if (path === "/google1dbfca29273a7c11.html") return new Response("google-site-verification: google1dbfca29273a7c11.html", { headers: { "content-type": "text/html; charset=utf-8" } });
     if (/^\/(css|js|img)\/|^\/(manifest\.json|sw\.js|offline|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
+    if (/^\/m\/[a-z0-9._-]+\.(js|css|svg|png|webp|json|html)$/.test(path)) return env.ASSETS.fetch(req); // mobile app files
     if (path === "/.well-known/assetlinks.json") return env.APP_CERT_SHA256
       ? new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: SITE.appId, sha256_cert_fingerprints: String(env.APP_CERT_SHA256).split(",").map((s) => s.trim()) } }]), { headers: { "content-type": "application/json" } })
       : new Response("Not found", { status: 404 });
@@ -51,7 +53,7 @@ export default {
     }
     res = res || notFound(c);
     let r = new Response(res.body, res);
-    if ((r.headers.get("content-type") || "").includes("text/html")) {
+    if ((r.headers.get("content-type") || "").includes("text/html") && !path.startsWith("/m/")) {
       // Theme: ?theme= preview link sets a cookie; otherwise the cookie; otherwise the admin's default.
       const q = url.searchParams.get("theme");
       const def = await defaultTheme(db);
@@ -113,6 +115,7 @@ async function route(c, path) {
   const m = (re) => path.match(re);
   const M = c.req.method;
   let x;
+  if (path === "/m" || path.startsWith("/m/")) return APP.app(c, path); // mobile app screens and data
   if (path === "/") return html(await P.home(c));
   if (path === "/search") return redirect(await P.searchRedirect(c, c.url));
   if ((x = m(/^\/([a-z-]+-for-(?:rent|sale))\/(?:([a-z0-9-]+)\/)?(?:(\d-bedroom)\/)?$/))) {

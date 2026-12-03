@@ -1,0 +1,157 @@
+// Mobile app (Android) for Plug wa Keja. Same Worker, same database, same accounts as the website.
+// The app's screens live at /m/ (a small single-page app in public/m/), and read data from /m/api/*.
+// Everything that changes data (sign in, save, message, report, post) goes through the website's own
+// endpoints, so moderation, ID checks, rate limits and privacy rules stay exactly as they are.
+import { previewSeed } from "./preview-seed.js";
+import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } from "./ui.js";
+
+const LIVE = "l.status='live' AND l.expires>?";
+const CARD = `l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.featured,
+  loc.name AS loc_name,loc.town,loc.county,u.verified AS u_verified`;
+const FROM = "FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id)";
+const PER = 20;
+const PREVIEW = /^[a-z0-9-]+-plugwakeja\.househuntingkenya-help\.workers\.dev$/;
+const NO_STORE = { "cache-control": "private, no-store" };
+const SHORT = { "cache-control": "public, max-age=60" };
+
+const card = (l) => ({
+  id: l.id, title: l.title, price: l.price, deal: l.deal, type: l.type, typeName: TYPE_ONE[l.type] || l.type, beds: l.bedrooms,
+  lister: l.lister, listerName: LISTER[l.lister], photo: l.cover ? `/photo/${l.cover}` : null,
+  where: `${l.loc_name}, ${l.town}`, fee: l.lister === "agent" && l.viewing_fee ? l.viewing_fee : 0, verified: !!l.u_verified,
+  featured: !!l.featured, created: l.created,
+});
+
+// Search: the website's filters plus text, county, free/paid viewing and verified listers.
+function where(q) {
+  const w = [LIVE], p = [Date.now()];
+  const deal = q.get("deal");
+  if (deal === "rent" || deal === "sale") w.push("l.deal=?"), p.push(deal);
+  const type = q.get("type") || "";
+  if (type === "houses") w.push(`l.type IN (${HOME_TYPES.map(() => "?").join(",")})`), p.push(...HOME_TYPES);
+  else if (TYPE_ONE[type]) w.push("l.type=?"), p.push(type);
+  const loc = q.get("loc") || "";
+  if (loc.startsWith("county:")) w.push("loc.county=?"), p.push(loc.slice(7));
+  else if (loc.startsWith("town:")) w.push("loc.town_slug=?"), p.push(loc.slice(5));
+  else if (loc) w.push("loc.slug=?"), p.push(loc);
+  const beds = q.get("beds") || "";
+  if (beds === "4") w.push("l.bedrooms>=4"); else if (/^[0-3]$/.test(beds)) w.push("l.bedrooms=?"), p.push(+beds);
+  const min = +String(q.get("min") || "").replace(/\D/g, "").slice(0, 12), max = +String(q.get("max") || "").replace(/\D/g, "").slice(0, 12);
+  if (min) w.push("l.price>=?"), p.push(min);
+  if (max) w.push("l.price<=?"), p.push(max);
+  const lister = q.get("lister") || "";
+  if (lister === "owner") w.push("l.lister IN ('owner','caretaker','tenant')");
+  else if (lister === "agent") w.push("l.lister='agent'");
+  const view = q.get("viewing") || "";
+  if (view === "free") w.push("(l.lister<>'agent' OR COALESCE(l.viewing_fee,0)=0)");
+  else if (view === "paid") w.push("l.lister='agent' AND COALESCE(l.viewing_fee,0)>0");
+  if (q.get("verified") === "1") w.push("u.verified=1");
+  const text = String(q.get("q") || "").trim().slice(0, 60);
+  if (text) {
+    for (const t of text.split(/\s+/).slice(0, 4)) {
+      w.push("(l.title LIKE ? OR loc.name LIKE ? OR loc.town LIKE ? OR loc.county LIKE ?)");
+      const like = `%${t.replace(/[%_]/g, "")}%`;
+      p.push(like, like, like, like);
+    }
+  }
+  return { W: w.join(" AND "), p };
+}
+
+async function search(c) {
+  const q = c.url.searchParams;
+  const { W, p } = where(q);
+  const order = { cheap: "l.price ASC, l.id DESC", dear: "l.price DESC, l.id DESC" }[q.get("sort")] || "l.featured DESC, l.created DESC, l.id DESC";
+  const page = Math.max(1, Math.min(200, parseInt(q.get("page")) || 1));
+  const [{ n }, rows] = await Promise.all([
+    c.db.one(`SELECT COUNT(*) AS n ${FROM} WHERE ${W}`, ...p),
+    c.db.all(`SELECT ${CARD} ${FROM} WHERE ${W} ORDER BY ${order} LIMIT ${PER} OFFSET ${(page - 1) * PER}`, ...p),
+  ]);
+  return json1({ total: n, page, per: PER, more: page * PER < n, items: rows.map(card) }, SHORT);
+}
+
+async function detail(c, id) {
+  const { db, user } = c;
+  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.county, u.name AS u_name, u.company AS u_company, u.verified AS u_verified, u.created AS u_created,
+    COALESCE((SELECT phone FROM users ag WHERE ag.id=l.agent_id), u.phone) AS u_phone, (SELECT COALESCE(company,name) FROM users ag WHERE ag.id=l.agent_id) AS ag_name,
+    (SELECT verified FROM users ag WHERE ag.id=l.agent_id) AS ag_verified
+    FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.id=?`, id);
+  const mine = user && (user.id === l?.user_id || user.id === l?.agent_id || user.admin);
+  if (!l || (!["live", "taken"].includes(l.status) && !mine)) return json1({ error: "not_found" }, NO_STORE, 404);
+  if (!mine) c.ctx.waitUntil(db.run("UPDATE listings SET views=views+1 WHERE id=?", id));
+  const [photos, fav, mm] = await Promise.all([
+    db.all("SELECT id FROM photos WHERE listing_id=? ORDER BY ord", id),
+    user ? db.one("SELECT 1 AS y FROM favourites WHERE user_id=? AND listing_id=?", user.id, id) : null,
+    l.u_phone ? db.one("SELECT (SELECT COUNT(*) FROM scam_reports WHERE number=? AND status='verified') AS bad, (SELECT COUNT(*) FROM scam_reports WHERE number=? AND status='pending') AS pending", l.u_phone, l.u_phone) : null,
+  ]);
+  const ex = (() => { try { return JSON.parse(l.extras || "{}") || {}; } catch { return {}; } })();
+  const land = ["land", "commercial"].includes(l.type);
+  const out = {
+    id: l.id, title: l.title, price: l.price, deal: l.deal, type: l.type, typeName: TYPE_ONE[l.type], status: l.status,
+    expired: l.status === "live" && l.expires < Date.now(), url: listingUrl(l),
+    where: `${l.loc_name}, ${l.town}`, county: l.county, photos: photos.map((p) => `/photo/${p.id}`),
+    beds: land ? null : l.bedrooms, baths: land ? null : l.bathrooms, furnished: land ? null : !!l.furnished,
+    deposit: l.deal === "rent" ? l.deposit || 0 : 0, extras: { water: ex.water || 0, garbage: ex.garbage || 0, service: ex.service || 0 },
+    description: l.description, amenities: JSON.parse(l.amenities || "[]").map((a) => AMENITY[a] || a),
+    lister: l.lister, listerName: LISTER[l.lister], fee: l.lister === "agent" && l.viewing_fee ? l.viewing_fee : 0,
+    by: l.u_company || l.u_name, agent: l.ag_name || null, agentId: l.agent_id || null,
+    verified: !!(l.agent_id ? l.ag_verified : l.u_verified), since: new Date(l.u_created).getFullYear(), created: l.created,
+    scam: mm ? (mm.bad ? "bad" : mm.pending ? "pending" : "clear") : null,
+    saved: !!fav, mine: !!(user && (user.id === l.user_id || user.id === l.agent_id)), signedIn: !!user,
+  };
+  // Same rule as the website: phone and WhatsApp only for signed-in users, never for the lister themselves.
+  if (user && !out.mine && l.u_phone) out.phone = l.u_phone;
+  return json1(out, NO_STORE);
+}
+
+async function locations(c) {
+  const rows = await c.db.all("SELECT id,slug,name,town,town_slug,county,level FROM locations WHERE hidden=0 ORDER BY county, town, level DESC, name");
+  return json1({ items: rows, types: TYPES.map(([s, pl, one]) => ({ s, pl, one })), amenities: AMENITIES }, { "cache-control": "public, max-age=3600" });
+}
+
+async function me(c) {
+  const { db, user } = c;
+  if (!user) return json1({ user: null }, NO_STORE);
+  const [saved, mine, inbox, sent] = await Promise.all([
+    db.all(`SELECT ${CARD} FROM favourites f JOIN listings l ON l.id=f.listing_id JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE f.user_id=? ORDER BY l.created DESC`, user.id),
+    db.all(`SELECT ${CARD}, l.status, l.note, l.views FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.user_id=? ORDER BY l.created DESC`, user.id),
+    db.all("SELECT e.id, e.message, e.created, e.seen, l.id AS lid, l.title, u.name FROM enquiries e JOIN listings l ON l.id=e.listing_id JOIN users u ON u.id=e.from_user WHERE e.to_user=? ORDER BY e.id DESC LIMIT 50", user.id),
+    db.all("SELECT e.id, e.message, e.created, l.id AS lid, l.title FROM enquiries e JOIN listings l ON l.id=e.listing_id WHERE e.from_user=? ORDER BY e.id DESC LIMIT 50", user.id),
+  ]);
+  return json1({
+    user: { name: user.name, first: String(user.name || "").split(" ")[0], email: user.email, role: user.role, admin: !!user.admin, verified: !!user.verified },
+    saved: saved.map(card), mine: mine.map((l) => ({ ...card(l), status: l.status, note: l.note, views: l.views })),
+    inbox: inbox.map((e) => ({ id: e.id, listing: e.lid, title: e.title, from: String(e.name || "").split(" ")[0], message: e.message, created: e.created, unread: !e.seen })),
+    sent: sent.map((e) => ({ id: e.id, listing: e.lid, title: e.title, message: e.message, created: e.created })),
+  }, NO_STORE);
+}
+
+// Recently viewed is kept on the phone; this returns current cards for those ids (live ones only).
+async function cards(c) {
+  const ids = String(c.url.searchParams.get("ids") || "").split(",").map(Number).filter((n) => n > 0).slice(0, 30);
+  if (!ids.length) return json1({ items: [] }, NO_STORE);
+  const rows = await c.db.all(`SELECT ${CARD} ${FROM} WHERE ${LIVE} AND l.id IN (${ids.map(() => "?").join(",")})`, Date.now(), ...ids);
+  const by = new Map(rows.map((r) => [r.id, card(r)]));
+  return json1({ items: ids.map((i) => by.get(i)).filter(Boolean) }, NO_STORE);
+}
+
+const json1 = (data, headers = {}, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
+
+// The app shell. Every /m/... path returns the same page; the app's own router shows the screen.
+async function shell(c) {
+  const r = await c.env.ASSETS.fetch(new Request(new URL("/m/index.html", c.url)));
+  return new Response(r.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "x-robots-tag": "noindex" } });
+}
+
+export async function app(c, path) {
+  if (path === "/m") return Response.redirect(new URL("/m/", c.url), 301);
+  if (path === "/m/api/search") return search(c);
+  if (path === "/m/api/locations") return locations(c);
+  if (path === "/m/api/me") return me(c);
+  if (path === "/m/api/cards") return cards(c);
+  // Isolated branch previews only: copy the live public listings in, so the app can be tested.
+  if (path === "/m/api/_preview-seed" && PREVIEW.test(c.url.hostname)) return previewSeed(c);
+  let x;
+  if ((x = path.match(/^\/m\/api\/listing\/(\d+)$/))) return detail(c, +x[1]);
+  if (path.startsWith("/m/api/")) return json1({ error: "not_found" }, NO_STORE, 404);
+  if (/^\/m\/[^.]*$/.test(path)) return shell(c); // screens; files with a dot are static assets
+  return null;
+}

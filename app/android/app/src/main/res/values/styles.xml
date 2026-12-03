@@ -6,7 +6,7 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
-    <!-- The app after launch: sage background behind the system bars, dark status bar icons. -->
+    <!-- The app after launch: white background behind the system bars, dark status bar icons. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
@@ -16,7 +16,7 @@
         <item name="android:navigationBarColor">@android:color/white</item>
     </style>
 
-    <!-- Launch screen: the house mark on the sage background. -->
+    <!-- Launch screen: the house mark on the white background. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/appBackground</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>

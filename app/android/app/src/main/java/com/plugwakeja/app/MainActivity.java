@@ -1,4 +1,4 @@
-package com.househuntingkenya.app;
+package com.plugwakeja.app;
 
 import com.getcapacitor.BridgeActivity;
 

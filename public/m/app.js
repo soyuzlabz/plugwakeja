@@ -1,0 +1,709 @@
+// Plug wa Keja app. A small single-page app served at /m/ by the same Worker as the website.
+// Data comes from /m/api/*; sign-in, saving, messages, reports and posting use the website's own endpoints.
+"use strict";
+(() => {
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const view = $("#view");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const kes = (n) => "KES " + Number(n || 0).toLocaleString("en-KE");
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const cap = window.Capacitor;
+const P = cap && cap.Plugins || {};
+
+// ---------- icons (outline) ----------
+const I = {
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  land: '<path d="M3 19l6-9 4 5 3-3 5 7z"/><circle cx="17" cy="6" r="2"/>',
+  shop: '<path d="M4 9l1-5h14l1 5"/><path d="M4 9v11h16V9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M10 20v-5h4v5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M19 14a6 6 0 0 1 3 6"/>',
+  truck: '<path d="M2 6h11v10H2zM13 10h4l4 4v2h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  bed: '<path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.5"/>',
+  bath: '<path d="M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M6 12V6a2 2 0 0 1 4 0"/>',
+  sofa: '<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 13a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2z"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  wa: '<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 2.5 2.7 5 5.5 5.5l1-1.4-2-1-1 .8a5 5 0 0 1-2-2l.8-1-1-2z"/>',
+  msg: '<path d="M4 5h16v11H8l-4 4z"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  wallet: '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-4v4M17 13h.01"/>',
+  check: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7v.5M12 17h.01"/>',
+  out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
+  chev: '<path d="M9 5l7 7-7 7"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+  sort: '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
+};
+const ic = (n, cls = "") => `<svg viewBox="0 0 24 24"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${I[n] || ""}</svg>`;
+
+// ---------- network ----------
+const net = $("#net");
+addEventListener("offline", () => (net.hidden = false));
+addEventListener("online", () => (net.hidden = true));
+if (!navigator.onLine) net.hidden = false;
+async function api(path) {
+  const r = await fetch(path, { credentials: "same-origin", headers: { accept: "application/json" } });
+  if (!r.ok && r.status !== 404) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+// Posts a form to one of the website's own endpoints. Returns the final page so we can read the outcome.
+async function send(url, data) {
+  const fd = data instanceof FormData ? data : Object.entries(data).reduce((f, [k, v]) => (Array.isArray(v) ? v.forEach((x) => f.append(k, x)) : f.append(k, v), f), new FormData());
+  const r = await fetch(url, { method: "POST", body: fd, credentials: "same-origin" });
+  const text = r.headers.get("content-type")?.includes("json") ? null : await r.text();
+  return { ok: r.ok, status: r.status, url: new URL(r.url).pathname + new URL(r.url).search, text, res: r };
+}
+const pageError = (html) => { const d = new DOMParser().parseFromString(html || "", "text/html"); return $(".note-warn", d)?.textContent.trim() || ""; };
+
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600); }
+
+// ---------- shared state ----------
+const S = {
+  me: undefined, saved: new Set(), locs: null, types: null,
+  search: Object.assign({ q: "", deal: "", type: "", loc: "", beds: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }, store.get("pwk_search", {})),
+};
+const recent = { get: () => store.get("pwk_recent", []), add(id) { store.set("pwk_recent", [id, ...recent.get().filter((x) => x !== id)].slice(0, 20)); } };
+async function loadMe(force) {
+  if (S.me !== undefined && !force) return S.me;
+  try { const d = await api("/m/api/me"); S.me = d.user ? d : null; S.saved = new Set((d.saved || []).map((x) => x.id)); } catch { S.me = S.me || null; }
+  badge();
+  return S.me;
+}
+async function loadLocs() {
+  if (S.locs) return S.locs;
+  const c = store.get("pwk_locs", null);
+  if (c && Date.now() - c.at < 86400000) { S.locs = c.items; S.types = c.types; return S.locs; }
+  try { const d = await api("/m/api/locations"); S.locs = d.items; S.types = d.types; store.set("pwk_locs", { at: Date.now(), items: d.items, types: d.types }); }
+  catch { S.locs = c?.items || []; S.types = c?.types || []; }
+  return S.locs;
+}
+const locLabel = (v) => {
+  if (!v) return "All Kenya";
+  if (v.startsWith("county:")) return v.slice(7) + " County";
+  const L = S.locs || [];
+  if (v.startsWith("town:")) return L.find((l) => l.town_slug === v.slice(5))?.town || "Town";
+  const l = L.find((x) => x.slug === v);
+  return l ? (l.level === "town" ? l.town : l.name) : "Area";
+};
+function badge() {
+  const n = (S.me?.inbox || []).filter((m) => m.unread).length;
+  $$(".bell .dot").forEach((d) => { d.textContent = n; d.hidden = !n; });
+}
+
+// ---------- cards ----------
+const typeLine = (x) => (["land", "commercial"].includes(x.type) ? x.typeName : x.beds ? `${x.beds} bed ${String(x.typeName).toLowerCase()}` : x.typeName);
+function cardHtml(x) {
+  return `<a class="card" href="/m/p/${x.id}" data-id="${x.id}">
+<div class="ph">${x.photo ? `<img src="${x.photo}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')">` : `<div class="noph">No photo</div>`}
+<button class="save${S.saved.has(x.id) ? " on" : ""}" data-save="${x.id}" aria-label="Save">${ic("heart")}</button></div>
+<div class="price">${kes(x.price)}${x.deal === "rent" ? "<small>/mo</small>" : ""}</div>
+<div class="meta">${esc(typeLine(x))}</div>
+<div class="loc">${ic("pin")}${esc(x.where)}</div>
+<div class="badges">${x.fee ? `<span class="bdg fee">Viewing ${kes(x.fee)}</span>` : `<span class="bdg free">Free viewing</span>`}${x.verified ? `<span class="bdg ver">Verified</span>` : ""}</div></a>`;
+}
+const skeleton = (n) => Array.from({ length: n }, () => `<div class="card skel"><div class="ph"></div><div class="ln"></div><div class="ln s"></div></div>`).join("");
+
+// A results list that loads 20 at a time as you scroll.
+function feed(el, query, onTotal) {
+  let page = 0, busy = false, done = false;
+  const grid = $(".grid", el), more = $(".more", el);
+  grid.innerHTML = skeleton(6);
+  async function next() {
+    if (busy || done) return;
+    busy = true; more.hidden = true;
+    try {
+      const d = await api(`/m/api/search?${query()}&page=${page + 1}`);
+      if (page === 0) grid.innerHTML = "";
+      page++;
+      grid.insertAdjacentHTML("beforeend", d.items.map(cardHtml).join(""));
+      done = !d.more;
+      onTotal && onTotal(d.total);
+      if (page === 1 && !d.items.length) grid.innerHTML = "";
+      more.hidden = done;
+      $(".empty", el) && ($(".empty", el).hidden = !!d.total);
+    } catch {
+      if (page === 0) grid.innerHTML = "";
+      more.hidden = false; more.textContent = "Could not load. Tap to try again";
+    }
+    busy = false;
+  }
+  more.onclick = () => { more.textContent = "Show more"; next(); };
+  const io = new IntersectionObserver((e) => e[0].isIntersecting && next(), { rootMargin: "600px" });
+  io.observe(more);
+  next();
+  return { reset() { page = 0; done = false; grid.innerHTML = skeleton(6); next(); } };
+}
+
+// Save buttons anywhere
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-save]");
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = +b.dataset.save;
+  const r = await fetch("/favourite", { method: "POST", body: new URLSearchParams({ listing: id }), headers: { "x-fetch": "1" }, credentials: "same-origin" }).catch(() => null);
+  if (!r) return toast("No connection. Try again.");
+  if (r.status === 401) return go(`/m/login?next=${encodeURIComponent(location.pathname)}`);
+  const d = await r.json();
+  d.saved ? S.saved.add(id) : S.saved.delete(id);
+  $$(`[data-save="${id}"]`).forEach((x) => x.classList.toggle("on", d.saved));
+  toast(d.saved ? "Saved" : "Removed from saved");
+  if (S.me) loadMe(true);
+}, true);
+
+// ---------- router ----------
+const routes = [
+  [/^\/m\/?$/, home, "home", true],
+  [/^\/m\/search$/, searchScreen, "search", true],
+  [/^\/m\/p\/(\d+)$/, detail, "home"],
+  [/^\/m\/saved$/, saved, "saved"],
+  [/^\/m\/post$/, post, "post"],
+  [/^\/m\/account$/, account, "account"],
+  [/^\/m\/inbox$/, inbox, "account"],
+  [/^\/m\/mine$/, mine, "account"],
+  [/^\/m\/recent$/, recentScreen, "account"],
+  [/^\/m\/login$/, (m, q) => auth("login", q), "account"],
+  [/^\/m\/signup$/, (m, q) => auth("signup", q), "account"],
+];
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+const kept = {}; // screens kept alive so scroll position survives going into a property and back
+let current = null;
+function go(href, replace) {
+  const u = new URL(href, location.href);
+  if (u.origin !== location.origin || !u.pathname.startsWith("/m")) { location.href = u.href; return; }
+  history[replace ? "replaceState" : "pushState"]({ y: 0 }, "", u.pathname + u.search);
+  render();
+}
+async function render() {
+  const path = location.pathname, q = new URLSearchParams(location.search);
+  const hit = routes.find(([re]) => re.test(path)) || routes[0];
+  const m = path.match(hit[0]);
+  if (current) { current.y = scrollY; if (current.keep) current.el.hidden = true; else current.el.remove(); }
+  document.body.classList.remove("has-cta");
+  $$(".cta,.sheet-bg,.lbx").forEach((x) => x.remove());
+  $$(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === hit[2]));
+  const key = hit[3] ? path : null;
+  if (key && kept[key]) {
+    current = kept[key]; current.el.hidden = false;
+    current.onShow && current.onShow();
+    const y = current.y || 0;
+    scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => scrollY !== y && scrollTo(0, y), 60);
+    return;
+  }
+  const el = document.createElement("section");
+  el.className = "screen";
+  view.append(el);
+  current = { el, keep: !!key, y: 0 };
+  if (key) kept[key] = current;
+  scrollTo(0, 0);
+  try { await hit[1](m, q, el, current); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">${ic("help")}<b>Something went wrong</b>Check your connection and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; }
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || a.target === "_blank" || e.defaultPrevented) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin === location.origin && u.pathname.startsWith("/m")) { e.preventDefault(); if (u.pathname + u.search !== location.pathname + location.search) go(u.href); else scrollTo({ top: 0, behavior: "smooth" }); }
+});
+// Closing a sheet or the photo viewer takes back its history entry without re-drawing the screen.
+let skipPop = false, afterPop = null;
+function popSilently(then) { skipPop = true; afterPop = then || null; history.back(); }
+addEventListener("popstate", () => {
+  if (skipPop) { skipPop = false; const f = afterPop; afterPop = null; f && f(); return; }
+  const open = $(".lbx") || $$(".sheet-bg").pop();
+  if (open) { open.remove(); return; }
+  render();
+});
+// Android back button: close a sheet/viewer, else go back, else leave the app from Home.
+if (P.App) P.App.addListener("backButton", () => {
+  const open = $(".lbx") || $$(".sheet-bg").pop();
+  if (open) return history.back();
+  if (/^\/m\/?$/.test(location.pathname)) return P.App.exitApp();
+  if (history.length > 1) history.back(); else go("/m/", true);
+});
+// Links to plugwakeja.com/listing/123 opened from WhatsApp, SMS etc. come here.
+if (P.App) P.App.addListener("appUrlOpen", (e) => {
+  try { const u = new URL(e.url); const id = u.pathname.match(/^\/listing\/(\d+)/)?.[1]; go(id ? `/m/p/${id}` : u.pathname.startsWith("/m") ? u.pathname + u.search : "/m/"); } catch {}
+});
+
+// ---------- sheets ----------
+function sheet(title, body, foot = "") {
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-h"><h2>${esc(title)}</h2><button class="ib" data-x aria-label="Close">${ic("close")}</button></div><div class="sheet-b">${body}</div>${foot ? `<div class="sheet-f">${foot}</div>` : ""}</div>`;
+  document.body.append(bg);
+  history.pushState({ sheet: 1 }, "");
+  const close = (then) => { if (bg.isConnected) { bg.remove(); popSilently(typeof then === "function" ? then : null); } };
+  bg.addEventListener("click", (e) => { if (e.target === bg || e.target.closest("[data-x]")) close(); });
+  return { el: bg, close };
+}
+
+function locationSheet(value, onPick) {
+  const L = S.locs || [];
+  const counties = [...new Set(L.map((l) => l.county).filter(Boolean))];
+  const towns = [...new Map(L.filter((l) => l.level === "town").map((l) => [l.town_slug, l])).values()];
+  const row = (v, a, b) => `<button data-v="${esc(v)}" class="${v === value ? "on" : ""}">${ic("pin")}<span>${esc(a)}${b ? ` <small>${esc(b)}</small>` : ""}</span></button>`;
+  const list = (f) => {
+    f = f.trim().toLowerCase();
+    if (!f) return `<div class="loclist">${row("", "All Kenya")}<div class="grp">Towns</div>${towns.map((t) => row("town:" + t.town_slug, t.town, t.county)).join("")}<div class="grp">Counties</div>${counties.map((c) => row("county:" + c, c + " County")).join("")}</div>`;
+    const est = L.filter((l) => l.level !== "town" && (l.name + " " + l.town).toLowerCase().includes(f)).slice(0, 40);
+    const tw = towns.filter((t) => t.town.toLowerCase().includes(f));
+    const co = counties.filter((c) => c.toLowerCase().includes(f));
+    const out = tw.map((t) => row("town:" + t.town_slug, t.town, "All areas")).join("") + est.map((l) => row(l.slug, l.name, l.town)).join("") + co.map((c) => row("county:" + c, c + " County")).join("");
+    return `<div class="loclist">${out || `<p class="muted">No place found. Try a town or estate name.</p>`}</div>`;
+  };
+  const s = sheet("Location", `<div class="sbox" style="margin-bottom:8px">${ic("search")}<input id="lf" placeholder="Estate, town or county" autocomplete="off"></div><div id="ll">${list("")}</div>`);
+  const inp = $("#lf", s.el);
+  inp.oninput = () => ($("#ll", s.el).innerHTML = list(inp.value));
+  $("#ll", s.el).onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) s.close(() => onPick(b.dataset.v)); };
+}
+
+// ---------- search state ----------
+const qs = (s) => new URLSearchParams(Object.entries(s).filter(([, v]) => v !== "" && v != null)).toString();
+const setSearch = (o) => { Object.assign(S.search, o); store.set("pwk_search", S.search); };
+const filterCount = () => ["type", "beds", "min", "max", "lister", "viewing", "verified"].filter((k) => S.search[k]).length;
+
+function filterSheet(onApply) {
+  const s = { ...S.search };
+  const types = (S.types || []).filter((t) => t.s !== "houses");
+  const segs = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${s[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  const pills = (k, opts) => `<div class="opts" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${s[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  const body = () => `${segs("deal", [["", "All"], ["rent", "Rent"], ["sale", "Buy"]])}
+<label class="f"><span>Location</span><button type="button" class="chip" id="floc" style="width:100%;height:46px;border-radius:10px;justify-content:flex-start">${ic("pin")}${esc(locLabel(s.loc))}</button></label>
+<label class="f"><span>Property type</span><select id="ftype"><option value="">Any type</option><option value="houses"${s.type === "houses" ? " selected" : ""}>All homes</option>${types.map((t) => `<option value="${t.s}"${s.type === t.s ? " selected" : ""}>${esc(t.pl)}</option>`).join("")}</select></label>
+<div class="f"><span>Bedrooms</span>${pills("beds", [["", "Any"], ["0", "Studio"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4+"]])}</div>
+<div class="f2"><label class="f"><span>Min price (KES)</span><input id="fmin" inputmode="numeric" value="${esc(s.min)}" placeholder="No min"></label><label class="f"><span>Max price (KES)</span><input id="fmax" inputmode="numeric" value="${esc(s.max)}" placeholder="No max"></label></div>
+<div class="f"><span>Listed by</span>${pills("lister", [["", "Anyone"], ["owner", "Owner"], ["agent", "Agent"]])}</div>
+<div class="f"><span>Viewing</span>${pills("viewing", [["", "Any"], ["free", "Free viewing"], ["paid", "Paid viewing"]])}</div>
+<label class="chk"><input type="checkbox" id="fver"${s.verified ? " checked" : ""}> Verified listers only (ID checked)</label>
+<div class="f"><span>Sort by</span>${pills("sort", [["new", "Newest"], ["cheap", "Lowest price"], ["dear", "Highest price"]])}</div>`;
+  const sh = sheet("Filters", `<div id="fb">${body()}</div>`, `<button class="btn ghost" id="freset">Reset</button><button class="btn" id="fgo">Show results</button>`);
+  const read = () => { s.type = $("#ftype", sh.el).value; s.min = $("#fmin", sh.el).value.replace(/\D/g, ""); s.max = $("#fmax", sh.el).value.replace(/\D/g, ""); s.verified = $("#fver", sh.el).checked ? "1" : ""; };
+  let t;
+  const count = async () => { read(); clearTimeout(t); t = setTimeout(async () => { try { const d = await api(`/m/api/search?${qs({ ...s, page: 1 })}`); $("#fgo", sh.el).textContent = `Show ${d.total.toLocaleString("en-KE")} result${d.total === 1 ? "" : "s"}`; } catch {} }, 250); };
+  const wire = () => {
+    $$("[data-k]", sh.el).forEach((g) => g.onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; s[g.dataset.k] = b.dataset.v; $$("button", g).forEach((x) => x.classList.toggle("on", x === b)); count(); });
+    $("#floc", sh.el).onclick = () => locationSheet(s.loc, (v) => { s.loc = v; $("#floc", sh.el).innerHTML = ic("pin") + esc(locLabel(v)); count(); });
+    $$("select,input", sh.el).forEach((x) => (x.onchange = count));
+  };
+  wire(); count();
+  $("#freset", sh.el).onclick = () => { Object.assign(s, { deal: "", type: "", loc: "", beds: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }); $("#fb", sh.el).innerHTML = body(); wire(); count(); };
+  $("#fgo", sh.el).onclick = () => { read(); setSearch(s); sh.close(onApply); };
+}
+
+// ---------- screens ----------
+const top = (inner, lined) => `<header class="top${lined ? " lined" : ""}">${inner}</header>`;
+const bell = () => `<a class="ib bell" href="/m/inbox" aria-label="Messages">${ic("bell")}<span class="dot" hidden></span></a>`;
+
+async function home(m, q, el, me) {
+  el.innerHTML = `${top(`<img class="logo" src="/img/logo-coast.svg" alt="Plug wa Keja" width="102" height="30"><span class="grow"></span>${bell()}`)}
+<div class="sbar"><a class="sbox" href="/m/search?focus=1">${ic("search")}<span>Search estate, town or property</span></a><button class="fbtn" id="hf" aria-label="Filters">${ic("filter")}</button></div>
+<div class="chips"><button class="chip" id="hloc">${ic("pin")}<span>${esc(locLabel(S.search.loc))}</span></button></div>
+<nav class="cats" aria-label="Categories">
+<a class="cat" href="/m/search?deal=rent&type=houses"><i>${ic("key")}</i>Rent</a>
+<a class="cat" href="/m/search?deal=sale&type=houses"><i>${ic("home")}</i>Buy</a>
+<a class="cat" href="/m/search?type=land"><i>${ic("land")}</i>Land</a>
+<a class="cat" href="/m/search?type=commercial"><i>${ic("shop")}</i>Commercial</a>
+<a class="cat" href="/find-an-agent"><i>${ic("users")}</i>Agents</a>
+<a class="cat" href="/moving-request"><i>${ic("truck")}</i>Movers</a></nav>
+<div class="sec" id="rv" hidden><div class="sec-h"><h2>Recently viewed</h2><a href="/m/recent">See all</a></div><div class="hrow"></div></div>
+<div class="sec" id="latest"><div class="sec-h"><h2>Latest properties</h2><a href="/m/search">See all</a></div><div class="grid"></div><button class="more" hidden>Show more</button></div>`;
+  $("#hf", el).onclick = () => { loadLocs(); filterSheet(() => go("/m/search")); };
+  $("#hloc", el).onclick = async () => { await loadLocs(); locationSheet(S.search.loc, (v) => { setSearch({ loc: v }); go("/m/search"); }); };
+  const loc = () => qs({ loc: S.search.loc, sort: "new" });
+  let lastLoc = S.search.loc;
+  const f = feed($("#latest", el), loc);
+  const showRecent = async () => {
+    const ids = recent.get();
+    if (!ids.length) return;
+    try { const d = await api(`/m/api/cards?ids=${ids.slice(0, 10).join(",")}`); $("#rv", el).hidden = !d.items.length; $("#rv .hrow", el).innerHTML = d.items.map(cardHtml).join(""); } catch {}
+  };
+  showRecent();
+  loadLocs().then(() => ($("#hloc span", el).textContent = locLabel(S.search.loc)));
+  me.onShow = () => { $("#hloc span", el).textContent = locLabel(S.search.loc); if (lastLoc !== S.search.loc) { lastLoc = S.search.loc; f.reset(); } showRecent(); badge(); $$("[data-save]", el).forEach((b) => b.classList.toggle("on", S.saved.has(+b.dataset.save))); };
+  loadMe().then(badge);
+}
+
+async function searchScreen(m, q, el, me) {
+  if ([...q.keys()].some((k) => k in S.search)) setSearch(Object.fromEntries([...Object.keys(S.search)].map((k) => [k, q.get(k) || (k === "sort" ? "new" : "")])));
+  await loadLocs();
+  el.innerHTML = `${top(`<h1>Search</h1>${bell()}`)}
+<form class="sbar" id="sf"><label class="sbox">${ic("search")}<input id="sq" type="search" enterkeyhint="search" placeholder="Estate, town or property" value="${esc(S.search.q)}"></label><button type="button" class="fbtn" id="sfb" aria-label="Filters">${ic("filter")}<span class="dot" hidden></span></button></form>
+<div class="chips" id="sc"></div>
+<div class="count"><span id="sn">Searching…</span><select id="ss" aria-label="Sort"><option value="new">Newest</option><option value="cheap">Lowest price</option><option value="dear">Highest price</option></select></div>
+<div class="sec" id="res"><div class="grid"></div><div class="empty" hidden>${ic("search")}<b>No properties match</b>Try another area, a wider price range or fewer filters.<br><br><button class="btn ghost" id="sreset">Reset filters</button></div><button class="more" hidden>Show more</button></div>`;
+  const chips = () => {
+    const s = S.search;
+    $("#sc", el).innerHTML = [["", "All"], ["rent", "Rent"], ["sale", "Buy"]].map(([v, t]) => `<button class="chip${s.deal === v ? " on" : ""}" data-deal="${v}">${t}</button>`).join("")
+      + `<button class="chip${s.loc ? " on" : ""}" id="sloc">${ic("pin")}${esc(locLabel(s.loc))}</button>`
+      + (s.type ? `<button class="chip on" data-clear="type">${esc((S.types || []).find((t) => t.s === s.type)?.pl || s.type)} ✕</button>` : "")
+      + (s.beds ? `<button class="chip on" data-clear="beds">${s.beds === "0" ? "Studio" : s.beds + (s.beds === "4" ? "+" : "") + " bed"} ✕</button>` : "")
+      + (s.min || s.max ? `<button class="chip on" data-clear="price">${s.min ? kes(s.min) : "Any"} – ${s.max ? kes(s.max) : "any"} ✕</button>` : "")
+      + (s.viewing ? `<button class="chip on" data-clear="viewing">${s.viewing === "free" ? "Free viewing" : "Paid viewing"} ✕</button>` : "")
+      + (s.lister ? `<button class="chip on" data-clear="lister">${s.lister === "agent" ? "Agents" : "Owners"} ✕</button>` : "")
+      + (s.verified ? `<button class="chip on" data-clear="verified">Verified ✕</button>` : "");
+    const n = filterCount(); $("#sfb .dot", el).textContent = n; $("#sfb .dot", el).hidden = !n;
+    $("#ss", el).value = s.sort || "new";
+    $("#sq", el).value = s.q;
+  };
+  const query = () => qs(S.search);
+  const sync = () => history.replaceState(history.state, "", "/m/search" + (query() ? "?" + query() : ""));
+  let f;
+  const run = () => { chips(); sync(); $("#sn", el).textContent = "Searching…"; f ? f.reset() : (f = feed($("#res", el), query, (n) => ($("#sn", el).innerHTML = `<b>${n.toLocaleString("en-KE")}</b> ${n === 1 ? "property" : "properties"}`))); };
+  $("#sc", el).onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "sloc") return locationSheet(S.search.loc, (v) => { setSearch({ loc: v }); run(); });
+    if (b.dataset.deal !== undefined) setSearch({ deal: b.dataset.deal });
+    const c = b.dataset.clear;
+    if (c === "price") setSearch({ min: "", max: "" }); else if (c) setSearch({ [c]: "" });
+    run();
+  };
+  $("#sfb", el).onclick = () => filterSheet(run);
+  $("#ss", el).onchange = (e) => { setSearch({ sort: e.target.value }); run(); };
+  $("#sf", el).onsubmit = (e) => { e.preventDefault(); setSearch({ q: $("#sq", el).value.trim() }); $("#sq", el).blur(); run(); };
+  $("#sreset", el).onclick = () => { setSearch({ q: "", deal: "", type: "", loc: "", beds: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }); run(); };
+  run();
+  if (q.get("focus")) setTimeout(() => $("#sq", el).focus(), 50);
+  me.onShow = () => { $$("[data-save]", el).forEach((b) => b.classList.toggle("on", S.saved.has(+b.dataset.save))); const now = query(); if (now !== me.last) run(); me.last = now; };
+  me.last = query();
+}
+
+function viewer(photos, start) {
+  const bx = document.createElement("div");
+  bx.className = "lbx"; bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "Photos");
+  bx.innerHTML = `<div class="lbx-s">${photos.map((p) => `<div><img src="${p}" alt="" decoding="async"></div>`).join("")}</div><div class="lbx-h"><span class="lbx-n">${start + 1} of ${photos.length}</span><button class="ib" aria-label="Close photos">${ic("close")}</button></div>`;
+  document.body.append(bx);
+  history.pushState({ lb: 1 }, "");
+  const s = $(".lbx-s", bx);
+  s.scrollLeft = start * s.clientWidth;
+  s.onscroll = () => ($(".lbx-n", bx).textContent = `${Math.round(s.scrollLeft / s.clientWidth) + 1} of ${photos.length}`);
+  $(".lbx-h .ib", bx).onclick = () => { bx.remove(); popSilently(); };
+  bx.tabIndex = -1; bx.focus();
+  bx.onkeydown = (e) => { if (e.key === "Escape") $(".lbx-h .ib", bx).click(); if (e.key === "ArrowRight") s.scrollBy({ left: s.clientWidth }); if (e.key === "ArrowLeft") s.scrollBy({ left: -s.clientWidth }); };
+}
+
+async function share(title, url) {
+  try {
+    if (P.Share) return await P.Share.share({ title, text: title, url, dialogTitle: "Share this property" });
+    if (navigator.share) return await navigator.share({ title, url });
+    await navigator.clipboard.writeText(url); toast("Link copied");
+  } catch {}
+}
+
+async function detail(m, q, el) {
+  const id = +m[1];
+  el.innerHTML = `<div class="gal"><div class="gal-s"></div></div><div class="d-main"><div class="card skel"><div class="ln"></div><div class="ln s"></div><div class="ln"></div></div></div>`;
+  const d = await api(`/m/api/listing/${id}`);
+  if (d.error) { el.innerHTML = `${top(`<a class="ib" href="/m/" aria-label="Back">${ic("back")}</a><h1>Not available</h1>`)}<div class="empty">${ic("home")}<b>This property is no longer listed</b>It may have been let, sold or removed.<br><br><a class="btn" href="/m/search">Search properties</a></div>`; return; }
+  recent.add(id);
+  if (d.saved) S.saved.add(id);
+  const url = "https://plugwakeja.com" + d.url;
+  const unit = d.deal === "rent" ? "<small> /month</small>" : "";
+  const specs = [d.beds != null && [ic("bed"), d.beds ? `${d.beds} bedroom${d.beds > 1 ? "s" : ""}` : "Studio / bedsitter"], d.baths && [ic("bath"), `${d.baths} bathroom${d.baths > 1 ? "s" : ""}`], d.furnished && [ic("sofa"), "Furnished"], [ic("home"), d.typeName]].filter(Boolean);
+  const extras = Object.entries({ Water: d.extras.water, Garbage: d.extras.garbage, "Service charge": d.extras.service }).filter(([, v]) => v > 0);
+  const scam = d.scam === "bad" ? `<div class="safe bad">${ic("shield")}<span>This lister's number has confirmed scam reports on Mulika Mwizi. Do not send money. <a href="/mulika-mwizi">Learn more</a></span></div>`
+    : d.scam === "pending" ? `<div class="safe bad">${ic("shield")}<span>This lister's number has a scam report waiting for review on Mulika Mwizi. Be very careful.</span></div>` : "";
+  el.innerHTML = `<div class="gal"><div class="gal-s" id="gs">${d.photos.length ? d.photos.map((p, i) => `<img src="${p}" alt="Photo ${i + 1}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join("") : `<div style="flex:0 0 100%;display:grid;place-items:center;color:#9AA8B6">No photos</div>`}</div>
+${d.photos.length ? `<span class="n" id="gn">1 / ${d.photos.length}</span>` : ""}
+<button class="ib back" data-back aria-label="Back">${ic("back")}</button>
+<div class="acts"><button class="ib" id="dsh" aria-label="Share">${ic("share")}</button><button class="ib${d.saved ? " on" : ""}" data-save="${id}" aria-label="Save">${ic("heart")}</button></div></div>
+<div class="d-main">
+${d.status === "taken" ? `<div class="err">This property has been let or sold.</div>` : d.expired ? `<div class="err">Not confirmed in the last 30 days. It may no longer be available.</div>` : d.status !== "live" ? `<div class="ok">Only you can see this listing. Status: <b>${esc(d.status)}</b></div>` : ""}
+<div class="d-price">${kes(d.price)}${unit}</div>
+<h1 class="d-title">${esc(d.title)}</h1>
+<div class="d-loc">${ic("pin")}${esc(d.where)}</div>
+<div class="specs">${specs.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join("")}</div>
+<div class="d-box"><div class="d-row"><span>Viewing</span><b>${d.fee ? `${kes(d.fee)} fee, paid to the agent` : "Free viewing"}</b></div>
+${d.deposit ? `<div class="d-row"><span>Deposit</span><b>${d.deposit} month${d.deposit > 1 ? "s" : ""}</b></div>` : ""}
+${extras.map(([k, v]) => `<div class="d-row"><span>${k}</span><b>${kes(v)}/mo</b></div>`).join("")}
+<div class="d-row"><span>Listed by</span><b>${esc(d.listerName)}</b></div></div>
+${scam}
+<h3 style="margin:16px 0 6px">Description</h3><div class="d-desc clip" id="dd">${esc(d.description)}</div><button class="link" id="ddm" hidden>Read more</button>
+${d.amenities.length ? `<h3 style="margin:16px 0 8px">Amenities</h3><div class="amen">${d.amenities.map((a) => `<span>${esc(a)}</span>`).join("")}</div>` : ""}
+<div class="d-box"><div class="who"><div class="av">${esc((d.agent || d.by || "?")[0])}</div><div><b>${esc(d.agent || d.by)}</b><span class="small muted">${d.agent ? "Verified agent handling viewings" : esc(d.listerName)}${d.verified ? " · ID checked" : ""} · since ${d.since}</span></div></div>
+${d.agentId ? `<a class="btn ghost wide" style="margin-top:10px;height:42px" href="/agents/${d.agentId}">View agent profile</a>` : ""}</div>
+<div class="safe">${ic("shield")}<span>Never pay a deposit or booking fee before you have viewed the house. Pay a viewing fee only to the verified agent, and only the amount shown. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a></span></div>
+<button class="link" id="drep" style="color:var(--muted);font-weight:600">${ic("flag")} Report this listing</button>
+</div>`;
+  const gs = $("#gs", el);
+  if (d.photos.length) {
+    gs.onscroll = () => ($("#gn", el).textContent = `${Math.round(gs.scrollLeft / gs.clientWidth) + 1} / ${d.photos.length}`);
+    gs.onclick = (e) => { if (e.target.tagName === "IMG") viewer(d.photos, Math.round(gs.scrollLeft / gs.clientWidth)); };
+  }
+  const dd = $("#dd", el);
+  requestAnimationFrame(() => { if (dd.scrollHeight > dd.clientHeight + 4) { $("#ddm", el).hidden = false; } else dd.classList.remove("clip"); });
+  $("#ddm", el).onclick = (e) => { dd.classList.remove("clip"); e.target.hidden = true; };
+  $("[data-back]", el).onclick = () => (history.length > 1 && history.state ? history.back() : go("/m/", true));
+  $("#dsh", el).onclick = () => share(d.title, url);
+  $("#drep", el).onclick = () => {
+    const s = sheet("Report this listing", `<p class="small muted" style="margin-top:0">Tell us what is wrong. Our team checks every report.</p><div class="opts" id="rr">${[["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]].map(([v, t], i) => `<button type="button" data-v="${v}"${i ? "" : ' class="on"'}>${t}</button>`).join("")}</div>`, `<button class="btn wide" id="rgo">Send report</button>`);
+    let reason = "fee";
+    $("#rr", s.el).onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; reason = b.dataset.v; $$("#rr button", s.el).forEach((x) => x.classList.toggle("on", x === b)); };
+    $("#rgo", s.el).onclick = async () => { const r = await send("/report", { kind: "listing", target: id, reason }).catch(() => null); s.close(); toast(r?.ok ? "Thank you. We will look at this." : "Could not send. Try again."); };
+  };
+  // Bottom contact bar. Phone and WhatsApp only for signed-in users, as on the website.
+  const cta = document.createElement("div");
+  cta.className = "cta";
+  const next = encodeURIComponent(location.pathname);
+  if (!d.signedIn) cta.innerHTML = `<a class="btn wide" href="/m/login?next=${next}">${ic("msg")}Sign in to contact</a>`;
+  else if (d.mine) cta.innerHTML = `<a class="btn wide" href="/post?edit=${id}">Edit listing</a>`;
+  else {
+    const msg = encodeURIComponent(`Hi, I saw your listing "${d.title}" on Plug wa Keja (${url}). Is it still available?`);
+    cta.innerHTML = (d.phone ? `<a class="btn ghost" href="tel:+${d.phone}">${ic("phone")}Call</a><a class="btn wa" href="https://wa.me/${d.phone}?text=${msg}" target="_blank" rel="noopener">${ic("wa")}WhatsApp</a>` : "") + `<button class="btn" id="enq">${ic("msg")}Message</button>`;
+  }
+  document.body.append(cta); document.body.classList.add("has-cta");
+  const enq = $("#enq", cta);
+  if (enq) enq.onclick = () => {
+    const s = sheet("Message the lister", `<label class="f"><span>Your message</span><textarea id="em" maxlength="1500">Hi, is this property still available? I would like to book a viewing.</textarea></label><p class="small muted">Your name, phone number and email are shared with the lister so they can reply.</p>`, `<button class="btn wide" id="esend">Send message</button>`);
+    $("#esend", s.el).onclick = async (e) => {
+      const msg = $("#em", s.el).value.trim(); if (!msg) return;
+      e.target.disabled = true;
+      const r = await send("/enquire", { listing: id, message: msg }).catch(() => null);
+      s.close();
+      if (r && r.url.includes("sent=1")) { toast("Message sent. The lister will reply by phone or email."); loadMe(true); }
+      else if (r && r.status === 429) toast("Too many messages in the last hour. Try again later.");
+      else toast("Could not send. Check your connection and try again.");
+    };
+  };
+}
+
+async function needLogin(el, what) {
+  const me = await loadMe();
+  if (me) return me;
+  el.innerHTML = `${top(`<h1>${esc(what)}</h1>`)}<div class="empty">${ic("user")}<b>Sign in to continue</b>A free account lets you save properties, message listers and post your own.<br><br><a class="btn" href="/m/login?next=${encodeURIComponent(location.pathname)}">Sign in</a><br><br><a href="/m/signup?next=${encodeURIComponent(location.pathname)}">Create a free account</a></div>`;
+  return null;
+}
+
+async function saved(m, q, el) {
+  el.innerHTML = `${top("<h1>Saved</h1>")}<div class="sec"><div class="grid">${skeleton(4)}</div></div>`;
+  const me = await needLogin(el, "Saved"); if (!me) return;
+  await loadMe(true);
+  const items = S.me.saved;
+  el.innerHTML = `${top(`<h1>Saved</h1>`)}<div class="sec">${items.length ? `<div class="grid">${items.map(cardHtml).join("")}</div>` : `<div class="empty">${ic("heart")}<b>No saved properties yet</b>Tap the heart on any property to keep it here.<br><br><a class="btn" href="/m/search">Search properties</a></div>`}</div>`;
+}
+
+async function recentScreen(m, q, el) {
+  const ids = recent.get();
+  el.innerHTML = `${top(`<a class="ib" href="/m/account" aria-label="Back">${ic("back")}</a><h1>Recently viewed</h1>`)}<div class="sec"><div class="grid">${ids.length ? skeleton(4) : ""}</div></div>`;
+  if (!ids.length) { $(".sec", el).innerHTML = `<div class="empty">${ic("clock")}<b>Nothing viewed yet</b>Properties you open appear here.</div>`; return; }
+  const d = await api(`/m/api/cards?ids=${ids.join(",")}`);
+  $(".grid", el).innerHTML = d.items.map(cardHtml).join("") || `<div class="empty">These properties are no longer listed.</div>`;
+}
+
+async function inbox(m, q, el) {
+  const me = await needLogin(el, "Messages"); if (!me) return;
+  await loadMe(true);
+  const ago = (t) => new Date(t).toLocaleDateString("en-KE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const row = (e, inc) => `<a class="msg" style="display:block;color:inherit" href="/m/p/${e.listing}"><b>${inc ? `${esc(e.from)} about ` : "You about "}${esc(e.title)}</b>${inc && e.unread ? ' <span class="st pending">New</span>' : ""}<p>${esc(e.message)}</p><span class="muted">${ago(e.created)}</span></a>`;
+  el.innerHTML = `${top(`<a class="ib" href="/m/account" aria-label="Back">${ic("back")}</a><h1>My enquiries</h1>`)}<div class="pad">
+<div class="seg" id="it"><button class="on" data-t="in">Received (${S.me.inbox.length})</button><button data-t="out">Sent (${S.me.sent.length})</button></div>
+<div id="il">${S.me.inbox.map((e) => row(e, 1)).join("") || `<p class="muted">No messages yet. Messages about your listings appear here.</p>`}</div>
+<p class="small muted">Reply by phone or email. Full contact details are on <a href="/account">your account page</a>.</p></div>`;
+  $("#it", el).onclick = (e) => { const b = e.target.closest("[data-t]"); if (!b) return; $$("#it button", el).forEach((x) => x.classList.toggle("on", x === b)); $("#il", el).innerHTML = b.dataset.t === "in" ? S.me.inbox.map((e) => row(e, 1)).join("") || `<p class="muted">No messages yet.</p>` : S.me.sent.map((e) => row(e, 0)).join("") || `<p class="muted">You have not messaged anyone yet.</p>`; };
+}
+
+async function mine(m, q, el) {
+  const me = await needLogin(el, "My listings"); if (!me) return;
+  await loadMe(true);
+  el.innerHTML = `${top(`<a class="ib" href="/m/account" aria-label="Back">${ic("back")}</a><h1>My listings</h1>`)}<div class="pad">
+${q.get("posted") ? `<div class="ok">Thank you. Your property was submitted. We check every listing before it goes live, usually within a day.</div>` : ""}
+${S.me.mine.map((l) => `<a class="mine" href="/m/p/${l.id}">${l.photo ? `<img src="${l.photo}" alt="" loading="lazy">` : `<div class="noimg"></div>`}<div><b>${esc(l.title)}</b><span class="small">${kes(l.price)}</span><br><span class="st ${esc(l.status)}">${esc(l.status === "pending" ? "Waiting for review" : l.status)}</span> <span class="small muted">${l.views || 0} views</span>${l.note ? `<br><span class="small" style="color:var(--red)">${esc(l.note)}</span>` : ""}</div></a>`).join("") || `<div class="empty">${ic("list")}<b>No listings yet</b><a class="btn" href="/m/post">Post a property</a></div>`}
+<p class="small muted" style="margin-top:14px">To edit, renew or mark a property as let, use <a href="/account">your account page</a>.</p></div>`;
+}
+
+async function account(m, q, el) {
+  const me = await loadMe(true);
+  const item = (href, icon, text, extra = "") => `<a href="${href}">${ic(icon)}<span>${text}</span>${extra}${ic("chev", "chev")}</a>`;
+  const services = `<div class="mh">Services</div><div class="menu">
+${item("/find-an-agent", "users", "Hire an agent")}${item("/moving-request", "truck", "Request a mover")}${item("/mulika-mwizi", "shield", "Mulika Mwizi: check a number")}
+${item("/budget-planner", "wallet", "Budget planner")}${item("/#moving-calculator", "calc", "Moving cost calculator")}${item("/safety", "check", "Safety checklist")}</div>
+<div class="mh">Help</div><div class="menu">${item("/contact", "help", "Help and support")}${item("/terms", "list", "Terms and privacy")}</div>`;
+  if (!me) {
+    el.innerHTML = `${top("<h1>Account</h1>")}<div class="pad"><p class="muted" style="margin-top:0">Sign in to save properties, message listers and post your own.</p>
+<a class="btn wide" href="/m/login">Sign in</a><a class="btn ghost wide" style="margin-top:10px" href="/m/signup">Create a free account</a>
+<div class="mh">Browsing</div><div class="menu">${item("/m/recent", "clock", "Recently viewed")}</div>${services}</div>`;
+    return;
+  }
+  const u = me.user, unread = me.inbox.filter((x) => x.unread).length;
+  el.innerHTML = `${top("<h1>Account</h1>")}<div class="pad">
+<div class="hello"><div class="av">${esc(u.first[0] || "?")}</div><div><b>${esc(u.name)}</b><span class="small muted">${esc(u.email)}${u.verified ? " · ID checked" : ""}</span></div></div>
+<div class="mh">My activity</div><div class="menu">
+${item("/m/mine", "home", "My listings", me.mine.length ? `<span class="n">${me.mine.length}</span>` : "")}${item("/m/saved", "heart", "Saved properties", me.saved.length ? `<span class="n">${me.saved.length}</span>` : "")}
+${item("/m/inbox", "msg", "My enquiries", unread ? `<span class="n">${unread}</span>` : "")}${item("/m/recent", "clock", "Recently viewed")}</div>
+${services}
+<div class="mh">Settings</div><div class="menu">${item("/account", "cog", "Profile and settings")}${u.admin ? item("/admin", "shield", "Admin panel") : ""}<button id="lo">${ic("out")}<span>Sign out</span></button></div></div>`;
+  $("#lo", el).onclick = async () => { await send("/logout", {}).catch(() => {}); S.me = null; S.saved = new Set(); toast("Signed out"); go("/m/account", true); };
+}
+
+async function auth(kind, q) {
+  const el = current.el, next = q.get("next") || "/m/account";
+  const login = kind === "login";
+  el.innerHTML = `${top(`<a class="ib" href="/m/account" aria-label="Back">${ic("back")}</a><span class="grow"></span>`)}<form class="auth" id="af" novalidate>
+<h1>${login ? "Welcome back" : "Create your free account"}</h1><p class="muted">${login ? "Sign in to message listers, save and post properties." : "It takes a minute. We never show your number publicly."}</p>
+<div class="err" id="ae" hidden></div>
+${login ? "" : `<label class="f"><span>Full name</span><input name="name" autocomplete="name" required></label>`}
+<label class="f"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
+${login ? "" : `<label class="f"><span>Phone (M-Pesa number)</span><input name="phone" type="tel" autocomplete="tel" placeholder="07XX XXX XXX" required></label>
+<label class="f"><span>I am</span><select name="role"><option value="tenant">Looking for a home</option><option value="landlord">A landlord or owner</option><option value="agent">An estate agent</option><option value="mover">A moving company</option></select></label>`}
+<label class="f"><span>Password</span><input name="password" type="password" autocomplete="${login ? "current-password" : "new-password"}" minlength="8" required>${login ? "" : "<small>At least 8 characters.</small>"}</label>
+${login ? "" : `<label class="chk"><input type="checkbox" id="terms"> <span>I agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy notice</a>.</span></label>`}
+<button class="btn wide" id="ab">${login ? "Sign in" : "Create account"}</button>
+<p class="muted small" style="text-align:center;margin-top:16px">${login ? `New here? <a href="/m/signup?next=${encodeURIComponent(next)}">Create an account</a>` : `Have an account? <a href="/m/login?next=${encodeURIComponent(next)}">Sign in</a>`}</p>
+${login ? `<p class="muted small" style="text-align:center"><a href="/forgot">Forgot password?</a></p>` : ""}</form>`;
+  $("#af", el).onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), err = $("#ae", el), b = $("#ab", el);
+    if (!login && !$("#terms", el).checked) { err.textContent = "Please agree to the terms and privacy notice."; err.hidden = false; return; }
+    f.set("next", "/m/account");
+    b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    const r = await send(login ? "/login" : "/signup", f).catch(() => null);
+    b.disabled = false; b.textContent = login ? "Sign in" : "Create account";
+    if (!r) { err.textContent = "No connection. Try again."; err.hidden = false; return; }
+    if (r.ok && !/^\/(login|signup)/.test(r.url)) { await loadMe(true); toast(login ? "Signed in" : "Welcome to Plug wa Keja"); go(next.startsWith("/m") ? next : "/m/account", true); return; }
+    err.textContent = pageError(r.text) || "That did not work. Check your details and try again."; err.hidden = false;
+  };
+}
+
+// ---------- posting ----------
+const draft = { deal: "rent", type: "", lister: "owner", location_id: "", locName: "", title: "", price: "", deposit: "", bedrooms: "", bathrooms: "1", furnished: false, description: "", earb: "", viewing_fee: "", consent: false, photos: [] };
+async function shrink(file) {
+  // Phones take big photos. Make them at most 1600 px and well under the 2 MB limit, as JPEG.
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return null;
+  let w = img.width, h = img.height, k = Math.min(1, 1600 / Math.max(w, h));
+  w = Math.round(w * k); h = Math.round(h * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(img, 0, 0, w, h);
+  for (const q of [0.82, 0.72, 0.6]) {
+    const b = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+    if (b && b.size < 1800000) return new File([b], (file.name || "photo").replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  }
+  return null;
+}
+async function post(m, q, el) {
+  const me = await needLogin(el, "Post a property"); if (!me) return;
+  await loadLocs();
+  let step = +(q.get("step") || 1);
+  const types = (S.types || []).filter((t) => t.s !== "houses");
+  const TI = { apartments: "home", bedsitters: "bed", "single-rooms": "bed", studios: "bed", maisonettes: "home", bungalows: "home", townhouses: "home", land: "land", mansions: "home", commercial: "shop" };
+  const land = () => ["land", "commercial"].includes(draft.type);
+  const steps = ["Category", "Location", "Details", "Photos", "Preview"];
+  const paint = (error = "") => {
+    const D = draft;
+    let body = "";
+    if (step === 1) body = `<div class="f"><span>I want to</span><div class="seg" id="pdeal"><button type="button" data-v="rent" class="${D.deal === "rent" ? "on" : ""}">Rent it out</button><button type="button" data-v="sale" class="${D.deal === "sale" ? "on" : ""}">Sell it</button></div></div>
+<div class="f"><span>Property type</span><div class="pick" id="ptype">${types.map((t) => `<button type="button" data-v="${t.s}" class="${D.type === t.s ? "on" : ""}">${ic(TI[t.s] || "home")}${esc(t.one)}</button>`).join("")}</div></div>
+<label class="f"><span>I am the</span><select id="plister"><option value="owner"${D.lister === "owner" ? " selected" : ""}>Owner</option><option value="caretaker"${D.lister === "caretaker" ? " selected" : ""}>Caretaker</option><option value="tenant"${D.lister === "tenant" ? " selected" : ""}>Tenant moving out</option><option value="agent"${D.lister === "agent" ? " selected" : ""}>Registered estate agent</option></select></label>`;
+    if (step === 2) body = `<div class="f"><span>Where is the property?</span><button type="button" class="chip" id="ploc" style="width:100%;height:48px;border-radius:10px;justify-content:flex-start">${ic("pin")}${esc(D.locName || "Choose estate or area")}</button><small>Choose the estate. Your exact address is never shown publicly.</small></div>`;
+    if (step === 3) body = `<label class="f"><span>Title</span><input id="ptitle" maxlength="90" value="${esc(D.title)}" placeholder="e.g. Spacious 2 bedroom with parking"></label>
+<label class="f"><span>${D.deal === "rent" ? "Monthly rent (KES)" : "Price (KES)"}</span><input id="pprice" inputmode="numeric" value="${esc(D.price)}" placeholder="e.g. 35000"></label>
+${D.deal === "rent" ? `<label class="f"><span>Deposit</span><select id="pdep"><option value="">No deposit stated</option>${[1, 2, 3].map((n) => `<option value="${n}"${+D.deposit === n ? " selected" : ""}>${n} month${n > 1 ? "s" : ""}</option>`).join("")}</select></label>` : ""}
+${land() ? "" : `<div class="f2"><label class="f"><span>Bedrooms</span><select id="pbed">${[["0", "Studio / bedsitter"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5+"]].map(([v, t]) => `<option value="${v}"${D.bedrooms === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+<label class="f"><span>Bathrooms</span><select id="pbath">${["1", "2", "3", "4"].map((v) => `<option${D.bathrooms === v ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
+<label class="chk"><input type="checkbox" id="pfurn"${D.furnished ? " checked" : ""}> Furnished</label>`}
+<label class="f"><span>Description</span><textarea id="pdesc" maxlength="4000" placeholder="Describe the property, water, security, parking and what is nearby.">${esc(D.description)}</textarea><small>At least 30 characters. Phone numbers and links are removed automatically.</small></label>
+${D.lister === "agent" ? `<label class="f"><span>EARB registration or ID number</span><input id="pearb" value="${esc(D.earb)}"></label><label class="f"><span>Viewing fee (KES, optional)</span><input id="pfee" inputmode="numeric" value="${esc(D.viewing_fee)}" placeholder="0 for free viewing"></label>` : ""}
+${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="checkbox" id="pcons"${D.consent ? " checked" : ""}> The landlord knows I am listing this property.</label>` : ""}`;
+    if (step === 4) body = `<p class="muted small" style="margin-top:0">Add up to 12 clear photos. The first photo is the cover.</p>
+<div class="addph"><label class="btn ghost">${ic("camera")}Camera<input type="file" accept="image/*" capture="environment" id="pcam"></label><label class="btn ghost">${ic("image")}Gallery<input type="file" accept="image/*" multiple id="pgal"></label></div>
+<div class="thumbs" id="pth">${D.photos.map((p, i) => `<div><img src="${p.url}" alt="">${i ? "" : '<span class="cover">Cover</span>'}<button type="button" data-rm="${i}" aria-label="Remove photo">${ic("close")}</button></div>`).join("")}</div>
+<p class="small muted" id="pcount">${D.photos.length} of 12 photos</p>`;
+    if (step === 5) {
+      const t = types.find((x) => x.s === D.type);
+      body = `<div class="card" style="max-width:320px"><div class="ph">${D.photos[0] ? `<img class="ok" src="${D.photos[0].url}" alt="">` : ""}</div>
+<div class="price">${kes(D.price)}${D.deal === "rent" ? "<small>/mo</small>" : ""}</div><div class="meta">${esc(land() ? t?.one : +D.bedrooms ? `${D.bedrooms} bed ${String(t?.one).toLowerCase()}` : t?.one)}</div><div class="loc">${ic("pin")}${esc(D.locName)}</div></div>
+<div class="d-box"><div class="d-row"><span>Title</span><b>${esc(D.title)}</b></div><div class="d-row"><span>Photos</span><b>${D.photos.length}</b></div><div class="d-row"><span>Listed by</span><b>${esc({ owner: "Owner", caretaker: "Caretaker", tenant: "Tenant moving out", agent: "Agent" }[D.lister])}</b></div>${D.lister === "agent" ? `<div class="d-row"><span>Viewing</span><b>${+D.viewing_fee ? kes(D.viewing_fee) : "Free"}</b></div>` : ""}</div>
+<p class="small muted">We check every property before it goes live, usually within a day. You will get an email when it is approved.</p>`;
+    }
+    el.innerHTML = `${top(`${step > 1 ? `<button class="ib" id="pb" aria-label="Back">${ic("back")}</button>` : ""}<h1>Post a property</h1><span class="small muted">${step}/5</span>`)}
+<div class="steps">${steps.map((s, i) => `<i class="${i < step ? "on" : ""}" title="${s}"></i>`).join("")}</div>
+<div class="pad"><h2 style="font-size:18px;margin:0 0 12px">${steps[step - 1]}</h2>${error ? `<div class="err">${esc(error)}</div>` : ""}${body}</div>
+<div class="post-f">${step > 1 ? `<button class="btn ghost" id="pb2">Back</button>` : ""}<button class="btn" id="pn">${step === 5 ? "Submit for review" : "Continue"}</button></div>`;
+    wire();
+  };
+  const read = () => {
+    const v = (id) => $(id, el)?.value ?? null, D = draft;
+    if (step === 1) D.lister = v("#plister");
+    if (step === 3) { D.title = v("#ptitle").trim(); D.price = v("#pprice").replace(/\D/g, ""); if ($("#pdep", el)) D.deposit = v("#pdep"); if ($("#pbed", el)) { D.bedrooms = v("#pbed"); D.bathrooms = v("#pbath"); D.furnished = $("#pfurn", el).checked; } D.description = v("#pdesc").trim(); if ($("#pearb", el)) { D.earb = v("#pearb").trim(); D.viewing_fee = v("#pfee").replace(/\D/g, ""); } if ($("#pcons", el)) D.consent = $("#pcons", el).checked; }
+  };
+  const check = () => {
+    const D = draft;
+    if (step === 1 && !D.type) return "Choose the property type.";
+    if (step === 2 && !D.location_id) return "Choose the estate or area.";
+    if (step === 3) {
+      if (!D.title) return "Add a title.";
+      if (!+D.price) return "Add the price.";
+      if (D.description.length < 30) return "Describe the property in at least 30 characters.";
+      if (D.lister === "agent" && !D.earb) return "Agents must give their EARB registration or ID number.";
+      if (["tenant", "caretaker"].includes(D.lister) && !D.consent) return "Please confirm the landlord knows you are listing the property.";
+    }
+    if (step === 4 && !D.photos.length) return "Add at least one photo.";
+    return "";
+  };
+  const goStep = (n) => { step = n; history.replaceState(history.state, "", "/m/post?step=" + n); paint(); scrollTo(0, 0); };
+  async function submit() {
+    const D = draft, f = new FormData();
+    Object.entries({ lister: D.lister, deal: D.deal, type: D.type, title: D.title, price: D.price, deposit: D.deposit, bedrooms: land() ? 0 : D.bedrooms || 0, bathrooms: land() ? 1 : D.bathrooms, description: D.description, location_id: D.location_id, earb: D.earb, viewing_fee: D.viewing_fee, viewings: "self" })
+      .forEach(([k, v]) => f.append(k, v ?? ""));
+    if (D.furnished && !land()) f.append("furnished", "1");
+    if (D.consent) f.append("consent", "1");
+    D.photos.forEach((p) => f.append("photos", p.file));
+    const b = $("#pn", el); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    const r = await send("/post", f).catch(() => null);
+    if (r && r.ok && r.url.startsWith("/account")) {
+      D.photos.forEach((p) => URL.revokeObjectURL(p.url));
+      Object.assign(D, { type: "", location_id: "", locName: "", title: "", price: "", deposit: "", description: "", earb: "", viewing_fee: "", consent: false, photos: [] });
+      await loadMe(true); go("/m/mine?posted=1", true); return;
+    }
+    b.disabled = false; b.textContent = "Submit for review";
+    // A redirect to ID verification (agents) or similar: continue on the website page.
+    if (r && r.ok && !r.url.startsWith("/post")) { location.href = r.url; return; }
+    paint(r ? pageError(r.text) || "Could not submit. Check the details and try again." : "No connection. Your details are kept; try again.");
+  }
+  function wire() {
+    const D = draft;
+    const nxt = async () => { read(); const e = check(); if (e) return paint(e); if (step === 5) return submit(); goStep(step + 1); };
+    $("#pn", el).onclick = nxt;
+    [$("#pb", el), $("#pb2", el)].forEach((b) => b && (b.onclick = () => { read(); goStep(step - 1); }));
+    $("#pdeal", el) && ($("#pdeal", el).onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { D.deal = b.dataset.v; $$("#pdeal button", el).forEach((x) => x.classList.toggle("on", x === b)); } });
+    $("#ptype", el) && ($("#ptype", el).onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { D.type = b.dataset.v; $$("#ptype button", el).forEach((x) => x.classList.toggle("on", x === b)); } });
+    $("#ploc", el) && ($("#ploc", el).onclick = () => estateSheet((l) => { D.location_id = l.id; D.locName = `${l.name}, ${l.town}`; paint(); }));
+    const add = async (files) => {
+      for (const f of [...files]) {
+        if (D.photos.length >= 12) { toast("12 photos at most"); break; }
+        const small = await shrink(f);
+        if (small) D.photos.push({ file: small, url: URL.createObjectURL(small) }); else toast("One photo could not be used");
+      }
+      paint();
+    };
+    ["#pcam", "#pgal"].forEach((s) => $(s, el) && ($(s, el).onchange = (e) => add(e.target.files)));
+    $("#pth", el) && ($("#pth", el).onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b) { const [p] = D.photos.splice(+b.dataset.rm, 1); URL.revokeObjectURL(p.url); paint(); } });
+  }
+  paint();
+}
+function estateSheet(onPick) {
+  const L = S.locs || [];
+  const list = (f) => { f = f.trim().toLowerCase(); const r = L.filter((l) => !f || (l.name + " " + l.town + " " + (l.county || "")).toLowerCase().includes(f)).slice(0, 60); return `<div class="loclist">${r.map((l) => `<button data-id="${l.id}">${ic("pin")}<span>${esc(l.level === "town" ? l.town + " (other area)" : l.name)} <small>${esc(l.level === "town" ? l.county || "" : l.town)}</small></span></button>`).join("") || `<p class="muted">No place found.</p>`}</div>`; };
+  const s = sheet("Choose the area", `<div class="sbox" style="margin-bottom:8px">${ic("search")}<input id="ef" placeholder="Search estate or town" autocomplete="off"></div><div id="el">${list("")}</div>`);
+  const inp = $("#ef", s.el); inp.oninput = () => ($("#el", s.el).innerHTML = list(inp.value)); setTimeout(() => inp.focus(), 100);
+  $("#el", s.el).onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) { const l = L.find((x) => x.id === +b.dataset.id); s.close(() => onPick(l)); } };
+}
+
+// ---------- start ----------
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/m/sw.js", { scope: "/m/" }).catch(() => {});
+render();
+})();
