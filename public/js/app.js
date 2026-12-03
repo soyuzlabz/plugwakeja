@@ -104,21 +104,26 @@ const PAL = document.documentElement.classList.contains("pal-coast") ? { c: "#1D
   }
   initMap();
 
-  // ---- Listing: tap a photo to see it full screen ----
+  // Accessible full-screen property gallery with swipe navigation.
   const gal = $("#gallery");
   if (gal && $("img", gal)) {
-    const imgs = $$("img", gal); let i = 0, lb = null;
-    const show = (n) => { i = (n + imgs.length) % imgs.length; $("img", lb).src = imgs[i].src; $(".lb-n", lb).textContent = i + 1 + " of " + imgs.length; };
-    const close = () => { lb.remove(); lb = null; document.removeEventListener("keydown", key); };
-    const key = (e) => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") show(i + 1); if (e.key === "ArrowLeft") show(i - 1); };
-    gal.addEventListener("click", (e) => {
-      const t = e.target.closest("img"); if (!t) return;
-      lb = document.createElement("div"); lb.className = "lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-label", "Photos");
-      lb.innerHTML = '<button class="lb-x" aria-label="Close photos">×</button><button class="lb-p" aria-label="Previous photo">‹</button><img alt=""><button class="lb-q" aria-label="Next photo">›</button><span class="lb-n"></span>';
-      document.body.append(lb); show(imgs.indexOf(t));
-      $(".lb-x", lb).onclick = close; $(".lb-p", lb).onclick = () => show(i - 1); $(".lb-q", lb).onclick = () => show(i + 1);
-      lb.addEventListener("click", (ev) => { if (ev.target === lb) close(); }); document.addEventListener("keydown", key); $(".lb-x", lb).focus();
-    });
+    const imgs = $$("img", gal); let i = 0, lb = null, opener = null, start = null;
+    const show = n => { i = (n + imgs.length) % imgs.length; const photo = $("img", lb); photo.src = imgs[i].src; photo.alt = imgs[i].alt; $(".lb-n", lb).textContent = (i+1)+" of "+imgs.length; };
+    const close = () => { lb.close(); };
+    const open = t => {
+      if(lb) return;
+      opener=t; lb=document.createElement("dialog"); lb.className="lb"; lb.setAttribute("aria-label","Property photos");
+      lb.innerHTML='<button type="button" class="lb-x" aria-label="Close photos">×</button><button type="button" class="lb-p" aria-label="Previous photo">‹</button><img alt=""><button type="button" class="lb-q" aria-label="Next photo">›</button><span class="lb-n" aria-live="polite"></span>';
+      document.body.append(lb); lb.showModal(); show(imgs.indexOf(t));
+      $(".lb-x",lb).onclick=close; $(".lb-p",lb).onclick=()=>show(i-1); $(".lb-q",lb).onclick=()=>show(i+1);
+      lb.addEventListener("close",()=>{lb.remove();lb=null;opener.focus();});
+      lb.addEventListener("keydown",e=>{if(e.key==="ArrowRight")show(i+1);if(e.key==="ArrowLeft")show(i-1);});
+      lb.addEventListener("click",e=>{if(e.target===lb)close();});
+      lb.addEventListener("touchstart",e=>{start=e.touches[0].clientX;},{passive:true});
+      lb.addEventListener("touchend",e=>{if(start===null)return;const dx=e.changedTouches[0].clientX-start;start=null;if(Math.abs(dx)>50)show(i+(dx<0?1:-1));},{passive:true});
+      $(".lb-x",lb).focus();
+    };
+    imgs.forEach(t=>{t.tabIndex=0;t.setAttribute("role","button");t.addEventListener("click",()=>open(t));t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open(t);}});});
   }
 
   // Map tiles (OpenStreetMap). Swap for Google Maps once an API key is added.
