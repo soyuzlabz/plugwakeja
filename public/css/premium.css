@@ -145,3 +145,28 @@ html[data-theme] .prose p{line-height:1.8}
  html[data-theme] .tabs a{white-space:nowrap}
  html[data-theme] .rows .row{padding:12px;gap:10px}
 }
+
+/* Budget planner: practical financial dashboard, no decorative animation. */
+html[data-theme] .kb{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:stretch}
+html[data-theme] .kb-l{min-width:0;padding:8px 0}
+html[data-theme] .kb-k{background:none;padding:0;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-size:.72rem}
+html[data-theme] .kb h2{font-size:clamp(1.8rem,3vw,2.6rem);margin:12px 0}
+html[data-theme] .kb-inc b{font-weight:700;font-size:2.2rem}
+html[data-theme] #kb-inc{border:0;height:8px;margin:16px 0 26px}
+html[data-theme] .kb-row{margin:0 0 16px}
+html[data-theme] .kb-seg button{min-height:44px;font-weight:650}
+html[data-theme] .kb .kb-summary{background:var(--ink);color:white;padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;justify-content:center;min-width:0;order:0}
+html[data-theme] .kb-summary-k{font-size:.72rem;letter-spacing:.14em;font-weight:700;color:#d5dfd8;margin:0 0 20px}
+html[data-theme] .kb-summary .kb-out{display:grid;grid-template-columns:1fr;gap:0;margin:0 0 24px}
+html[data-theme] .kb-summary .kb-out div{background:transparent;padding:0 0 18px;border-radius:0}
+html[data-theme] .kb-summary .kb-out div+div{border-top:1px solid #ffffff30;padding-top:18px;padding-bottom:0}
+html[data-theme] .kb-summary .kb-out b{font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:650;color:#fff;line-height:1.2}
+html[data-theme] .kb-summary .kb-out div+div b{font-size:clamp(1.5rem,2.6vw,2rem);color:#e9dcc1}
+html[data-theme] .kb-breakdown{display:flex;justify-content:space-between;gap:12px;font-size:.78rem;color:#e5ebe7}
+html[data-theme] .kb-meter{height:10px;background:#ffffff35;border-radius:20px;overflow:hidden;margin:10px 0 16px}
+html[data-theme] .kb-meter span{display:block;height:100%;background:#d8bd86;border-radius:20px;transition:width .2s}
+html[data-theme] .kb-balance{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.88rem;margin:0 0 24px}
+html[data-theme] .kb-summary .kb-go{background:#f7f4eb;color:#123b30;text-align:center;white-space:normal;padding:14px 12px;margin:0 0 12px}
+html[data-theme] .kb-summary .kb-note{color:#d5dfd8;font-size:.76rem;line-height:1.5}
+@media(max-width:860px){html[data-theme] .kb{grid-template-columns:minmax(0,1fr);gap:20px}html[data-theme] .kb .kb-summary{order:0}}
+@media(max-width:420px){html[data-theme] .kb-row{align-items:flex-start;flex-direction:column}html[data-theme] .kb-seg{width:100%}html[data-theme] .kb-seg button{flex:1;padding-inline:6px}}
