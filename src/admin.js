@@ -8,9 +8,10 @@ import * as TEAM from "./team.js";
 import { send } from "./mail.js";
 import * as J from "./jobs.js";
 import { notifyMatches } from "./tenant.js";
+import * as BA from "./backup-admin.js";
 
 const CLAIM_HASH = "2bb86d708648b3a1aa4ebc6376dc3170a4df6209d927402c5e0c160c83cb4f2e";
-const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["jobs", "Agent jobs"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"]];
+const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["jobs", "Agent jobs"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"], ["backups", "Backups"]];
 
 export async function claim(c) {
   if (!c.user) return redirect("/login?next=/admin/claim");
@@ -35,6 +36,7 @@ export async function admin(c, tab) {
   const { db, user } = c;
   if (!user) return redirect("/login?next=/admin");
   if (!user.admin) return null;
+  if (tab === "backups") return c.req.method === "POST" ? BA.backupsAct(c, shell) : BA.backupsTab(c, shell, BA.doneMsg[c.url.searchParams.get("done")] || "");
   if (c.req.method === "POST") return act(c, tab);
   const q = c.url.searchParams;
   const now = Date.now();

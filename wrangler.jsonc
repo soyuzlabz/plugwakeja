@@ -7,7 +7,9 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Database"] }],
   "observability": { "enabled": true },
   "workers_dev": true,
-  "triggers": { "crons": ["*/5 * * * *"] },
+  "triggers": { "crons": ["*/5 * * * *", "0 0 * * *"] },
+  // Encrypted database backups live here, outside the database itself.
+  "kv_namespaces": [{ "binding": "BACKUPS", "id": "ccc8e8e0fe8e4280bcb2350e78a49edf" }],
   "routes": [
     { "pattern": "plugwakeja.com", "custom_domain": true },
     { "pattern": "www.plugwakeja.com", "custom_domain": true },

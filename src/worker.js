@@ -78,6 +78,11 @@ export default {
   // Every few minutes: move agent jobs along (send queued offers, roll expired rounds, reclaim silent jobs).
   async scheduled(ev, env, ctx) {
     const db = env.DB.get(env.DB.idFromName("main"));
+    // Daily at 00:00 UTC (3 am Nairobi): encrypted full backup to separate storage.
+    if (ev.cron === "0 0 * * *") {
+      if (env.BACKUPS) ctx.waitUntil(db.backupNow({ kind: "daily" }).then((m) => console.log("backup ok", m.id, m.bytes)).catch((e) => console.error("backup failed", e.stack || e)));
+      return;
+    }
     ctx.waitUntil(J.advance({ env, ctx, db }).catch((e) => console.error("jobs advance", e.stack || e)));
   },
 };
