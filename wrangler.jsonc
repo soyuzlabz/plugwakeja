@@ -6,6 +6,11 @@
   "durable_objects": { "bindings": [{ "name": "DB", "class_name": "Database" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Database"] }],
   "observability": { "enabled": true },
+  "previews": {
+    "durable_objects": { "bindings": [{ "name": "DB", "class_name": "Database" }] },
+    // Previews get their own backup store, so a preview can never read or write production backups.
+    "kv_namespaces": [{ "binding": "BACKUPS", "id": "6c3bffbddeae4e8b918e4dff60108687" }]
+  },
   "workers_dev": true,
   "triggers": { "crons": ["*/5 * * * *", "0 0 * * *"] },
   // Encrypted database backups live here, outside the database itself.

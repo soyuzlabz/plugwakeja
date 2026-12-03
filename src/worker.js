@@ -31,10 +31,11 @@ export default {
       ? new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: SITE.appId, sha256_cert_fingerprints: String(env.APP_CERT_SHA256).split(",").map((s) => s.trim()) } }]), { headers: { "content-type": "application/json" } })
       : new Response("Not found", { status: 404 });
     if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${SITE.origin}/sitemap.xml\n`);
-    // Old temporary address -> real domain
-    if (url.hostname.endsWith(".workers.dev")) return Response.redirect(SITE.origin + path + url.search, 301);
-    // Old or alternate domains (e.g. househuntingkenya.com after the move to plugwakeja.com) forward to the main address.
-    if (url.hostname !== new URL(SITE.origin).hostname && !url.hostname.startsWith("localhost") && !url.hostname.startsWith("127.")) return Response.redirect(SITE.origin + path + url.search, 301);
+    // Branch previews have a separate host and database. Keep visitors on the preview
+    // rather than forwarding them to production; old production aliases still redirect.
+    const isPreview = /^[a-z0-9-]+-plugwakeja\.househuntingkenya-help\.workers\.dev$/.test(url.hostname);
+    if (url.hostname.endsWith(".workers.dev") && !isPreview) return Response.redirect(SITE.origin + path + url.search, 301);
+    if (!isPreview && url.hostname !== new URL(SITE.origin).hostname && !url.hostname.startsWith("localhost") && !url.hostname.startsWith("127.")) return Response.redirect(SITE.origin + path + url.search, 301);
     // Canonical host: drop www.
     if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
 
@@ -62,7 +63,7 @@ export default {
       // A preview cookie only counts if it was set after the admin last changed the palette.
       const [cp, cAt] = String(cookie(req, "hh_pal") || "").split(".");
       const cookiePal = PALETTES.includes(cp) && +cAt > (themeCache.palAt || 0) ? cp : "";
-      const pal = PALETTES.includes(qp) ? qp : cookiePal || themeCache.pal || "highland";
+      const pal = PALETTES.includes(qp) ? qp : cookiePal || themeCache.pal || "coast";
       let html = (await r.text()).replaceAll("__PAL__", "pal-" + pal);
       if (pal === "coast") html = html.replaceAll("/img/logo.svg", "/img/logo-coast.svg").replaceAll("/img/logo-dark.svg", "/img/logo-dark-coast.svg").replace('href="/img/favicon.svg"', 'href="/img/favicon-coast.svg"').replace('<meta name="theme-color" content="#1E6B49">', '<meta name="theme-color" content="#1D4FD0">');
       const body = html.replaceAll("__WA_FAB__", waFab(wa, path)).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
@@ -73,6 +74,7 @@ export default {
     }
     for (const [k, v] of Object.entries(SEC)) r.headers.set(k, v);
     if (c.user && (r.headers.get("content-type") || "").includes("text/html")) r.headers.set("cache-control", "private, no-store");
+    if (isPreview) { r.headers.set("x-robots-tag", "noindex, nofollow"); r.headers.set("cache-control", "private, no-store"); }
     return r;
   },
   // Every few minutes: move agent jobs along (send queued offers, roll expired rounds, reclaim silent jobs).
@@ -95,7 +97,7 @@ const WA_HIDE = /^\/(admin|login|signup|logout|post|account|kyc|team|reset|forgo
 function waFab(wa, path) {
   if (!wa || WA_HIDE.test(path)) return "";
   const msg = path.startsWith("/listing/") ? `Hello Plug wa Keja, I'm asking about this home: https://plugwakeja.com${path}` : "Hello Plug wa Keja, ";
-  return `<a class="wa-fab" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Chat with Plug wa Keja on WhatsApp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.300-3.900A8 8 0 1 1 8 19z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Chat on WhatsApp</span></a>`;
+  return `<a class="wa-fab" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Chat with Plug wa Keja on WhatsApp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.300-3.900A8 8 0 1 1 8 19z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Chat on WhatsApp</span></a><script>(()=>{const f=document.currentScript.previousElementSibling,t=document.querySelector(".nairobi-services");if(f&&t&&"IntersectionObserver"in window)new IntersectionObserver((e)=>f.classList.toggle("wa-away",e[0].isIntersecting)).observe(t)})()</script>`;
 }
 async function defaultTheme(db) {
   if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;
@@ -103,7 +105,7 @@ async function defaultTheme(db) {
   const wa = (await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v || "";
   const p = (await db.one("SELECT v FROM settings WHERE k='palette'"))?.v;
   const palAt = +((await db.one("SELECT v FROM settings WHERE k='palette_at'"))?.v || 0);
-  themeCache = { t: THEMES[v] ? v : "vibrant", wa, pal: PALETTES.includes(p) ? p : "highland", palAt, at: Date.now() };
+  themeCache = { t: THEMES[v] ? v : "vibrant", wa, pal: PALETTES.includes(p) ? p : "coast", palAt, at: Date.now() };
   return themeCache.t;
 }
 

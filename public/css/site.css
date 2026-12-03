@@ -978,4 +978,7 @@ body:has(.sticky-cta){padding-bottom:calc(132px + env(safe-area-inset-bottom))!i
 .wa-fab span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 body:has(.sticky-cta) .wa-fab{bottom:calc(144px + env(safe-area-inset-bottom))}
 }
+/* Step aside while the home page service cards (e.g. Get expert help) are on screen, so it never covers them. */
+.wa-fab{transition:opacity .2s ease,transform .2s ease}.wa-fab.wa-away{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px)}
+@media(prefers-reduced-motion:reduce){.wa-fab{transition:none}}
 @media print{.wa-fab{display:none}}
