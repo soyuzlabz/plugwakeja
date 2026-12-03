@@ -331,19 +331,20 @@ upd()})();
 (function(){
  var key='pwk_compare_v1',items=[];
  try{var saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))items=saved.filter(function(x){return x&&typeof x.url==='string'&&x.url.startsWith('/')&&!x.url.startsWith('//')&&typeof x.title==='string';}).slice(0,3);}catch(e){}
- var buttons=Array.from(document.querySelectorAll('.compare-add'));
- if(!buttons.length&&!items.length)return;
+ function buttons(){return Array.from(document.querySelectorAll('.compare-add'));}
+ if(!buttons().length&&!items.length&&!document.getElementById('feed'))return;
  function el(tag,txt,cls){var n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;}
  var bar=el('aside','','compare-bar'),status=el('span'),open=el('button','Compare homes'),clear=el('button','Clear'),notice=el('span','','compare-notice');
  status.setAttribute('aria-live','polite');notice.setAttribute('role','status');open.type=clear.type='button';bar.append(status,open,clear,notice);document.body.append(bar);
  var dialog=el('dialog','','compare-dialog'),head=el('div','','compare-head'),title=el('h2','Compare your homes'),close=el('button','Close'),body=el('div','','compare-body');
  close.type='button';head.append(title,close);dialog.append(head,body);dialog.setAttribute('aria-label','Compare your homes');document.body.append(dialog);
  function get(btn){var c=btn.closest('.card'),a=c.querySelector('a[href]');return {url:a.getAttribute('href'),title:c.querySelector('h3').textContent,price:c.querySelector('.price').textContent,details:c.querySelector('.muted').textContent,fee:c.querySelector('.vfee').textContent,deal:c.dataset.deal};}
- function render(){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}bar.hidden=!items.length;status.textContent=items.length+' of 3 homes selected';open.disabled=items.length<2;buttons.forEach(function(btn){var yes=items.some(function(x){return x.url===get(btn).url;});btn.hidden=false;btn.textContent=yes?'Remove from comparison':'Compare';btn.setAttribute('aria-pressed',String(yes));});}
- buttons.forEach(function(btn){btn.addEventListener('click',function(){var item=get(btn),i=items.findIndex(function(x){return x.url===item.url;});notice.textContent='';if(i>=0)items.splice(i,1);else if(items.length<3)items.push(item);else{notice.textContent='Remove a home before adding another.';return;}render();});});
+ function render(){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}bar.hidden=!items.length;status.textContent=items.length+' of 3 homes selected';open.disabled=items.length<2;buttons().forEach(function(btn){var yes=items.some(function(x){return x.url===get(btn).url;});btn.hidden=false;btn.textContent=yes?'Remove from comparison':'Compare';btn.setAttribute('aria-pressed',String(yes));});}
+ document.addEventListener('click',function(event){var btn=event.target.closest('.compare-add');if(!btn)return;var item=get(btn),i=items.findIndex(function(x){return x.url===item.url;});notice.textContent='';if(i>=0)items.splice(i,1);else if(items.length<3)items.push(item);else{notice.textContent='Remove a home before adding another.';return;}render();});
  clear.onclick=function(){items=[];notice.textContent='';render();};
  close.onclick=function(){dialog.close();};
  open.onclick=function(){body.replaceChildren();var table=el('table'),caption=el('caption','Listing details at the time you selected each home. Open a listing to confirm current availability.');table.append(caption);var tr=el('tr');tr.append(el('th','Property'));items.forEach(function(x){var th=el('th'),a=el('a',x.title);a.href=x.url;th.append(a);tr.append(th);});var thead=el('thead');thead.append(tr);table.append(thead);var tbody=el('tbody');[['Price','price'],['Type & location','details'],['Viewing fee','fee']].forEach(function(row){var tr=el('tr'),th=el('th',row[0]);th.scope='row';tr.append(th);items.forEach(function(x){tr.append(el('td',x[row[1]]||'Not specified'));});tbody.append(tr);});table.append(tbody);body.append(table);dialog.showModal();};
+ var feed=document.getElementById('feed');if(feed&&typeof MutationObserver!=='undefined')new MutationObserver(render).observe(feed,{childList:true});
  render();
 })();
 
