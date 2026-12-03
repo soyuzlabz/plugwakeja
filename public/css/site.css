@@ -889,3 +889,17 @@ body:has(.sticky-cta){padding-bottom:calc(132px + env(safe-area-inset-bottom))!i
 .appbar b{font-size:.92rem}.appbar span{font-size:.78rem;color:var(--muted)}
 .appbar #appbar-x{width:44px;height:44px;border:0;background:transparent;font-size:1.5rem;color:var(--muted);cursor:pointer;flex:none}
 .app-get{font-size:1.1rem;padding:16px 26px}
+
+/* Floating WhatsApp chat button */
+.wa-fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:44;display:flex;align-items:center;gap:8px;background:#1f9d55;color:#fff;text-decoration:none;font-weight:800;font-size:.95rem;padding:12px 18px 12px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(16,60,36,.28);transition:transform .15s,box-shadow .15s}
+.wa-fab:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(16,60,36,.34)}
+.wa-fab,.wa-fab:visited,.wa-fab:hover,.wa-fab span,.wa-fab svg{color:#fff!important}
+.wa-fab:focus-visible{outline:3px solid #E0A93B;outline-offset:3px}
+.wa-fab svg{width:24px;height:24px;flex:none}
+@media(max-width:900px){body:has(.sticky-cta) .wa-fab{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(max-width:860px){
+.wa-fab{width:54px;height:54px;padding:0;justify-content:center;right:16px;bottom:calc(74px + env(safe-area-inset-bottom))}
+.wa-fab span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body:has(.sticky-cta) .wa-fab{bottom:calc(144px + env(safe-area-inset-bottom))}
+}
+@media print{.wa-fab{display:none}}

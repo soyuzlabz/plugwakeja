@@ -78,7 +78,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#1E6B49"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=29">${head}</head><body>
+<link rel="stylesheet" href="/css/site.css?v=30">${head}</head><body>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Check a number</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/movers/">Movers</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
@@ -86,7 +86,7 @@ __FONTS__
 </div></header>
 <div class="appbar no-app" id="appbar" hidden><img src="/img/icon-192.png" alt="" width="40" height="40"><div><b>Plug wa Keja app</b><span>Faster on your phone. Free on Google Play.</span></div><a class="btn btn-sun sm" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dbanner">Get the app</a><button type="button" aria-label="Close" id="appbar-x">×</button></div>
 <main>${body}</main>
-${tabbar}
+__WA_FAB__${tabbar}
 <footer class="foot"><div class="wrap foot-in">
 <div><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO_DARK}</a><p>${SITE.tagline}.</p>
 <p class="safe">Pay viewing fees only to verified agents, and never pay a deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>

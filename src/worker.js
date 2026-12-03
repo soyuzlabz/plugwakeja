@@ -57,7 +57,7 @@ export default {
       let t = THEMES[q] ? q : THEMES[cookie(req, "hh_theme")] ? cookie(req, "hh_theme") : def;
       const wa = themeCache.wa || "";
       const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent("Hello Plug wa Keja, ")}` : "";
-      const body = (await r.text()).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
+      const body = (await r.text()).replaceAll("__WA_FAB__", waFab(wa, path)).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
       r = new Response(body, r);
       if (THEMES[q]) r.headers.append("set-cookie", `hh_theme=${q}; Path=/; Max-Age=2592000; SameSite=Lax`);
     }
@@ -73,6 +73,14 @@ export default {
 };
 
 let themeCache = { t: null, at: 0 };
+
+// Floating WhatsApp chat button. Hidden on sign-in, posting, account, admin and agent-work pages.
+const WA_HIDE = /^\/(admin|login|signup|logout|post|account|kyc|team|reset|forgot|agents\/jobs)(\/|$)/;
+function waFab(wa, path) {
+  if (!wa || WA_HIDE.test(path)) return "";
+  const msg = path.startsWith("/listing/") ? `Hello Plug wa Keja, I'm asking about this home: https://plugwakeja.com${path}` : "Hello Plug wa Keja, ";
+  return `<a class="wa-fab" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" aria-label="Chat with Plug wa Keja on WhatsApp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.300-3.900A8 8 0 1 1 8 19z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span>Chat on WhatsApp</span></a>`;
+}
 async function defaultTheme(db) {
   if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;
   const v = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v;
