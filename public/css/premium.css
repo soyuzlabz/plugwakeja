@@ -291,3 +291,6 @@ html[data-theme] .nairobi-hero .lead{max-width:460px;color:#25302c;text-shadow:0
 @media(max-width:480px){html[data-theme] .nairobi-hero h1{font-size:clamp(1.8rem,7.4vw,2.5rem)}html[data-theme] .hero-heading-line{display:inline}}
 
 html[data-theme] .nairobi-hero .hp-kicker::before{content:none;display:none}html[data-theme] .nairobi-hero .ke-mini-flag{display:inline-block;width:18px;height:12px;vertical-align:middle;margin-right:7px;flex-shrink:0}
+
+/* Animated drive-past with approved static fallback. */
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){html[data-theme] .nairobi-hero .nairobi-motion{background-image:url('/img/nairobi-drive.webp'),url('/img/nairobi-hero.webp?v=2');background-size:auto 100%,cover;background-position:right center,right center;background-repeat:no-repeat;animation:none;transform:none}}
