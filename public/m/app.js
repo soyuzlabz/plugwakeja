@@ -59,7 +59,16 @@ const net = $("#net");
 addEventListener("offline", () => (net.hidden = false));
 addEventListener("online", () => (net.hidden = true));
 if (!navigator.onLine) net.hidden = false;
-async function api(path) {
+const memo = new Map(); // listing lists fetched in the last minute, so switching tabs doesn't wait on the network
+function api(path) {
+  if (!/^\/m\/api\/(search|cards)\?/.test(path)) return apiNet(path);
+  const h = memo.get(path);
+  if (h && Date.now() - h.t < 60000) return h.p;
+  const p = apiNet(path).catch((e) => { memo.delete(path); throw e; });
+  memo.set(path, { t: Date.now(), p });
+  return p;
+}
+async function apiNet(path) {
   const r = await fetch(path, { credentials: "same-origin", headers: { accept: "application/json" } });
   if (!r.ok && r.status !== 404) throw new Error("HTTP " + r.status);
   return r.json();
@@ -91,7 +100,8 @@ async function loadMe(force) {
 async function loadLocs() {
   if (S.locs) return S.locs;
   const c = store.get("pwk_locs", null);
-  if (c && Date.now() - c.at < 86400000) { S.locs = c.items; S.types = c.types; return S.locs; }
+  const fetchLocs = async () => { const d = await api("/m/api/locations"); S.locs = d.items; S.types = d.types; store.set("pwk_locs", { at: Date.now(), items: d.items, types: d.types }); };
+  if (c && c.items) { S.locs = c.items; S.types = c.types; if (Date.now() - c.at > 86400000) fetchLocs().catch(() => {}); return S.locs; }
   try { const d = await api("/m/api/locations"); S.locs = d.items; S.types = d.types; store.set("pwk_locs", { at: Date.now(), items: d.items, types: d.types }); }
   catch { S.locs = c?.items || []; S.types = c?.types || []; }
   return S.locs;
@@ -203,7 +213,7 @@ async function render() {
   const key = hit[3] ? path : null;
   if (key && kept[key]) {
     current = kept[key]; current.el.hidden = false;
-    current.onShow && current.onShow();
+    current.onShow && current.onShow(q);
     const y = current.y || 0;
     scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => scrollY !== y && scrollTo(0, y), 60);
     return;
@@ -216,8 +226,17 @@ async function render() {
   scrollTo(0, 0);
   try { await hit[1](m, q, el, current); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">${ic("help")}<b>Something went wrong</b>Check your connection and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; }
 }
+let tabAt = 0;
+$(".tabs").addEventListener("pointerdown", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || e.button) return;
+  tabAt = Date.now();
+  const u = new URL(a.href, location.href);
+  if (u.pathname !== location.pathname) go(u.href); else scrollTo({ top: 0, behavior: "smooth" });
+});
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href]");
+  if (a && a.closest(".tabs") && Date.now() - tabAt < 1000) { e.preventDefault(); return; }
   if (!a || a.target === "_blank" || e.defaultPrevented) return;
   const u = new URL(a.href, location.href);
   if (u.origin === location.origin && u.pathname.startsWith("/m")) { e.preventDefault(); if (u.pathname + u.search !== location.pathname + location.search) go(u.href); else scrollTo({ top: 0, behavior: "smooth" }); }
@@ -390,7 +409,7 @@ async function searchScreen(m, q, el, me) {
   $("#sreset", el).onclick = () => { setSearch({ q: "", deal: "", type: "", loc: "", beds: "", guests: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }); run(); };
   run();
   if (q.get("focus")) setTimeout(() => $("#sq", el).focus(), 50);
-  me.onShow = () => { $$("[data-save]", el).forEach((b) => b.classList.toggle("on", S.saved.has(+b.dataset.save))); const now = query(); if (now !== me.last) run(); me.last = now; };
+  me.onShow = (q2) => { if (q2 && [...q2.keys()].some((k) => k in S.search)) setSearch(Object.fromEntries([...Object.keys(S.search)].map((k) => [k, q2.get(k) || (k === "sort" ? "new" : "")]))); $$("[data-save]", el).forEach((b) => b.classList.toggle("on", S.saved.has(+b.dataset.save))); const now = query(); if (now !== me.last) run(); me.last = now; };
   me.last = query();
 }
 
@@ -506,9 +525,11 @@ async function needLogin(el, what) {
 async function saved(m, q, el) {
   el.innerHTML = `${top("<h1>Saved</h1>")}<div class="sec"><div class="grid">${skeleton(4)}</div></div>`;
   const me = await needLogin(el, "Saved"); if (!me) return;
+  const draw = () => { const items = (S.me && S.me.saved) || []; el.innerHTML = `${top(`<h1>Saved</h1>`)}<div class="sec">${items.length ? `<div class="grid">${items.map(cardHtml).join("")}</div>` : `<div class="empty">${ic("heart")}<b>No saved properties yet</b>Tap the heart on any property to keep it here.<br><br><a class="btn" href="/m/search">Search properties</a></div>`}</div>`; };
+  draw();
+  const before = JSON.stringify(S.me.saved);
   await loadMe(true);
-  const items = S.me.saved;
-  el.innerHTML = `${top(`<h1>Saved</h1>`)}<div class="sec">${items.length ? `<div class="grid">${items.map(cardHtml).join("")}</div>` : `<div class="empty">${ic("heart")}<b>No saved properties yet</b>Tap the heart on any property to keep it here.<br><br><a class="btn" href="/m/search">Search properties</a></div>`}</div>`;
+  if (S.me && el.isConnected && JSON.stringify(S.me.saved) !== before) draw();
 }
 
 async function recentScreen(m, q, el) {
@@ -541,7 +562,12 @@ ${S.me.mine.map((l) => `<a class="mine" href="/m/p/${l.id}">${l.photo ? `<img sr
 }
 
 async function account(m, q, el) {
-  const me = await loadMe(true);
+  // Draw at once from what we already know, then check for changes once and redraw only if something changed.
+  if (S.me !== undefined && !q.has("_fresh")) {
+    const before = JSON.stringify(S.me);
+    loadMe(true).then(() => { if (el.isConnected && JSON.stringify(S.me) !== before) account(m, new URLSearchParams("_fresh=1"), el); });
+  }
+  const me = await loadMe();
   const item = (href, icon, text, extra = "") => `<a href="${href}">${ic(icon)}<span>${text}</span>${extra}${ic("chev", "chev")}</a>`;
   const services = `<div class="mh">Services</div><div class="menu">
 ${item("/find-an-agent", "users", "Hire an agent")}${item("/moving-request", "truck", "Request a mover")}${item("/mulika-mwizi", "shield", "Mulika Mwizi: check a number")}
@@ -773,5 +799,6 @@ function estateSheet(onPick) {
 // ---------- start ----------
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/m/sw.js", { scope: "/m/" }).catch(() => {});
 render();
-loadMe().then(() => enablePush(false)); // re-register quietly if notifications were allowed before
+loadMe().then(() => enablePush(false));
+(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { api(`/m/api/search?${qs(S.search)}&page=1`).catch(() => {}); loadLocs(); }); // re-register quietly if notifications were allowed before
 })();

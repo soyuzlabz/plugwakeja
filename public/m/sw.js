@@ -1,8 +1,8 @@
 // Plug wa Keja app: keeps the app screens, styles, place names and viewed photos on the phone,
 // so the app opens fast on slow connections and still shows something when offline.
 // Account data, messages and search results always come fresh from the network.
-const V = "pwk-app-v5";
-const SHELL = ["/m/", "/m/app.css?v=2", "/m/app.js?v=5", "/img/logo-coast.svg", "/img/favicon-coast.svg"];
+const V = "pwk-app-v6";
+const SHELL = ["/m/", "/m/app.css?v=3", "/m/app.js?v=6", "/img/logo-coast.svg", "/img/favicon-coast.svg"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("pwk-app-") && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
