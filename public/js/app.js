@@ -317,3 +317,11 @@ document.querySelectorAll('.kb-seg button').forEach(function(b){b.addEventListen
 b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
 if(b.dataset.p)P=+b.dataset.p;if(b.dataset.d)D=+b.dataset.d;keep()})});
 upd()})();
+
+/* Homepage search responds to the visitor's intent without changing search routes. */
+(function(){
+ var form=document.querySelector('.hp-search'),label=document.getElementById('home-search-label');
+ if(!form||!label)return;
+ function sync(){var deal=form.querySelector('input[name="deal"]:checked');var sale=deal&&deal.value==='sale';label.textContent=sale?'Find properties for sale':'Find rentals';var budget=form.querySelector('input[name="max"]');if(budget)budget.placeholder=sale?'Purchase price (KES)':'Monthly rent (KES)';}
+ form.addEventListener('change',sync);sync();
+})();
