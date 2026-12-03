@@ -289,3 +289,5 @@ html[data-theme] .nairobi-hero h1{max-width:100%;font-size:clamp(2.2rem,3.5vw,3.
 html[data-theme] .hero-heading-line{display:block}
 html[data-theme] .nairobi-hero .lead{max-width:460px;color:#25302c;text-shadow:0 0 12px #f7f4eb,0 0 5px #f7f4eb}
 @media(max-width:480px){html[data-theme] .nairobi-hero h1{font-size:clamp(1.8rem,7.4vw,2.5rem)}html[data-theme] .hero-heading-line{display:inline}}
+
+html[data-theme] .nairobi-hero .hp-kicker::before{content:none;display:none}html[data-theme] .nairobi-hero .ke-mini-flag{display:inline-block;width:18px;height:12px;vertical-align:middle;margin-right:7px;flex-shrink:0}
