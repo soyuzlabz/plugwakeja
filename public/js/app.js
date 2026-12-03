@@ -346,3 +346,19 @@ upd()})();
  open.onclick=function(){body.replaceChildren();var table=el('table'),caption=el('caption','Listing details at the time you selected each home. Open a listing to confirm current availability.');table.append(caption);var tr=el('tr');tr.append(el('th','Property'));items.forEach(function(x){var th=el('th'),a=el('a',x.title);a.href=x.url;th.append(a);tr.append(th);});var thead=el('thead');thead.append(tr);table.append(thead);var tbody=el('tbody');[['Price','price'],['Type & location','details'],['Viewing fee','fee']].forEach(function(row){var tr=el('tr'),th=el('th',row[0]);th.scope='row';tr.append(th);items.forEach(function(x){tr.append(el('td',x[row[1]]||'Not specified'));});tbody.append(tr);});table.append(tbody);body.append(table);dialog.showModal();};
  render();
 })();
+
+/* Recently viewed: public listing snapshots, stored only on this device. */
+(function(){
+ var key='pwk_recent_v1',items=[],source=document.getElementById('recent-property'),section=document.getElementById('recent-homes');
+ if(!source&&!section)return;
+ function valid(x){return x&&typeof x.url==='string'&&/^\/(?![\/\\])/.test(x.url)&&typeof x.title==='string'&&Number.isFinite(x.seen)&&Date.now()-x.seen<30*86400000;}
+ try{var raw=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(raw))items=raw.filter(valid).slice(0,6);}catch(e){}
+ function save(){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}}
+ if(source){var d=source.dataset,x={url:d.url,title:d.title,price:d.price,location:d.location,photo:d.photo,seen:Date.now()};if(valid(x)){items=[x].concat(items.filter(function(y){return y.url!==x.url;})).slice(0,6);save();}}
+ if(!section)return;
+ var grid=document.getElementById('recent-grid');
+ function node(tag,txt,cls){var n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;}
+ function render(){grid.replaceChildren();section.hidden=!items.length;items.forEach(function(x){var a=node('a','','recent-card');a.href=x.url;if(typeof x.photo==='string'&&/^\/photo\/[a-zA-Z0-9_-]+$/.test(x.photo)){var img=node('img');img.src=x.photo;img.alt='';img.loading='lazy';a.append(img);}var content=node('div','','recent-content');content.append(node('strong',x.price),node('h3',x.title),node('p',x.location,'muted'));a.append(content);grid.append(a);});}
+ document.getElementById('recent-clear').addEventListener('click',function(){items=[];save();render();});
+ save();render();
+})();
