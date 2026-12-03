@@ -300,3 +300,20 @@ html[data-theme] .nairobi-hero .hp-kicker::before{content:none;display:none}html
 @media(max-width:760px){html[data-theme] .hp-search input:not([type=radio]),html[data-theme] .hp-search select,html[data-theme] .form input:not([type=radio]):not([type=checkbox]),html[data-theme] .form select,html[data-theme] .form textarea{font-size:16px;min-width:0;max-width:100%}html[data-theme] .hp-go,html[data-theme] .card-save button,html[data-theme] .filters .btn{min-height:44px}html[data-theme] .card-save button{min-width:44px}html[data-theme] .card,html[data-theme] .card-b,html[data-theme] .detail>*{min-width:0}html[data-theme] .card h3,html[data-theme] .card .muted{overflow-wrap:anywhere}html[data-theme] .tabbar{padding-bottom:env(safe-area-inset-bottom,0px)}html[data-theme] .sticky-cta{padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}}
 @media(max-width:420px){html[data-theme] .grid{grid-template-columns:minmax(0,1fr);gap:16px}html[data-theme] .card-img{aspect-ratio:16/10}html[data-theme] .card-b{padding:16px}html[data-theme] .card .price{font-size:1.2rem}html[data-theme] .card h3{font-size:1rem}html[data-theme] .card .muted{font-size:.85rem}html[data-theme] .nairobi-hero .hp-kicker{letter-spacing:.05em;font-size:.65rem}}
 @media(hover:none){html[data-theme] .card:hover,html[data-theme] .btn:hover{transform:none}}
+
+html[data-theme] .compare-add{margin:0 12px 12px;width:calc(100% - 24px);min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-weight:650;cursor:pointer}
+html[data-theme] .compare-add[aria-pressed=true]{background:var(--ink);color:white}
+html[data-theme] .compare-bar{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);z-index:90;display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#123b30;color:white;padding:12px 16px;border-radius:14px;box-shadow:0 8px 32px #0003}
+html[data-theme] .compare-bar[hidden],html[data-theme] .compare-add[hidden]{display:none}
+html[data-theme] .compare-bar button,html[data-theme] .compare-head button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#f7f4eb;color:#123b30;font-weight:650}
+html[data-theme] .compare-bar button:disabled{opacity:.5}
+html[data-theme] .compare-notice:empty{display:none}
+html[data-theme] .compare-dialog{margin:auto;width:min(920px,calc(100% - 24px));max-height:85vh;overflow:auto;background:var(--paper);color:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:20px}
+html[data-theme] .compare-dialog::backdrop{background:#102c25aa}
+html[data-theme] .compare-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+html[data-theme] .compare-head h2{font-size:1.5rem;margin:0}
+html[data-theme] .compare-body{overflow-x:auto}
+html[data-theme] .compare-body table{border-collapse:collapse;width:100%;min-width:480px}
+html[data-theme] .compare-body th,html[data-theme] .compare-body td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+html[data-theme] .compare-body caption{caption-side:bottom;text-align:left;font-size:.8rem;padding-top:12px}
+@media(max-width:760px){html[data-theme] .compare-bar{bottom:calc(78px + env(safe-area-inset-bottom,0px));font-size:.82rem}html[data-theme] .compare-dialog{padding:14px}}
