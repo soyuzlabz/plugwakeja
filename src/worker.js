@@ -33,7 +33,7 @@ export default {
     if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${SITE.origin}/sitemap.xml\n`);
     // Branch previews have a separate host and database. Keep visitors on the preview
     // rather than forwarding them to production; old production aliases still redirect.
-    const isPreview = url.hostname.endsWith(".workers.dev") && url.hostname.split(".")[0].includes("--");
+    const isPreview = /^[a-z0-9-]+-plugwakeja\.househuntingkenya-help\.workers\.dev$/.test(url.hostname);
     if (url.hostname.endsWith(".workers.dev") && !isPreview) return Response.redirect(SITE.origin + path + url.search, 301);
     if (!isPreview && url.hostname !== new URL(SITE.origin).hostname && !url.hostname.startsWith("localhost") && !url.hostname.startsWith("127.")) return Response.redirect(SITE.origin + path + url.search, 301);
     // Canonical host: drop www.
@@ -74,6 +74,7 @@ export default {
     }
     for (const [k, v] of Object.entries(SEC)) r.headers.set(k, v);
     if (c.user && (r.headers.get("content-type") || "").includes("text/html")) r.headers.set("cache-control", "private, no-store");
+    if (isPreview) { r.headers.set("x-robots-tag", "noindex, nofollow"); r.headers.set("cache-control", "private, no-store"); }
     return r;
   },
   // Every few minutes: move agent jobs along (send queued offers, roll expired rounds, reclaim silent jobs).
