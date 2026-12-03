@@ -71,7 +71,7 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <div class="kili-links"><a href="/apartments-for-rent/kilimani/"><span>Explore rentals</span><span aria-hidden="true">↗</span></a><a href="/apartments-for-sale/kilimani/"><span>Explore apartments for sale</span><span aria-hidden="true">↗</span></a></div>
 <p class="kili-label">Browse rentals by size</p><div class="kili-sizes"><a href="/apartments-for-rent/kilimani/1-bedroom/">1 bedroom</a><a href="/apartments-for-rent/kilimani/2-bedroom/">2 bedrooms</a><a href="/apartments-for-rent/kilimani/3-bedroom/">3 bedrooms</a></div>
 </div></div></section>
-<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Where do you want to call home?</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
+<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Where do you want to call home?</h2></div><a class="hp-more" href="/locations/">Explore neighbourhoods →</a></div>
 <div class="hp-towns">${towns.map((t, i) => `<a class="t${i % 5}" href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>Know before you go.</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
 <section class="wrap"><div class="hp-cta hp-cta-clean"><div class="hp-cta-txt"><h2>Your property. Someone’s next chapter.</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>
@@ -359,13 +359,14 @@ ${l.deal === "rent" ? `<a href="/blog/hidden-charges-nairobi-rentals/">Extra cha
 
 export async function locationsIndex(c) {
   const locs = await c.db.all("SELECT slug,name,town,town_slug,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
-  const byTown = {};
-  for (const l of locs) (byTown[l.town] ||= []).push(l);
-  const body = `<div class="wrap sec"><h1>Houses for rent and sale across Kenya</h1><p class="lead">Pick a town or estate.</p>
-<div class="loc-index">${Object.entries(byTown).map(([t, ls]) => `<section><h2><a href="/houses-for-rent/${ls[0].town_slug}/">${esc(t)}</a></h2>
-<p>${ls.filter((l) => l.level === "estate").map((l) => `<a href="/houses-for-rent/${l.slug}/">${esc(l.name)}</a>`).join(" · ")}</p>
-<p class="small"><a href="/houses-for-sale/${ls[0].town_slug}/">Houses for sale in ${esc(t)}</a> · <a href="/land-for-sale/${ls[0].town_slug}/">Land for sale</a></p></section>`).join("")}</div></div>`;
-  return page({ title: "All locations", desc: "Browse homes for rent and sale in every major Kenyan town and estate.", body, user: c.user, canonical: "/locations/", origin: c.origin });
+  const counts = await c.db.all("SELECT loc.slug,loc.town_slug,l.deal,COUNT(*) AS n FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE loc.hidden=0 AND "+LIVE+" GROUP BY loc.slug,loc.town_slug,l.deal",Date.now());
+  const byTown = new Map(), townCounts = new Map(), estateCounts = new Map();
+  for(const l of locs){if(!byTown.has(l.town))byTown.set(l.town,[]);byTown.get(l.town).push(l);}
+  for(const x of counts){const k=x.town_slug+":"+x.deal;townCounts.set(k,(townCounts.get(k)||0)+Number(x.n));estateCounts.set(x.slug+":"+x.deal,Number(x.n));}
+  const body = `<div class="wrap sec explorer"><span class="hp-eyebrow">EXPLORE KENYA</span><h1>Where do you want to call home?</h1><p class="lead">Explore towns and estates, and see how many active listings are available today.</p>
+<div class="explorer-tools"><label class="f"><span>Find a town or estate</span><input id="explorer-search" type="search" placeholder="e.g. Kilimani, Ruiru, Nyali"></label><label class="f"><span>Show locations</span><select id="explorer-mode"><option value="all">All locations</option><option value="rent">With rentals</option><option value="sale">With properties for sale</option></select></label></div><p id="explorer-status" role="status"></p>
+<div class="explorer-grid">${Array.from(byTown,([t,ls])=>{const slug=ls[0].town_slug,r=townCounts.get(slug+":rent")||0,s=townCounts.get(slug+":sale")||0;return `<section class="explorer-town" data-town="${esc(t)}" data-rent="${r}" data-sale="${s}"><h2>${esc(t)}</h2><div class="explorer-counts"><a href="/houses-for-rent/${esc(slug)}/">Rent · ${r}</a><a href="/houses-for-sale/${esc(slug)}/">Buy · ${s}</a></div><div class="explorer-estates">${ls.filter(l=>l.level==="estate").map(l=>{const er=estateCounts.get(l.slug+":rent")||0,es=estateCounts.get(l.slug+":sale")||0;return `<div class="explorer-estate" data-name="${esc(l.name)}" data-rent="${er}" data-sale="${es}"><strong>${esc(l.name)}</strong><a href="/houses-for-rent/${esc(l.slug)}/">Rent (${er})</a><a href="/houses-for-sale/${esc(l.slug)}/">Buy (${es})</a></div>`;}).join("")}</div><a class="small" href="/land-for-sale/${esc(slug)}/">Explore land for sale →</a></section>`;}).join("")}</div><p class="muted small">Counts include active, unexpired listings across property types. Availability can change.</p></div>`;
+  return page({title:"Neighbourhood explorer",desc:"Explore Kenyan towns and estates and discover active rental and sale listings.",body,user:c.user,canonical:"/locations/",origin:c.origin});
 }
 
 const INFO = {
