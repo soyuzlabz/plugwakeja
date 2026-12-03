@@ -21,7 +21,7 @@ export async function home(c) {
     ["/search?deal=rent&lister=owner", "Direct from owners"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
-<div class="nairobi-hero"><div class="hp-top"><div>
+<div class="nairobi-hero"><div class="nairobi-motion" aria-hidden="true"></div><div class="hp-top"><div>
 <span class="hp-kicker">PROPERTY · PEOPLE · POSSIBILITIES</span>
 <h1>Plugging Kenyans into better homes</h1>
 <p class="lead">From Nairobi’s skyline to the coast. Find your place in Kenya.</p></div></div>
