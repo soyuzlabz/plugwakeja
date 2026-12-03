@@ -118,7 +118,7 @@ function cardHtml(x) {
 <div class="price">${kes(x.price)}${x.deal === "rent" ? "<small>/mo</small>" : x.deal === "stay" ? "<small>/night</small>" : ""}</div>
 <div class="meta">${esc(x.deal === "stay" ? `${typeLine(x)} · ${x.guests} guest${x.guests > 1 ? "s" : ""}` : typeLine(x))}</div>
 <div class="loc">${ic("pin")}${esc(x.where)}</div>
-<div class="badges">${x.deal === "stay" ? `<span class="bdg">Short stay</span>` : x.fee ? `<span class="bdg fee">Viewing ${kes(x.fee)}</span>` : `<span class="bdg free">Free viewing</span>`}${x.verified ? `<span class="bdg ver">Verified</span>` : ""}</div></a>`;
+<div class="badges">${x.deal === "stay" ? `<span class="bdg">BnB</span>` : x.fee ? `<span class="bdg fee">Viewing ${kes(x.fee)}</span>` : `<span class="bdg free">Free viewing</span>`}${x.verified ? `<span class="bdg ver">Verified</span>` : ""}</div></a>`;
 }
 const skeleton = (n) => Array.from({ length: n }, () => `<div class="card skel"><div class="ph"></div><div class="ln"></div><div class="ln s"></div></div>`).join("");
 
@@ -291,7 +291,7 @@ function filterSheet(onApply) {
   const types = (S.types || []).filter((t) => t.s !== "houses");
   const segs = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${s[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
   const pills = (k, opts) => `<div class="opts" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${s[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
-  const body = () => `${segs("deal", [["", "All"], ["rent", "Rent"], ["sale", "Buy"], ["stay", "Stays"]])}
+  const body = () => `${segs("deal", [["", "All"], ["rent", "Rent"], ["sale", "Buy"], ["stay", "BnB"]])}
 <label class="f"><span>Location</span><button type="button" class="chip" id="floc" style="width:100%;height:46px;border-radius:10px;justify-content:flex-start">${ic("pin")}${esc(locLabel(s.loc))}</button></label>
 <label class="f"><span>Property type</span><select id="ftype"><option value="">Any type</option><option value="houses"${s.type === "houses" ? " selected" : ""}>All homes</option>${types.map((t) => `<option value="${t.s}"${s.type === t.s ? " selected" : ""}>${esc(t.pl)}</option>`).join("")}</select></label>
 <div class="f"><span>Bedrooms</span>${pills("beds", [["", "Any"], ["0", "Studio"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4+"]])}</div>
@@ -328,7 +328,7 @@ async function home(m, q, el, me) {
 <a class="cat" href="/m/search?deal=sale&type=houses"><i>${ic("home")}</i>Buy</a>
 <a class="cat" href="/m/search?type=land"><i>${ic("land")}</i>Land</a>
 <a class="cat" href="/m/search?type=commercial"><i>${ic("shop")}</i>Commercial</a>
-<a class="cat" href="/m/search?deal=stay"><i>${ic("moon")}</i>Stays</a>
+<a class="cat" href="/m/search?deal=stay"><i>${ic("moon")}</i>BnB</a>
 <a class="cat" href="/find-an-agent"><i>${ic("users")}</i>Agents</a>
 <a class="cat" href="/moving-request"><i>${ic("truck")}</i>Movers</a></nav>
 <div class="sec" id="rv" hidden><div class="sec-h"><h2>Recently viewed</h2><a href="/m/recent">See all</a></div><div class="hrow"></div></div>
@@ -359,7 +359,7 @@ async function searchScreen(m, q, el, me) {
 <div class="sec" id="res"><div class="grid"></div><div class="empty" hidden>${ic("search")}<b>No properties match</b>Try another area, a wider price range or fewer filters.<br><br><button class="btn ghost" id="sreset">Reset filters</button></div><button class="more" hidden>Show more</button></div>`;
   const chips = () => {
     const s = S.search;
-    $("#sc", el).innerHTML = [["", "All"], ["rent", "Rent"], ["sale", "Buy"], ["stay", "Short stays"]].map(([v, t]) => `<button class="chip${s.deal === v ? " on" : ""}" data-deal="${v}">${t}</button>`).join("")
+    $("#sc", el).innerHTML = [["", "All"], ["rent", "Rent"], ["sale", "Buy"], ["stay", "BnB"]].map(([v, t]) => `<button class="chip${s.deal === v ? " on" : ""}" data-deal="${v}">${t}</button>`).join("")
       + `<button class="chip${s.loc ? " on" : ""}" id="sloc">${ic("pin")}${esc(locLabel(s.loc))}</button>`
       + (s.type ? `<button class="chip on" data-clear="type">${esc((S.types || []).find((t) => t.s === s.type)?.pl || s.type)} ✕</button>` : "")
       + (s.beds ? `<button class="chip on" data-clear="beds">${s.beds === "0" ? "Studio" : s.beds + (s.beds === "4" ? "+" : "") + " bed"} ✕</button>` : "")
@@ -664,8 +664,8 @@ async function post(m, q, el) {
   const paint = (error = "") => {
     const D = draft;
     let body = "";
-    if (step === 1) body = `<div class="f"><span>I want to</span><div class="seg" id="pdeal"><button type="button" data-v="rent" class="${D.deal === "rent" ? "on" : ""}">Rent it out</button><button type="button" data-v="sale" class="${D.deal === "sale" ? "on" : ""}">Sell it</button><button type="button" data-v="stay" class="${D.deal === "stay" ? "on" : ""}">Short stay</button></div>
-${D.deal === "stay" ? `<p class="small muted" style="margin-top:-6px">A furnished place guests book by the night. Hosts complete a quick ID check before the place goes live.</p>` : ""}</div>
+    if (step === 1) body = `<div class="f"><span>I want to</span><div class="seg" id="pdeal"><button type="button" data-v="rent" class="${D.deal === "rent" ? "on" : ""}">Rent it out</button><button type="button" data-v="sale" class="${D.deal === "sale" ? "on" : ""}">Sell it</button><button type="button" data-v="stay" class="${D.deal === "stay" ? "on" : ""}">BnB</button></div>
+${D.deal === "stay" ? `<p class="small muted" style="margin-top:-6px">A BnB: a furnished place guests book by the night. Hosts complete a quick ID check before the place goes live.</p>` : ""}</div>
 <div class="f"><span>Property type</span><div class="pick" id="ptype">${types.map((t) => `<button type="button" data-v="${t.s}" class="${D.type === t.s ? "on" : ""}">${ic(TI[t.s] || "home")}${esc(t.one)}</button>`).join("")}</div></div>
 <label class="f"><span>I am the</span><select id="plister"><option value="owner"${D.lister === "owner" ? " selected" : ""}>Owner</option><option value="caretaker"${D.lister === "caretaker" ? " selected" : ""}>Caretaker</option><option value="tenant"${D.lister === "tenant" ? " selected" : ""}>Tenant moving out</option><option value="agent"${D.lister === "agent" ? " selected" : ""}>Registered estate agent</option></select></label>`;
     if (step === 2) body = `<div class="f"><span>Where is the property?</span><button type="button" class="chip" id="ploc" style="width:100%;height:48px;border-radius:10px;justify-content:flex-start">${ic("pin")}${esc(D.locName || "Choose estate or area")}</button><small>Choose the estate. Your exact address is never shown publicly.</small></div>`;
