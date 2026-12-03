@@ -9,7 +9,7 @@ export const SITE = {
   company: "Soyuz Developers",
   email: "househuntingkenya.help@gmail.com",
   appId: "com.househuntingkenya.app",
-  play: "https://play.google.com/store/apps/details?id=com.househuntingkenya.app",
+  play: "https://play.google.com/store/apps/details?id=com.plugwakeja.app",
 };
 
 export const TYPES = [
