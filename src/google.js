@@ -74,7 +74,7 @@ export async function appAuth(c) {
   const code = String(c.url.searchParams.get("code") || ""), v = String(c.url.searchParams.get("v") || "");
   const key = `app:${code}:${await sha256(v)}`;
   const row = /^[0-9a-f]{48}$/.test(code) && v.length >= 32 ? await c.db.one("SELECT user_id FROM sessions WHERE token=? AND expires>?", key, Date.now()) : null;
-  await c.db.run("DELETE FROM sessions WHERE token LIKE ? OR (token LIKE 'app:%' AND expires<?)", `app:${code}:%`, Date.now());
+  await c.db.run("DELETE FROM sessions WHERE token=? OR (token>='app:' AND token<'app;' AND expires<?)", key, Date.now());
   if (!row) return redirect("/m/login?err=expired");
   return redirect(safeNext(c.url.searchParams.get("next") || "/m/account"), { "set-cookie": await startSession(c.db, row.user_id, c.secure) });
 }
