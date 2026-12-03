@@ -40,11 +40,11 @@ export async function hostVerify(c) {
   const q = c.url.searchParams;
   const u = q.get("kyc") ? await hostRefresh(c, user.id) : await db.one("SELECT kyc_status, verified FROM users WHERE id=?", user.id);
   if (q.get("kyc") && u?.verified) send(c, { to: user.email, from: "hello", subject: "Your ID check is complete", title: "You are verified as a host",
-    lines: [`Hello ${user.name.split(" ")[0]}, your identity check is complete.`, "Our team now reviews your short-stay listing, usually within a few hours. We will email you when it is live."], cta: ["Open my listings", "/account#listings"] });
+    lines: [`Hello ${user.name.split(" ")[0]}, your identity check is complete.`, "Our team now reviews your BnB listing, usually within a few hours. We will email you when it is live."], cta: ["Open my listings", "/account#listings"] });
   const st = u?.verified ? "approved" : u?.kyc_status || "none";
-  const posted = q.get("posted") ? `<p class="note">Thank you. We have your short-stay listing. ${st === "approved" ? "Our team will review it shortly." : "One more step: hosts complete a quick ID check before their place goes live."}</p>` : "";
+  const posted = q.get("posted") ? `<p class="note">Thank you. We have your BnB listing. ${st === "approved" ? "Our team will review it shortly." : "One more step: hosts complete a quick ID check before their place goes live."}</p>` : "";
   const msg = {
-    approved: "<p><b>You are verified as a host.</b> Your short-stay listings go to our team for a final review, usually within a few hours.</p><p><a class=\"btn btn-sun\" href=\"/account#listings\">Go to my listings</a></p>",
+    approved: "<p><b>You are verified as a host.</b> Your BnB listings go to our team for a final review, usually within a few hours.</p><p><a class=\"btn btn-sun\" href=\"/account#listings\">Go to my listings</a></p>",
     review: "<p>Your ID check is being reviewed. This usually takes less than a day. We will email you when it is done.</p>",
     started: "<p>Your ID check is not finished yet. You can continue or start again.</p>",
     declined: "<p>Your ID check was not approved. You can try again with a clear photo of your ID in good light.</p>",

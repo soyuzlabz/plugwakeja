@@ -18,7 +18,7 @@ export async function home(c) {
   const strip = ["kilimani", "kileleshwa", "westlands", "lavington", "ruaka", "syokimau", "kasarani", "ongata-rongai", "kitengela", "nyali", "milimani", "south-b", "roysambu", "parklands", "embakasi", "karen", "runda", "juja", "ruiru", "langata"];
   const cats = [["apartments", "Apartments", "rent"], ["bedsitters", "Bedsitters", "rent"], ["single-rooms", "Single rooms", "rent"], ["studios", "Studios", "rent"], ["bungalows", "Bungalows", "rent"], ["maisonettes", "Maisonettes", "sale"], ["mansions", "Mansions", "sale"], ["land", "Land & plots", "sale"]];
   const quick = [["/bedsitters-for-rent/", "Bedsitters"], ["/apartments-for-rent/kilimani/1-bedroom/", "1 bed in Kilimani"], ["/search?deal=rent&furnished=1", "Furnished"],
-    ["/search?deal=rent&lister=owner", "Direct from owners"], ["/short-stays/", "Short stays"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
+    ["/search?deal=rent&lister=owner", "Direct from owners"], ["/short-stays/", "BnBs"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="nairobi-hero"><div class="nairobi-motion" aria-hidden="true"></div><div class="hp-top"><div>
@@ -190,14 +190,14 @@ export async function results(c, s) {
   const what = s.beds && s.beds !== "0" ? `${s.beds === "4" ? "4+" : s.beds}-bedroom ${TYPE_PLURAL[s.type].toLowerCase()}` : s.beds === "0" ? "Bedsitters and studios" : TYPE_PLURAL[s.type];
   const where_ = loc ? (loc.level === "town" ? loc.name : `${loc.name}, ${loc.town}`) : "Kenya";
   const stay = s.deal === "stay";
-  const h1 = stay ? `Short stays in ${where_}${s.type !== "houses" ? `: ${TYPE_PLURAL[s.type].toLowerCase()}` : ""}` : `${what} for ${s.deal === "rent" ? "rent" : "sale"} in ${where_}`;
+  const h1 = stay ? `BnBs in ${where_}${s.type !== "houses" ? `: ${TYPE_PLURAL[s.type].toLowerCase()}` : ""}` : `${what} for ${s.deal === "rent" ? "rent" : "sale"} in ${where_}`;
   const desc = stay ? `${total ? plural(total, "furnished place") : "Furnished places"} to stay by the night in ${where_}, listed by ID-checked hosts on ${SITE.brand}.`
     : `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents on ${SITE.brand}.`;
   const estates = loc?.level === "town" ? await db.all("SELECT slug,name FROM locations WHERE town_slug=? AND level='estate' AND hidden=0 ORDER BY name", loc.town_slug) : [];
   const locs = await db.all("SELECT slug,name,town,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
   const filters = `<form class="filters" method="get" action="/search" id="filters">
 <input type="hidden" name="sort" value="${esc(s.sort)}">
-<div class="seg seg-3"><label><input type="radio" name="deal" value="rent"${s.deal === "rent" ? " checked" : ""}><span>Rent</span></label><label><input type="radio" name="deal" value="sale"${s.deal === "sale" ? " checked" : ""}><span>Buy</span></label><label><input type="radio" name="deal" value="stay"${stay ? " checked" : ""}><span>Short stays</span></label></div>
+<div class="seg seg-3"><label><input type="radio" name="deal" value="rent"${s.deal === "rent" ? " checked" : ""}><span>Rent</span></label><label><input type="radio" name="deal" value="sale"${s.deal === "sale" ? " checked" : ""}><span>Buy</span></label><label><input type="radio" name="deal" value="stay"${stay ? " checked" : ""}><span>BnBs</span></label></div>
 ${stay ? `<label class="f"><span>Guests</span><select name="guests">${opts([["", "Any"], ...[1, 2, 3, 4, 5, 6, 8, 10].map((n) => [String(n), n + "+"])], s.guests)}</select></label>` : ""}
 <label class="f"><span>Location</span><select name="loc"><option value="">All of Kenya</option>${groupLocs(locs, s.loc)}</select></label>
 <label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([a, b]) => [a, b]), s.type)}</select></label>
@@ -208,14 +208,14 @@ ${stay ? `<label class="f"><span>Guests</span><select name="guests">${opts([["",
 <details${s.amen.length ? " open" : ""}><summary>Amenities</summary><div class="amen">${AMENITIES.map(([k, t]) => `<label class="chk"><input type="checkbox" name="amen" value="${k}"${s.amen.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div></details>
 <button class="btn btn-sun">Show homes</button></form>`;
   const word = s.deal === "rent" ? "rent" : "buy";
-  const intro = stay ? `<div class="guide"><h2>Short stays in ${esc(where_)}</h2><p>Furnished apartments and homes to book by the night, straight from the host. Every host completes an ID check and our team reviews every place before it goes live. Agree the dates, price and house rules with the host before you pay, never pay before you are sure the place is real, and <a href="/mulika-mwizi">check the host's number on Mulika Mwizi</a>.</p></div>`
+  const intro = stay ? `<div class="guide"><h2>BnBs in ${esc(where_)}</h2><p>Furnished apartments and homes to book by the night, straight from the host. Every host completes an ID check and our team reviews every place before it goes live. Agree the dates, price and house rules with the host before you pay, never pay before you are sure the place is real, and <a href="/mulika-mwizi">check the host's number on Mulika Mwizi</a>.</p></div>`
     : !loc || loc.level === "town" ? `<div class="guide"><h2>${esc(what)} for ${s.deal} in ${esc(where_)}</h2>
 <p>Looking to ${word} in ${esc(where_)}? ${SITE.brand} lists ${esc(what.toLowerCase())} posted by owners, outgoing tenants and EARB-registered agents, and our team checks every listing before it goes live.${estates.length ? ` Popular areas include ${estates.slice(0, 8).map((e) => `<a href="${searchBase(s)}${e.slug}/">${esc(e.name)}</a>`).join(", ")}.` : ""}</p>
 <p>Filter by price, bedrooms, furnishing and amenities such as reliable water, backup power, parking and security. Agents show their viewing fee up front, and you can <a href="/mulika-mwizi">check any phone or M-Pesa number</a> before you pay. Too busy to search? <a href="/find-an-agent">Hire a verified agent</a> to find a home for you, and read our <a href="/blog/">house hunting guides</a>.</p></div>` : "";
   const saved = await isSaved(c, s);
   const pager = total > per ? `<nav class="pager">${s.page > 1 ? `<a href="${searchPath(s, { page: s.page - 1 })}">Previous</a>` : ""}<span>Page ${s.page} of ${Math.ceil(total / per)}</span>${s.page * per < total ? `<a href="${searchPath(s, { page: s.page + 1 })}">Next</a>` : ""}</nav>` : "";
   const sorts = [["new", "Newest"], ["cheap", "Cheapest"], ["dear", "Most expensive"], ["views", "Most viewed"]];
-  const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="${searchBase(s)}">${stay ? "Short stays" : `${esc(TYPE_PLURAL[s.type])} for ${s.deal}`}</a>${loc ? (loc.level === "estate" ? ` › <a href="${searchBase(s)}${loc.town_slug}/">${esc(loc.town)}</a> › ${esc(loc.name)}` : ` › ${esc(loc.name)}`) : ""}</div>
+  const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="${searchBase(s)}">${stay ? "BnBs" : `${esc(TYPE_PLURAL[s.type])} for ${s.deal}`}</a>${loc ? (loc.level === "estate" ? ` › <a href="${searchBase(s)}${loc.town_slug}/">${esc(loc.town)}</a> › ${esc(loc.name)}` : ` › ${esc(loc.name)}`) : ""}</div>
 <div class="wrap results"><aside><button class="btn btn-ghost show-f" onclick="document.getElementById('filters').classList.toggle('open')">Filters</button>${filters}</aside>
 <section id="results"><div class="r-head"><div><h1>${esc(h1)}</h1><p class="muted">${plural(total, stay ? "place" : "home")} found</p></div>
 <div class="sort">${sorts.map(([k, t]) => `<a href="${searchPath(s, { sort: k, page: 1 })}"${s.sort === k ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div></div>
@@ -224,13 +224,13 @@ ${estates.length ? `<div class="chips chips-l">${estates.map((e) => `<a href="${
 <button class="btn btn-ghost sm r-save"${saved ? ' aria-pressed="true"' : ""}>${ICON.bell}${saved ? "Alert on: we email you new matches" : "Save this search and get alerts"}</button></form>
 ${rows.length ? `<button type="button" class="btn btn-ghost sm" id="map-btn" aria-expanded="false">${ICON.pin}Map</button>` : ""}</div>
 ${rows.length ? `<div id="rmap" class="map rmap" hidden></div><script type="application/json" id="pts">${JSON.stringify(rows.map((l) => { const pt = publicPoint(l); return { u: listingUrl(l), t: l.title, p: kes(l.price), lat: pt.lat, lng: pt.lng, x: pt.exact ? 1 : 0 }; })).replace(/</g, "\\u003c")}</script>` : ""}
-${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>${pager}` : empty(stay ? `No short stays in ${esc(where_)} yet. Hosts: list your place free.` : `No ${what.toLowerCase()} for ${s.deal} in ${esc(where_)} yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.slug : ""}">Ask a verified agent to find one</a> <a class="btn btn-ghost" href="/post">List a property here</a>`)}
+${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>${pager}` : empty(stay ? `No BnBs in ${esc(where_)} yet. Hosts: list your place free.` : `No ${what.toLowerCase()} for ${s.deal} in ${esc(where_)} yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.slug : ""}">Ask a verified agent to find one</a> <a class="btn btn-ghost" href="/post">List a property here</a>`)}
 ${loc?.guide ? `<div class="guide"><h2>Living in ${esc(loc.name)}</h2>${esc(loc.guide).replace(/\n/g, "<br>")}</div>` : intro}
 </section></div>`;
   const filtered = s.min || s.max || s.furnished || s.lister || s.guests || (stay && s.type !== "houses") || s.amen.length || s.sort !== "new" || s.page > 1;
   const core = ["houses", "land", "commercial", "apartments", "bedsitters"].includes(s.type) && !s.beds && (!loc || loc.level === "town");
   const cpath = searchPath({ ...s, min: "", max: "", furnished: "", lister: "", guests: "", amen: [], sort: "new", page: 1 });
-  const crumbs = [["Home", "/"], [stay ? "Short stays" : `${TYPE_PLURAL[s.type]} for ${s.deal}`, searchBase(s)]];
+  const crumbs = [["Home", "/"], [stay ? "BnBs" : `${TYPE_PLURAL[s.type]} for ${s.deal}`, searchBase(s)]];
   if (loc) { if (loc.level === "estate") crumbs.push([loc.town, `${searchBase(s)}${loc.town_slug}/`]); crumbs.push([loc.name, `${searchBase(s)}${loc.slug}/`]); }
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: c.origin + u })) };
   return page({ title: h1, desc, body, user, canonical: cpath, noindex: filtered || (!total && !core), origin: c.origin,
@@ -292,7 +292,7 @@ export async function listing(c, id) {
   const ex = (() => { try { return JSON.parse(l.extras || "{}") || {}; } catch { return {}; } })();
   const stay = l.deal === "stay";
   const facts = [
-    ["Type", stay ? `${TYPE_ONE[l.type]} (short stay)` : TYPE_ONE[l.type]],
+    ["Type", stay ? `${TYPE_ONE[l.type]} (BnB)` : TYPE_ONE[l.type]],
     ...(stay ? [["Guests", `Up to ${ex.guests || 1}`], ["Minimum stay", plural(ex.min_nights || 1, "night")], ...(ex.checkin ? [["Check-in", `From ${ex.checkin}`]] : []), ...(ex.checkout ? [["Check-out", `By ${ex.checkout}`]] : [])] : []),
     ...(["land", "commercial"].includes(l.type) ? [] : [["Bedrooms", l.bedrooms || "Bedsitter / studio"], ["Bathrooms", l.bathrooms || "–"], ["Furnished", l.furnished ? "Yes" : "No"]]),
     ["Location", `${l.loc_name}, ${l.town}`],
