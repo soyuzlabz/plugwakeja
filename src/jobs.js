@@ -3,6 +3,7 @@
 import { page, esc, ago, empty, field, opts, SITE } from "./ui.js";
 import { html, redirect } from "./auth.js";
 import { send } from "./mail.js";
+import { hostHook } from "./stays.js";
 
 const MIN = 60000, DAY = 86400000;
 const DEFAULTS = { job_offer_minutes: 30, job_cap: 5, job_contact_hours: 24, founding_limit: 100, founding_days: 90 };
@@ -224,6 +225,7 @@ export async function kycHook(c) {
   const sid = b && typeof b.session_id === "string" ? b.session_id : "";
   const a = sid ? await c.db.one("SELECT user_id FROM agents WHERE kyc_session=?", sid) : null;
   if (a) await kycRefresh(c, a.user_id);
+  else await hostHook(c, sid); // short-stay host checks
   return new Response("ok");
 }
 

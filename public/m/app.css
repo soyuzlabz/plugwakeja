@@ -34,9 +34,9 @@ h1,h2,h3{margin:0;line-height:1.2}
 .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 
 /* categories */
-.cats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:2px 10px 12px}
-.cat{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink);text-align:center}
-.cat i{width:46px;height:46px;border-radius:14px;background:#EAF2FF;color:var(--blue);display:grid;place-items:center}
+.cats{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:2px 8px 12px}
+.cat{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;min-width:0;font-weight:600;color:var(--ink);text-align:center}
+.cat i{width:42px;height:42px;border-radius:14px;background:#EAF2FF;color:var(--blue);display:grid;place-items:center}
 .cat i svg{width:22px;height:22px}
 
 /* sections and grid */

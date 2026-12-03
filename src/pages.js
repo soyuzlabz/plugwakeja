@@ -18,7 +18,7 @@ export async function home(c) {
   const strip = ["kilimani", "kileleshwa", "westlands", "lavington", "ruaka", "syokimau", "kasarani", "ongata-rongai", "kitengela", "nyali", "milimani", "south-b", "roysambu", "parklands", "embakasi", "karen", "runda", "juja", "ruiru", "langata"];
   const cats = [["apartments", "Apartments", "rent"], ["bedsitters", "Bedsitters", "rent"], ["single-rooms", "Single rooms", "rent"], ["studios", "Studios", "rent"], ["bungalows", "Bungalows", "rent"], ["maisonettes", "Maisonettes", "sale"], ["mansions", "Mansions", "sale"], ["land", "Land & plots", "sale"]];
   const quick = [["/bedsitters-for-rent/", "Bedsitters"], ["/apartments-for-rent/kilimani/1-bedroom/", "1 bed in Kilimani"], ["/search?deal=rent&furnished=1", "Furnished"],
-    ["/search?deal=rent&lister=owner", "Direct from owners"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
+    ["/search?deal=rent&lister=owner", "Direct from owners"], ["/short-stays/", "Short stays"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="nairobi-hero"><div class="nairobi-motion" aria-hidden="true"></div><div class="hp-top"><div>
@@ -117,29 +117,37 @@ export function parseSearch(url, segs) {
   const s = { deal: "rent", type: "houses", loc: "", beds: "", min: q.get("min") || "", max: q.get("max") || "", furnished: q.get("furnished") || "",
     lister: q.get("lister") || "", amen: q.getAll("amen"), sort: q.get("sort") || "new", page: Math.max(1, parseInt(q.get("page")) || 1), text: q.get("q") || "" };
   if (segs) {
-    const m = segs[0].match(/^([a-z-]+)-for-(rent|sale)$/);
+    const m = segs[0].match(/^([a-z-]+)-for-(rent|sale|stay)$/);
     s.type = m[1]; s.deal = m[2];
+    if (s.deal === "stay" && Object.hasOwn(TYPE_ONE, q.get("type"))) s.type = q.get("type");
     s.loc = segs[1] || "";
     const b = segs[2]?.match(/^(\d)-bedroom$/);
     if (b) s.beds = b[1];
     if (q.get("beds")) s.beds = q.get("beds");
   } else {
-    s.deal = q.get("deal") === "sale" ? "sale" : "rent";
+    s.deal = ["sale", "stay"].includes(q.get("deal")) ? q.get("deal") : "rent";
     s.type = Object.hasOwn(TYPE_ONE, q.get("type")) ? q.get("type") : "houses";
     s.beds = q.get("beds") || "";
   }
   s.beds = ["","0","1","2","3","4"].includes(s.beds) ? s.beds : "";
   s.min = s.min.replace(/\D/g, "").slice(0, 12); s.max = s.max.replace(/\D/g, "").slice(0, 12);
+  s.guests = s.deal === "stay" ? String(Math.min(16, parseInt(q.get("guests")) || 0) || "") : "";
   return s;
 }
 
+// Short stays live at /short-stays/ (with an optional area), other searches at /<type>-for-<rent|sale>/.
+export const searchBase = (s) => (s.deal === "stay" ? "/short-stays/" : `/${s.type}-for-${s.deal}/`);
+
 export function searchPath(s, extra = {}) {
   const t = { ...s, ...extra };
-  let p = `/${t.type}-for-${t.deal}/`;
+  let p = searchBase(t);
   if (t.loc) p += `${t.loc}/`;
-  if (t.loc && t.beds && t.beds !== "0") p += `${t.beds}-bedroom/`;
+  const stay = t.deal === "stay";
+  if (!stay && t.loc && t.beds && t.beds !== "0") p += `${t.beds}-bedroom/`;
   const q = new URLSearchParams();
-  if (t.beds && (!t.loc || t.beds === "0")) q.set("beds", t.beds);
+  if (stay && t.type !== "houses") q.set("type", t.type);
+  if (t.beds && (stay || !t.loc || t.beds === "0")) q.set("beds", t.beds);
+  if (stay && t.guests) q.set("guests", t.guests);
   for (const k of ["min", "max", "furnished", "lister"]) if (t[k]) q.set(k, t[k]);
   for (const a of t.amen || []) q.append("amen", a);
   if (t.sort && t.sort !== "new") q.set("sort", t.sort);
@@ -161,6 +169,7 @@ export function searchWhere(s, loc) {
   if (s.max) where.push("l.price<=?"), p.push(+s.max);
   if (s.furnished) where.push("l.furnished=1");
   if (LISTER[s.lister]) where.push("l.lister=?"), p.push(s.lister);
+  if (s.guests) where.push("CAST(json_extract(l.extras,'$.guests') AS INTEGER)>=?"), p.push(+s.guests);
   for (const a of s.amen || []) if (AMENITY[a]) where.push("l.amenities LIKE ?"), p.push(`%"${a}"%`);
   return { W: where.join(" AND "), p };
 }
@@ -180,45 +189,49 @@ export async function results(c, s) {
 
   const what = s.beds && s.beds !== "0" ? `${s.beds === "4" ? "4+" : s.beds}-bedroom ${TYPE_PLURAL[s.type].toLowerCase()}` : s.beds === "0" ? "Bedsitters and studios" : TYPE_PLURAL[s.type];
   const where_ = loc ? (loc.level === "town" ? loc.name : `${loc.name}, ${loc.town}`) : "Kenya";
-  const h1 = `${what} for ${s.deal === "rent" ? "rent" : "sale"} in ${where_}`;
-  const desc = `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents on ${SITE.brand}.`;
+  const stay = s.deal === "stay";
+  const h1 = stay ? `Short stays in ${where_}${s.type !== "houses" ? `: ${TYPE_PLURAL[s.type].toLowerCase()}` : ""}` : `${what} for ${s.deal === "rent" ? "rent" : "sale"} in ${where_}`;
+  const desc = stay ? `${total ? plural(total, "furnished place") : "Furnished places"} to stay by the night in ${where_}, listed by ID-checked hosts on ${SITE.brand}.`
+    : `${total ? plural(total, "verified listing") : "Verified listings"} of ${what.toLowerCase()} for ${s.deal} in ${where_}. Posted by owners and registered agents on ${SITE.brand}.`;
   const estates = loc?.level === "town" ? await db.all("SELECT slug,name FROM locations WHERE town_slug=? AND level='estate' AND hidden=0 ORDER BY name", loc.town_slug) : [];
   const locs = await db.all("SELECT slug,name,town,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
   const filters = `<form class="filters" method="get" action="/search" id="filters">
 <input type="hidden" name="sort" value="${esc(s.sort)}">
-<div class="seg"><label><input type="radio" name="deal" value="rent"${s.deal === "rent" ? " checked" : ""}><span>Rent</span></label><label><input type="radio" name="deal" value="sale"${s.deal === "sale" ? " checked" : ""}><span>Buy</span></label></div>
+<div class="seg seg-3"><label><input type="radio" name="deal" value="rent"${s.deal === "rent" ? " checked" : ""}><span>Rent</span></label><label><input type="radio" name="deal" value="sale"${s.deal === "sale" ? " checked" : ""}><span>Buy</span></label><label><input type="radio" name="deal" value="stay"${stay ? " checked" : ""}><span>Short stays</span></label></div>
+${stay ? `<label class="f"><span>Guests</span><select name="guests">${opts([["", "Any"], ...[1, 2, 3, 4, 5, 6, 8, 10].map((n) => [String(n), n + "+"])], s.guests)}</select></label>` : ""}
 <label class="f"><span>Location</span><select name="loc"><option value="">All of Kenya</option>${groupLocs(locs, s.loc)}</select></label>
 <label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([a, b]) => [a, b]), s.type)}</select></label>
 <label class="f"><span>Bedrooms</span><select name="beds">${opts([["", "Any"], ["0", "Bedsitter / studio"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4 or more"]], s.beds)}</select></label>
-<div class="f2"><label class="f"><span>Min KES</span><input name="min" inputmode="numeric" value="${esc(s.min)}"></label><label class="f"><span>Max KES</span><input name="max" inputmode="numeric" value="${esc(s.max)}"></label></div>
+<div class="f2"><label class="f"><span>Min KES${stay ? " a night" : ""}</span><input name="min" inputmode="numeric" value="${esc(s.min)}"></label><label class="f"><span>Max KES${stay ? " a night" : ""}</span><input name="max" inputmode="numeric" value="${esc(s.max)}"></label></div>
 <label class="f"><span>Listed by</span><select name="lister">${opts([["", "Anyone"], ["owner", "Owner (no agent)"], ["caretaker", "Caretaker"], ["tenant", "Outgoing tenant"], ["agent", "Registered agent"]], s.lister)}</select></label>
 <label class="chk"><input type="checkbox" name="furnished" value="1"${s.furnished ? " checked" : ""}> Furnished only</label>
 <details${s.amen.length ? " open" : ""}><summary>Amenities</summary><div class="amen">${AMENITIES.map(([k, t]) => `<label class="chk"><input type="checkbox" name="amen" value="${k}"${s.amen.includes(k) ? " checked" : ""}> ${t}</label>`).join("")}</div></details>
 <button class="btn btn-sun">Show homes</button></form>`;
   const word = s.deal === "rent" ? "rent" : "buy";
-  const intro = !loc || loc.level === "town" ? `<div class="guide"><h2>${esc(what)} for ${s.deal} in ${esc(where_)}</h2>
-<p>Looking to ${word} in ${esc(where_)}? ${SITE.brand} lists ${esc(what.toLowerCase())} posted by owners, outgoing tenants and EARB-registered agents, and our team checks every listing before it goes live.${estates.length ? ` Popular areas include ${estates.slice(0, 8).map((e) => `<a href="/${s.type}-for-${s.deal}/${e.slug}/">${esc(e.name)}</a>`).join(", ")}.` : ""}</p>
+  const intro = stay ? `<div class="guide"><h2>Short stays in ${esc(where_)}</h2><p>Furnished apartments and homes to book by the night, straight from the host. Every host completes an ID check and our team reviews every place before it goes live. Agree the dates, price and house rules with the host before you pay, never pay before you are sure the place is real, and <a href="/mulika-mwizi">check the host's number on Mulika Mwizi</a>.</p></div>`
+    : !loc || loc.level === "town" ? `<div class="guide"><h2>${esc(what)} for ${s.deal} in ${esc(where_)}</h2>
+<p>Looking to ${word} in ${esc(where_)}? ${SITE.brand} lists ${esc(what.toLowerCase())} posted by owners, outgoing tenants and EARB-registered agents, and our team checks every listing before it goes live.${estates.length ? ` Popular areas include ${estates.slice(0, 8).map((e) => `<a href="${searchBase(s)}${e.slug}/">${esc(e.name)}</a>`).join(", ")}.` : ""}</p>
 <p>Filter by price, bedrooms, furnishing and amenities such as reliable water, backup power, parking and security. Agents show their viewing fee up front, and you can <a href="/mulika-mwizi">check any phone or M-Pesa number</a> before you pay. Too busy to search? <a href="/find-an-agent">Hire a verified agent</a> to find a home for you, and read our <a href="/blog/">house hunting guides</a>.</p></div>` : "";
   const saved = await isSaved(c, s);
   const pager = total > per ? `<nav class="pager">${s.page > 1 ? `<a href="${searchPath(s, { page: s.page - 1 })}">Previous</a>` : ""}<span>Page ${s.page} of ${Math.ceil(total / per)}</span>${s.page * per < total ? `<a href="${searchPath(s, { page: s.page + 1 })}">Next</a>` : ""}</nav>` : "";
   const sorts = [["new", "Newest"], ["cheap", "Cheapest"], ["dear", "Most expensive"], ["views", "Most viewed"]];
-  const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${s.type}-for-${s.deal}/">${esc(TYPE_PLURAL[s.type])} for ${s.deal}</a>${loc ? (loc.level === "estate" ? ` › <a href="/${s.type}-for-${s.deal}/${loc.town_slug}/">${esc(loc.town)}</a> › ${esc(loc.name)}` : ` › ${esc(loc.name)}`) : ""}</div>
+  const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="${searchBase(s)}">${stay ? "Short stays" : `${esc(TYPE_PLURAL[s.type])} for ${s.deal}`}</a>${loc ? (loc.level === "estate" ? ` › <a href="${searchBase(s)}${loc.town_slug}/">${esc(loc.town)}</a> › ${esc(loc.name)}` : ` › ${esc(loc.name)}`) : ""}</div>
 <div class="wrap results"><aside><button class="btn btn-ghost show-f" onclick="document.getElementById('filters').classList.toggle('open')">Filters</button>${filters}</aside>
-<section id="results"><div class="r-head"><div><h1>${esc(h1)}</h1><p class="muted">${plural(total, "home")} found</p></div>
+<section id="results"><div class="r-head"><div><h1>${esc(h1)}</h1><p class="muted">${plural(total, stay ? "place" : "home")} found</p></div>
 <div class="sort">${sorts.map(([k, t]) => `<a href="${searchPath(s, { sort: k, page: 1 })}"${s.sort === k ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</div></div>
-${estates.length ? `<div class="chips chips-l">${estates.map((e) => `<a href="/${s.type}-for-${s.deal}/${e.slug}/">${esc(e.name)}</a>`).join("")}</div>` : ""}
+${estates.length ? `<div class="chips chips-l">${estates.map((e) => `<a href="${searchBase(s)}${e.slug}/">${esc(e.name)}</a>`).join("")}</div>` : ""}
 <div class="r-tools"><form method="post" action="/save-search"><input type="hidden" name="path" value="${esc(searchPath(s, { sort: "new", page: 1 }))}"><input type="hidden" name="label" value="${esc(h1 + (s.max ? ", up to " + kes(s.max) : ""))}">
 <button class="btn btn-ghost sm r-save"${saved ? ' aria-pressed="true"' : ""}>${ICON.bell}${saved ? "Alert on: we email you new matches" : "Save this search and get alerts"}</button></form>
 ${rows.length ? `<button type="button" class="btn btn-ghost sm" id="map-btn" aria-expanded="false">${ICON.pin}Map</button>` : ""}</div>
 ${rows.length ? `<div id="rmap" class="map rmap" hidden></div><script type="application/json" id="pts">${JSON.stringify(rows.map((l) => { const pt = publicPoint(l); return { u: listingUrl(l), t: l.title, p: kes(l.price), lat: pt.lat, lng: pt.lng, x: pt.exact ? 1 : 0 }; })).replace(/</g, "\\u003c")}</script>` : ""}
-${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>${pager}` : empty(`No ${what.toLowerCase()} for ${s.deal} in ${esc(where_)} yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.slug : ""}">Ask a verified agent to find one</a> <a class="btn btn-ghost" href="/post">List a property here</a>`)}
+${rows.length ? `<div class="grid">${rows.map(card).join("")}</div>${pager}` : empty(stay ? `No short stays in ${esc(where_)} yet. Hosts: list your place free.` : `No ${what.toLowerCase()} for ${s.deal} in ${esc(where_)} yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.slug : ""}">Ask a verified agent to find one</a> <a class="btn btn-ghost" href="/post">List a property here</a>`)}
 ${loc?.guide ? `<div class="guide"><h2>Living in ${esc(loc.name)}</h2>${esc(loc.guide).replace(/\n/g, "<br>")}</div>` : intro}
 </section></div>`;
-  const filtered = s.min || s.max || s.furnished || s.lister || s.amen.length || s.sort !== "new" || s.page > 1;
+  const filtered = s.min || s.max || s.furnished || s.lister || s.guests || (stay && s.type !== "houses") || s.amen.length || s.sort !== "new" || s.page > 1;
   const core = ["houses", "land", "commercial", "apartments", "bedsitters"].includes(s.type) && !s.beds && (!loc || loc.level === "town");
-  const cpath = searchPath({ ...s, min: "", max: "", furnished: "", lister: "", amen: [], sort: "new", page: 1 });
-  const crumbs = [["Home", "/"], [`${TYPE_PLURAL[s.type]} for ${s.deal}`, `/${s.type}-for-${s.deal}/`]];
-  if (loc) { if (loc.level === "estate") crumbs.push([loc.town, `/${s.type}-for-${s.deal}/${loc.town_slug}/`]); crumbs.push([loc.name, `/${s.type}-for-${s.deal}/${loc.slug}/`]); }
+  const cpath = searchPath({ ...s, min: "", max: "", furnished: "", lister: "", guests: "", amen: [], sort: "new", page: 1 });
+  const crumbs = [["Home", "/"], [stay ? "Short stays" : `${TYPE_PLURAL[s.type]} for ${s.deal}`, searchBase(s)]];
+  if (loc) { if (loc.level === "estate") crumbs.push([loc.town, `${searchBase(s)}${loc.town_slug}/`]); crumbs.push([loc.name, `${searchBase(s)}${loc.slug}/`]); }
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: c.origin + u })) };
   return page({ title: h1, desc, body, user, canonical: cpath, noindex: filtered || (!total && !core), origin: c.origin,
     head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
@@ -276,19 +289,21 @@ export async function listing(c, id) {
     ? `<p class="l-check bad">${ICON.shield}<span>Warning: this lister's number has ${plural(mm.bad, "confirmed scam story", "confirmed scam stories")} on Mulika Mwizi. Do not send money. <a href="/mulika-mwizi?check=${l.u_phone}">See details</a></span></p>`
     : mm.pending ? `<p class="l-check bad">${ICON.shield}<span>This lister's number has a story waiting for review on Mulika Mwizi. Be very careful. <a href="/mulika-mwizi?check=${l.u_phone}">See details</a></span></p>`
     : `<p class="l-check">${ICON.shield}<span>Lister's number checked on Mulika Mwizi: no scam stories. That does not prove it is safe, so view first and pay later.</span></p>`;
+  const ex = (() => { try { return JSON.parse(l.extras || "{}") || {}; } catch { return {}; } })();
+  const stay = l.deal === "stay";
   const facts = [
-    ["Type", TYPE_ONE[l.type]],
+    ["Type", stay ? `${TYPE_ONE[l.type]} (short stay)` : TYPE_ONE[l.type]],
+    ...(stay ? [["Guests", `Up to ${ex.guests || 1}`], ["Minimum stay", plural(ex.min_nights || 1, "night")], ...(ex.checkin ? [["Check-in", `From ${ex.checkin}`]] : []), ...(ex.checkout ? [["Check-out", `By ${ex.checkout}`]] : [])] : []),
     ...(["land", "commercial"].includes(l.type) ? [] : [["Bedrooms", l.bedrooms || "Bedsitter / studio"], ["Bathrooms", l.bathrooms || "–"], ["Furnished", l.furnished ? "Yes" : "No"]]),
     ["Location", `${l.loc_name}, ${l.town}`],
     ["Listed", ago(l.created)],
-    ["Listed by", LISTER[l.lister]],
+    ["Listed by", stay ? "Host" + (l.lister === "agent" ? " (agent)" : "") : LISTER[l.lister]],
     ...(l.deal === "rent" && l.deposit ? [["Deposit", plural(l.deposit, "month") + " rent"]] : []),
-    ["Viewing", l.lister === "agent" && l.viewing_fee ? `${kes(l.viewing_fee)} viewing fee, paid to the agent` : "Free viewing"],
+    ...(stay ? [] : [["Viewing", l.lister === "agent" && l.viewing_fee ? `${kes(l.viewing_fee)} viewing fee, paid to the agent` : "Free viewing"]]),
   ];
-  const ex = (() => { try { return JSON.parse(l.extras || "{}") || {}; } catch { return {}; } })();
   const exRows = [["Water (estimate)", ex.water], ["Garbage", ex.garbage], ["Service charge", ex.service]].filter(([, v]) => v > 0);
   const exSum = exRows.reduce((a, [, v]) => a + v, 0);
-  const cost = l.deal !== "rent" ? "" : `<div class="box cost" data-total="${l.price + exSum}"><h2>True monthly cost</h2>
+  const cost = stay ? (ex.rules ? `<div class="box"><h2>House rules</h2><p>${esc(ex.rules).replace(/\n/g, "<br>")}</p></div>` : "") : l.deal !== "rent" ? "" : `<div class="box cost" data-total="${l.price + exSum}"><h2>True monthly cost</h2>
 <div><span>Rent</span><span>${kes(l.price)}</span></div>${exRows.map(([k, v]) => `<div><span>${k}</span><span>${kes(v)}</span></div>`).join("")}
 <div class="cost-t"><span>Total each month</span><span>${kes(l.price + exSum)}</span></div>
 ${l.deposit ? `<div class="cost-m"><span>Cash to move in (first month + ${plural(l.deposit, "month")} deposit)</span><span>${kes(l.price * (1 + l.deposit))}</span></div>` : ""}
@@ -321,11 +336,11 @@ ${user ? `<form method="post" action="/viewing" class="enq"><input type="hidden"
 ${l.u_phone ? `<div class="reveal"><a class="btn btn-ghost wide" href="tel:+${l.u_phone}">Call +${l.u_phone}</a><a class="btn btn-wa wide" href="https://wa.me/${l.u_phone}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}`;
   const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.town_slug}/">${esc(l.town)}</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.loc_slug}/">${esc(l.loc_name)}</a></div>
 <div class="wrap">${status}${flash}
-${l.status === "live" && l.expires > Date.now() ? `<div hidden id="recent-property" data-url="${esc(listingUrl(l))}" data-title="${esc(l.title)}" data-price="${esc(kes(l.price) + (l.deal === "rent" ? "/month" : ""))}" data-location="${esc(l.loc_name + ", " + l.town)}" data-photo="${photos[0] ? esc("/photo/" + photos[0].id) : ""}"></div>` : ""}
+${l.status === "live" && l.expires > Date.now() ? `<div hidden id="recent-property" data-url="${esc(listingUrl(l))}" data-title="${esc(l.title)}" data-price="${esc(kes(l.price) + (l.deal === "rent" ? "/month" : l.deal === "stay" ? "/night" : ""))}" data-location="${esc(l.loc_name + ", " + l.town)}" data-photo="${photos[0] ? esc("/photo/" + photos[0].id) : ""}"></div>` : ""}
 <div class="gallery" id="gallery">${photos.length ? photos.map((p, i) => `<img src="/photo/${p.id}" alt="${esc(l.title)} photo ${i + 1}"${i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high" decoding="async"'}>`).join("") : `<div class="noimg big">No photos yet</div>`}</div>
 <div class="detail"><div>
 <div class="d-head"><div><span class="tag tag-${l.lister}">${LISTER[l.lister]}</span><h1>${esc(l.title)}</h1><p class="muted">${esc(l.loc_name)}, ${esc(l.town)}</p></div>
-<div class="price big">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div></div>
+<div class="price big">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : l.deal === "stay" ? "<small>/night</small>" : ""}</div></div>
 <dl class="facts">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
 ${cost}
 <h2>About this ${l.type === "land" ? "land" : "property"}</h2><div class="desc">${esc(l.description).replace(/\n/g, "<br>")}</div>
@@ -343,10 +358,10 @@ ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>
 <a href="/blog/house-viewing-checklist-kenya/">What to check when viewing a house</a>
 ${l.deal === "rent" ? `<a href="/blog/hidden-charges-nairobi-rentals/">Extra charges to ask about: water, garbage, service charge</a><a href="/blog/get-rent-deposit-back-kenya/">How to protect your deposit from day one</a>` : `<a href="/blog/land-search-kenya-ardhisasa-steps/">How to do a land search before you buy</a>`}
 <a href="/moving-request">Moving soon? Get quotes from verified movers</a></div></div>
-<div class="sticky-cta"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div><a class="btn btn-sun" href="#contact">${user && user.id === l.user_id ? "Manage" : "Contact"}</a></div>`;
+<div class="sticky-cta"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : l.deal === "stay" ? "<small>/night</small>" : ""}</div><a class="btn btn-sun" href="#contact">${user && user.id === l.user_id ? "Manage" : "Contact"}</a></div>`;
   const ld = { "@context": "https://schema.org", "@type": "Offer", name: l.title, price: l.price, priceCurrency: "KES", url: c.origin + listingUrl(l), image: photos[0] ? `${c.origin}/photo/${photos[0].id}` : undefined };
   return page({
-    title: `${l.title}, ${l.loc_name}`, desc: `${kes(l.price)}${l.deal === "rent" ? " a month" : ""}. ${String(l.description).slice(0, 130)}`, body, user,
+    title: `${l.title}, ${l.loc_name}`, desc: `${kes(l.price)}${l.deal === "rent" ? " a month" : l.deal === "stay" ? " a night" : ""}. ${String(l.description).slice(0, 130)}`, body, user,
     canonical: listingUrl(l), noindex: l.status !== "live", origin: c.origin, ogImage: photos[0] ? `/photo/${photos[0].id}` : "",
     head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`,
   });
@@ -436,6 +451,7 @@ export async function sitemap(c) {
   const towns = await c.db.all("SELECT slug FROM locations WHERE level='town' AND hidden=0");
   for (const t of towns) for (const d of ["rent", "sale"]) urls.push(`/houses-for-${d}/${t.slug}/`);
   for (const t of ["apartments", "bedsitters"]) urls.push(`/${t}-for-rent/`);
+  urls.push("/short-stays/");
   urls.push("/mulika-mwizi", "/movers/", "/moving-request", "/terms", "/privacy", "/contact");
   const ls = await c.db.all(`SELECT id,title,updated FROM listings l WHERE ${LIVE} ORDER BY id DESC LIMIT 20000`, now);
   const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...new Set(urls)].map((u) => `<url><loc>${c.origin}${u}</loc></url>`).join("")}${sitemapUrls(c.origin).join("")}${ls.map((l) => `<url><loc>${c.origin}${listingUrl(l)}</loc><lastmod>${new Date(l.updated).toISOString().slice(0, 10)}</lastmod></url>`).join("")}</urlset>`;

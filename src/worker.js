@@ -1,4 +1,5 @@
 import { currentUser, html, redirect, sameOrigin } from "./auth.js";
+import * as ST from "./stays.js";
 import * as APP from "./app.js";
 import { page, empty, TYPE_ONE, THEMES, themeHead, SITE } from "./ui.js";
 import { cookie } from "./auth.js";
@@ -118,13 +119,14 @@ async function route(c, path) {
   if (path === "/m" || path.startsWith("/m/")) return APP.app(c, path); // mobile app screens and data
   if (path === "/") return html(await P.home(c));
   if (path === "/search") return redirect(await P.searchRedirect(c, c.url));
-  if ((x = m(/^\/([a-z-]+-for-(?:rent|sale))\/(?:([a-z0-9-]+)\/)?(?:(\d-bedroom)\/)?$/))) {
+  if ((x = m(/^\/short-stays\/(?:([a-z0-9-]+)\/)?$/))) x = [x[0], "houses-for-stay", x[1], undefined]; // short stays use the same results page
+  if (x || (x = m(/^\/([a-z-]+-for-(?:rent|sale))\/(?:([a-z0-9-]+)\/)?(?:(\d-bedroom)\/)?$/))) {
     const s = P.parseSearch(c.url, [x[1], x[2], x[3]]);
     if (!TYPE_ONE[s.type]) return null;
     const out = await P.results(c, s);
     return out ? html(out) : null;
   }
-  if ((x = m(/^\/([a-z-]+-for-(?:rent|sale))(\/[a-z0-9-]+)?$/))) return redirect(path + "/" + c.url.search);
+  if ((x = m(/^\/([a-z-]+-for-(?:rent|sale)|short-stays)(\/[a-z0-9-]+)?$/))) return redirect(path + "/" + c.url.search);
   if ((x = m(/^\/listing\/(\d+)(?:-[a-z0-9-]*)?$/))) { const out = await P.listing(c, +x[1]); return out ? html(out) : null; }
   if ((x = m(/^\/photo\/(\d+)$/))) return A.photo(c, +x[1]);
   if (path === "/locations/" || path === "/locations") return html(await P.locationsIndex(c));
@@ -160,6 +162,7 @@ async function route(c, path) {
   if (path === "/agents/requests") return redirect("/agents/jobs");
   if (path === "/agents/jobs") return J.agentJobs(c);
   if (path === "/kyc/start") return J.kycStart(c);
+  if (path === "/host/verify") return ST.hostVerify(c);
   if (path === "/kyc/didit") return J.kycHook(c);
   if (path === "/agents/offer" && M === "POST") return S.agentOffer(c);
   if ((x = m(/^\/agents\/(\d+)$/))) return S.agentProfile(c, +x[1]);

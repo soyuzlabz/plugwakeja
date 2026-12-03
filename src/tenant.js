@@ -112,8 +112,8 @@ export async function notifyMatches(c, listingId) {
   for (const r of rows) {
     if (told.has(r.user_id) || !matches(JSON.parse(r.spec || "{}"), l, loc)) continue;
     told.add(r.user_id);
-    send(c, { to: r.email, subject: `New home in ${loc.name}: ${kes(l.price)}${l.deal === "rent" ? " a month" : ""}`, title: "A new home matches your search",
-      lines: [`Hello ${first(r.name)}, a new home matches “${r.label}”:`, `${l.title}, ${loc.name}. ${kes(l.price)}${l.deal === "rent" ? " a month" : ""}.`, "Good homes go fast. View it before you pay anything."], cta: ["See the home", listingUrl(l)] });
+    send(c, { to: r.email, subject: `New home in ${loc.name}: ${kes(l.price)}${l.deal === "rent" ? " a month" : l.deal === "stay" ? " a night" : ""}`, title: "A new home matches your search",
+      lines: [`Hello ${first(r.name)}, a new home matches “${r.label}”:`, `${l.title}, ${loc.name}. ${kes(l.price)}${l.deal === "rent" ? " a month" : l.deal === "stay" ? " a night" : ""}.`, "Good homes go fast. View it before you pay anything."], cta: ["See the home", listingUrl(l)] });
   }
 }
 

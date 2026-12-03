@@ -48,6 +48,7 @@ const I = {
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   sort: '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
 };
 const ic = (n, cls = "") => `<svg viewBox="0 0 24 24"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${I[n] || ""}</svg>`;
 
@@ -76,7 +77,7 @@ function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = fal
 // ---------- shared state ----------
 const S = {
   me: undefined, saved: new Set(), locs: null, types: null,
-  search: Object.assign({ q: "", deal: "", type: "", loc: "", beds: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }, store.get("pwk_search", {})),
+  search: Object.assign({ q: "", deal: "", type: "", loc: "", beds: "", guests: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }, store.get("pwk_search", {})),
 };
 const recent = { get: () => store.get("pwk_recent", []), add(id) { store.set("pwk_recent", [id, ...recent.get().filter((x) => x !== id)].slice(0, 20)); } };
 async function loadMe(force) {
@@ -112,10 +113,10 @@ function cardHtml(x) {
   return `<a class="card" href="/m/p/${x.id}" data-id="${x.id}">
 <div class="ph">${x.photo ? `<img src="${x.photo}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')">` : `<div class="noph">No photo</div>`}
 <button class="save${S.saved.has(x.id) ? " on" : ""}" data-save="${x.id}" aria-label="Save">${ic("heart")}</button></div>
-<div class="price">${kes(x.price)}${x.deal === "rent" ? "<small>/mo</small>" : ""}</div>
-<div class="meta">${esc(typeLine(x))}</div>
+<div class="price">${kes(x.price)}${x.deal === "rent" ? "<small>/mo</small>" : x.deal === "stay" ? "<small>/night</small>" : ""}</div>
+<div class="meta">${esc(x.deal === "stay" ? `${typeLine(x)} · ${x.guests} guest${x.guests > 1 ? "s" : ""}` : typeLine(x))}</div>
 <div class="loc">${ic("pin")}${esc(x.where)}</div>
-<div class="badges">${x.fee ? `<span class="bdg fee">Viewing ${kes(x.fee)}</span>` : `<span class="bdg free">Free viewing</span>`}${x.verified ? `<span class="bdg ver">Verified</span>` : ""}</div></a>`;
+<div class="badges">${x.deal === "stay" ? `<span class="bdg">Short stay</span>` : x.fee ? `<span class="bdg fee">Viewing ${kes(x.fee)}</span>` : `<span class="bdg free">Free viewing</span>`}${x.verified ? `<span class="bdg ver">Verified</span>` : ""}</div></a>`;
 }
 const skeleton = (n) => Array.from({ length: n }, () => `<div class="card skel"><div class="ph"></div><div class="ln"></div><div class="ln s"></div></div>`).join("");
 
@@ -275,18 +276,19 @@ function locationSheet(value, onPick) {
 // ---------- search state ----------
 const qs = (s) => new URLSearchParams(Object.entries(s).filter(([, v]) => v !== "" && v != null)).toString();
 const setSearch = (o) => { Object.assign(S.search, o); store.set("pwk_search", S.search); };
-const filterCount = () => ["type", "beds", "min", "max", "lister", "viewing", "verified"].filter((k) => S.search[k]).length;
+const filterCount = () => ["type", "beds", "guests", "min", "max", "lister", "viewing", "verified"].filter((k) => S.search[k]).length;
 
 function filterSheet(onApply) {
   const s = { ...S.search };
   const types = (S.types || []).filter((t) => t.s !== "houses");
   const segs = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${s[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
   const pills = (k, opts) => `<div class="opts" data-k="${k}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" class="${s[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
-  const body = () => `${segs("deal", [["", "All"], ["rent", "Rent"], ["sale", "Buy"]])}
+  const body = () => `${segs("deal", [["", "All"], ["rent", "Rent"], ["sale", "Buy"], ["stay", "Stays"]])}
 <label class="f"><span>Location</span><button type="button" class="chip" id="floc" style="width:100%;height:46px;border-radius:10px;justify-content:flex-start">${ic("pin")}${esc(locLabel(s.loc))}</button></label>
 <label class="f"><span>Property type</span><select id="ftype"><option value="">Any type</option><option value="houses"${s.type === "houses" ? " selected" : ""}>All homes</option>${types.map((t) => `<option value="${t.s}"${s.type === t.s ? " selected" : ""}>${esc(t.pl)}</option>`).join("")}</select></label>
 <div class="f"><span>Bedrooms</span>${pills("beds", [["", "Any"], ["0", "Studio"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4+"]])}</div>
-<div class="f2"><label class="f"><span>Min price (KES)</span><input id="fmin" inputmode="numeric" value="${esc(s.min)}" placeholder="No min"></label><label class="f"><span>Max price (KES)</span><input id="fmax" inputmode="numeric" value="${esc(s.max)}" placeholder="No max"></label></div>
+${s.deal === "stay" ? `<div class="f"><span>Guests</span>${pills("guests", [["", "Any"], ["2", "2+"], ["4", "4+"], ["6", "6+"], ["8", "8+"]])}</div>` : ""}
+<div class="f2"><label class="f"><span>Min price (KES${s.deal === "stay" ? "/night" : ""})</span><input id="fmin" inputmode="numeric" value="${esc(s.min)}" placeholder="No min"></label><label class="f"><span>Max price (KES${s.deal === "stay" ? "/night" : ""})</span><input id="fmax" inputmode="numeric" value="${esc(s.max)}" placeholder="No max"></label></div>
 <div class="f"><span>Listed by</span>${pills("lister", [["", "Anyone"], ["owner", "Owner"], ["agent", "Agent"]])}</div>
 <div class="f"><span>Viewing</span>${pills("viewing", [["", "Any"], ["free", "Free viewing"], ["paid", "Paid viewing"]])}</div>
 <label class="chk"><input type="checkbox" id="fver"${s.verified ? " checked" : ""}> Verified listers only (ID checked)</label>
@@ -296,12 +298,12 @@ function filterSheet(onApply) {
   let t;
   const count = async () => { read(); clearTimeout(t); t = setTimeout(async () => { try { const d = await api(`/m/api/search?${qs({ ...s, page: 1 })}`); $("#fgo", sh.el).textContent = `Show ${d.total.toLocaleString("en-KE")} result${d.total === 1 ? "" : "s"}`; } catch {} }, 250); };
   const wire = () => {
-    $$("[data-k]", sh.el).forEach((g) => g.onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; s[g.dataset.k] = b.dataset.v; $$("button", g).forEach((x) => x.classList.toggle("on", x === b)); count(); });
+    $$("[data-k]", sh.el).forEach((g) => g.onclick = (e) => { const b = e.target.closest("[data-v]"); if (!b) return; read(); s[g.dataset.k] = b.dataset.v; if (g.dataset.k === "deal") { if (b.dataset.v !== "stay") s.guests = ""; $("#fb", sh.el).innerHTML = body(); wire(); } else $$("button", g).forEach((x) => x.classList.toggle("on", x === b)); count(); });
     $("#floc", sh.el).onclick = () => locationSheet(s.loc, (v) => { s.loc = v; $("#floc", sh.el).innerHTML = ic("pin") + esc(locLabel(v)); count(); });
     $$("select,input", sh.el).forEach((x) => (x.onchange = count));
   };
   wire(); count();
-  $("#freset", sh.el).onclick = () => { Object.assign(s, { deal: "", type: "", loc: "", beds: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }); $("#fb", sh.el).innerHTML = body(); wire(); count(); };
+  $("#freset", sh.el).onclick = () => { Object.assign(s, { deal: "", type: "", loc: "", beds: "", guests: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }); $("#fb", sh.el).innerHTML = body(); wire(); count(); };
   $("#fgo", sh.el).onclick = () => { read(); setSearch(s); sh.close(onApply); };
 }
 
@@ -318,6 +320,7 @@ async function home(m, q, el, me) {
 <a class="cat" href="/m/search?deal=sale&type=houses"><i>${ic("home")}</i>Buy</a>
 <a class="cat" href="/m/search?type=land"><i>${ic("land")}</i>Land</a>
 <a class="cat" href="/m/search?type=commercial"><i>${ic("shop")}</i>Commercial</a>
+<a class="cat" href="/m/search?deal=stay"><i>${ic("moon")}</i>Stays</a>
 <a class="cat" href="/find-an-agent"><i>${ic("users")}</i>Agents</a>
 <a class="cat" href="/moving-request"><i>${ic("truck")}</i>Movers</a></nav>
 <div class="sec" id="rv" hidden><div class="sec-h"><h2>Recently viewed</h2><a href="/m/recent">See all</a></div><div class="hrow"></div></div>
@@ -348,10 +351,11 @@ async function searchScreen(m, q, el, me) {
 <div class="sec" id="res"><div class="grid"></div><div class="empty" hidden>${ic("search")}<b>No properties match</b>Try another area, a wider price range or fewer filters.<br><br><button class="btn ghost" id="sreset">Reset filters</button></div><button class="more" hidden>Show more</button></div>`;
   const chips = () => {
     const s = S.search;
-    $("#sc", el).innerHTML = [["", "All"], ["rent", "Rent"], ["sale", "Buy"]].map(([v, t]) => `<button class="chip${s.deal === v ? " on" : ""}" data-deal="${v}">${t}</button>`).join("")
+    $("#sc", el).innerHTML = [["", "All"], ["rent", "Rent"], ["sale", "Buy"], ["stay", "Short stays"]].map(([v, t]) => `<button class="chip${s.deal === v ? " on" : ""}" data-deal="${v}">${t}</button>`).join("")
       + `<button class="chip${s.loc ? " on" : ""}" id="sloc">${ic("pin")}${esc(locLabel(s.loc))}</button>`
       + (s.type ? `<button class="chip on" data-clear="type">${esc((S.types || []).find((t) => t.s === s.type)?.pl || s.type)} ✕</button>` : "")
       + (s.beds ? `<button class="chip on" data-clear="beds">${s.beds === "0" ? "Studio" : s.beds + (s.beds === "4" ? "+" : "") + " bed"} ✕</button>` : "")
+      + (s.guests ? `<button class="chip on" data-clear="guests">${s.guests}+ guests ✕</button>` : "")
       + (s.min || s.max ? `<button class="chip on" data-clear="price">${s.min ? kes(s.min) : "Any"} – ${s.max ? kes(s.max) : "any"} ✕</button>` : "")
       + (s.viewing ? `<button class="chip on" data-clear="viewing">${s.viewing === "free" ? "Free viewing" : "Paid viewing"} ✕</button>` : "")
       + (s.lister ? `<button class="chip on" data-clear="lister">${s.lister === "agent" ? "Agents" : "Owners"} ✕</button>` : "")
@@ -367,7 +371,7 @@ async function searchScreen(m, q, el, me) {
   $("#sc", el).onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.id === "sloc") return locationSheet(S.search.loc, (v) => { setSearch({ loc: v }); run(); });
-    if (b.dataset.deal !== undefined) setSearch({ deal: b.dataset.deal });
+    if (b.dataset.deal !== undefined) setSearch({ deal: b.dataset.deal, ...(b.dataset.deal !== "stay" ? { guests: "" } : {}) });
     const c = b.dataset.clear;
     if (c === "price") setSearch({ min: "", max: "" }); else if (c) setSearch({ [c]: "" });
     run();
@@ -375,7 +379,7 @@ async function searchScreen(m, q, el, me) {
   $("#sfb", el).onclick = () => filterSheet(run);
   $("#ss", el).onchange = (e) => { setSearch({ sort: e.target.value }); run(); };
   $("#sf", el).onsubmit = (e) => { e.preventDefault(); setSearch({ q: $("#sq", el).value.trim() }); $("#sq", el).blur(); run(); };
-  $("#sreset", el).onclick = () => { setSearch({ q: "", deal: "", type: "", loc: "", beds: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }); run(); };
+  $("#sreset", el).onclick = () => { setSearch({ q: "", deal: "", type: "", loc: "", beds: "", guests: "", min: "", max: "", lister: "", viewing: "", verified: "", sort: "new" }); run(); };
   run();
   if (q.get("focus")) setTimeout(() => $("#sq", el).focus(), 50);
   me.onShow = () => { $$("[data-save]", el).forEach((b) => b.classList.toggle("on", S.saved.has(+b.dataset.save))); const now = query(); if (now !== me.last) run(); me.last = now; };
@@ -412,7 +416,7 @@ async function detail(m, q, el) {
   recent.add(id);
   if (d.saved) S.saved.add(id);
   const url = "https://plugwakeja.com" + d.url;
-  const unit = d.deal === "rent" ? "<small> /month</small>" : "";
+  const unit = d.deal === "rent" ? "<small> /month</small>" : d.deal === "stay" ? "<small> /night</small>" : "";
   const specs = [d.beds != null && [ic("bed"), d.beds ? `${d.beds} bedroom${d.beds > 1 ? "s" : ""}` : "Studio / bedsitter"], d.baths && [ic("bath"), `${d.baths} bathroom${d.baths > 1 ? "s" : ""}`], d.furnished && [ic("sofa"), "Furnished"], [ic("home"), d.typeName]].filter(Boolean);
   const extras = Object.entries({ Water: d.extras.water, Garbage: d.extras.garbage, "Service charge": d.extras.service }).filter(([, v]) => v > 0);
   const scam = d.scam === "bad" ? `<div class="safe bad">${ic("shield")}<span>This lister's number has confirmed scam reports on Mulika Mwizi. Do not send money. <a href="/mulika-mwizi">Learn more</a></span></div>`
@@ -427,16 +431,18 @@ ${d.status === "taken" ? `<div class="err">This property has been let or sold.</
 <h1 class="d-title">${esc(d.title)}</h1>
 <div class="d-loc">${ic("pin")}${esc(d.where)}</div>
 <div class="specs">${specs.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join("")}</div>
-<div class="d-box"><div class="d-row"><span>Viewing</span><b>${d.fee ? `${kes(d.fee)} fee, paid to the agent` : "Free viewing"}</b></div>
+<div class="d-box">${d.stay ? `<div class="d-row"><span>Guests</span><b>Up to ${d.stay.guests}</b></div><div class="d-row"><span>Minimum stay</span><b>${d.stay.minNights} night${d.stay.minNights > 1 ? "s" : ""}</b></div>${d.stay.checkin ? `<div class="d-row"><span>Check-in</span><b>From ${esc(d.stay.checkin)}</b></div>` : ""}${d.stay.checkout ? `<div class="d-row"><span>Check-out</span><b>By ${esc(d.stay.checkout)}</b></div>` : ""}`
+  : `<div class="d-row"><span>Viewing</span><b>${d.fee ? `${kes(d.fee)} fee, paid to the agent` : "Free viewing"}</b></div>`}
 ${d.deposit ? `<div class="d-row"><span>Deposit</span><b>${d.deposit} month${d.deposit > 1 ? "s" : ""}</b></div>` : ""}
 ${extras.map(([k, v]) => `<div class="d-row"><span>${k}</span><b>${kes(v)}/mo</b></div>`).join("")}
 <div class="d-row"><span>Listed by</span><b>${esc(d.listerName)}</b></div></div>
 ${scam}
 <h3 style="margin:16px 0 6px">Description</h3><div class="d-desc clip" id="dd">${esc(d.description)}</div><button class="link" id="ddm" hidden>Read more</button>
+${d.stay?.rules ? `<h3 style="margin:16px 0 6px">House rules</h3><div class="d-desc">${esc(d.stay.rules)}</div>` : ""}
 ${d.amenities.length ? `<h3 style="margin:16px 0 8px">Amenities</h3><div class="amen">${d.amenities.map((a) => `<span>${esc(a)}</span>`).join("")}</div>` : ""}
 <div class="d-box"><div class="who"><div class="av">${esc((d.agent || d.by || "?")[0])}</div><div><b>${esc(d.agent || d.by)}</b><span class="small muted">${d.agent ? "Verified agent handling viewings" : esc(d.listerName)}${d.verified ? " · ID checked" : ""} · since ${d.since}</span></div></div>
 ${d.agentId ? `<a class="btn ghost wide" style="margin-top:10px;height:42px" href="/agents/${d.agentId}">View agent profile</a>` : ""}</div>
-<div class="safe">${ic("shield")}<span>Never pay a deposit or booking fee before you have viewed the house. Pay a viewing fee only to the verified agent, and only the amount shown. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a></span></div>
+${d.stay ? `<div class="safe">${ic("shield")}<span>Agree the dates, total price and house rules with the host in writing before you pay, and pay only to the host's own number. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a></span></div>` : ""}<div class="safe"${d.stay ? " hidden" : ""}>${ic("shield")}<span>Never pay a deposit or booking fee before you have viewed the house. Pay a viewing fee only to the verified agent, and only the amount shown. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a></span></div>
 <button class="link" id="drep" style="color:var(--muted);font-weight:600">${ic("flag")} Report this listing</button>
 </div>`;
   const gs = $("#gs", el);
@@ -462,13 +468,13 @@ ${d.agentId ? `<a class="btn ghost wide" style="margin-top:10px;height:42px" hre
   if (!d.signedIn) cta.innerHTML = `<a class="btn wide" href="/m/login?next=${next}">${ic("msg")}Sign in to contact</a>`;
   else if (d.mine) cta.innerHTML = `<a class="btn wide" href="/post?edit=${id}">Edit listing</a>`;
   else {
-    const msg = encodeURIComponent(`Hi, I saw your listing "${d.title}" on Plug wa Keja (${url}). Is it still available?`);
+    const msg = encodeURIComponent(d.stay ? `Hi, I saw your place "${d.title}" on Plug wa Keja (${url}). Is it available on these dates: ?` : `Hi, I saw your listing "${d.title}" on Plug wa Keja (${url}). Is it still available?`);
     cta.innerHTML = (d.phone ? `<a class="btn ghost" href="tel:+${d.phone}">${ic("phone")}Call</a><a class="btn wa" href="https://wa.me/${d.phone}?text=${msg}" target="_blank" rel="noopener">${ic("wa")}WhatsApp</a>` : "") + `<button class="btn" id="enq">${ic("msg")}Message</button>`;
   }
   document.body.append(cta); document.body.classList.add("has-cta");
   const enq = $("#enq", cta);
   if (enq) enq.onclick = () => {
-    const s = sheet("Message the lister", `<label class="f"><span>Your message</span><textarea id="em" maxlength="1500">Hi, is this property still available? I would like to book a viewing.</textarea></label><p class="small muted">Your name, phone number and email are shared with the lister so they can reply.</p>`, `<button class="btn wide" id="esend">Send message</button>`);
+    const s = sheet("Message the lister", `<label class="f"><span>Your message</span><textarea id="em" maxlength="1500">${d.stay ? "Hi, is your place available from [date] to [date] for [number] guests?" : "Hi, is this property still available? I would like to book a viewing."}</textarea></label><p class="small muted">Your name, phone number and email are shared with the lister so they can reply.</p>`, `<button class="btn wide" id="esend">Send message</button>`);
     $("#esend", s.el).onclick = async (e) => {
       const msg = $("#em", s.el).value.trim(); if (!msg) return;
       e.target.disabled = true;
@@ -579,7 +585,7 @@ ${login ? `<p class="muted small" style="text-align:center"><a href="/forgot">Fo
 }
 
 // ---------- posting ----------
-const draft = { deal: "rent", type: "", lister: "owner", location_id: "", locName: "", title: "", price: "", deposit: "", bedrooms: "", bathrooms: "1", furnished: false, description: "", earb: "", viewing_fee: "", consent: false, photos: [] };
+const draft = { deal: "rent", guests: "2", min_nights: "1", checkin: "2 pm", checkout: "11 am", rules: "", type: "", lister: "owner", location_id: "", locName: "", title: "", price: "", deposit: "", bedrooms: "", bathrooms: "1", furnished: false, description: "", earb: "", viewing_fee: "", consent: false, photos: [] };
 async function shrink(file) {
   // Phones take big photos. Make them at most 1600 px and well under the 2 MB limit, as JPEG.
   const img = await createImageBitmap(file).catch(() => null);
@@ -605,16 +611,21 @@ async function post(m, q, el) {
   const paint = (error = "") => {
     const D = draft;
     let body = "";
-    if (step === 1) body = `<div class="f"><span>I want to</span><div class="seg" id="pdeal"><button type="button" data-v="rent" class="${D.deal === "rent" ? "on" : ""}">Rent it out</button><button type="button" data-v="sale" class="${D.deal === "sale" ? "on" : ""}">Sell it</button></div></div>
+    if (step === 1) body = `<div class="f"><span>I want to</span><div class="seg" id="pdeal"><button type="button" data-v="rent" class="${D.deal === "rent" ? "on" : ""}">Rent it out</button><button type="button" data-v="sale" class="${D.deal === "sale" ? "on" : ""}">Sell it</button><button type="button" data-v="stay" class="${D.deal === "stay" ? "on" : ""}">Short stay</button></div>
+${D.deal === "stay" ? `<p class="small muted" style="margin-top:-6px">A furnished place guests book by the night. Hosts complete a quick ID check before the place goes live.</p>` : ""}</div>
 <div class="f"><span>Property type</span><div class="pick" id="ptype">${types.map((t) => `<button type="button" data-v="${t.s}" class="${D.type === t.s ? "on" : ""}">${ic(TI[t.s] || "home")}${esc(t.one)}</button>`).join("")}</div></div>
 <label class="f"><span>I am the</span><select id="plister"><option value="owner"${D.lister === "owner" ? " selected" : ""}>Owner</option><option value="caretaker"${D.lister === "caretaker" ? " selected" : ""}>Caretaker</option><option value="tenant"${D.lister === "tenant" ? " selected" : ""}>Tenant moving out</option><option value="agent"${D.lister === "agent" ? " selected" : ""}>Registered estate agent</option></select></label>`;
     if (step === 2) body = `<div class="f"><span>Where is the property?</span><button type="button" class="chip" id="ploc" style="width:100%;height:48px;border-radius:10px;justify-content:flex-start">${ic("pin")}${esc(D.locName || "Choose estate or area")}</button><small>Choose the estate. Your exact address is never shown publicly.</small></div>`;
     if (step === 3) body = `<label class="f"><span>Title</span><input id="ptitle" maxlength="90" value="${esc(D.title)}" placeholder="e.g. Spacious 2 bedroom with parking"></label>
-<label class="f"><span>${D.deal === "rent" ? "Monthly rent (KES)" : "Price (KES)"}</span><input id="pprice" inputmode="numeric" value="${esc(D.price)}" placeholder="e.g. 35000"></label>
+<label class="f"><span>${D.deal === "rent" ? "Monthly rent (KES)" : D.deal === "stay" ? "Price per night (KES)" : "Price (KES)"}</span><input id="pprice" inputmode="numeric" value="${esc(D.price)}" placeholder="e.g. 35000"></label>
 ${D.deal === "rent" ? `<label class="f"><span>Deposit</span><select id="pdep"><option value="">No deposit stated</option>${[1, 2, 3].map((n) => `<option value="${n}"${+D.deposit === n ? " selected" : ""}>${n} month${n > 1 ? "s" : ""}</option>`).join("")}</select></label>` : ""}
 ${land() ? "" : `<div class="f2"><label class="f"><span>Bedrooms</span><select id="pbed">${[["0", "Studio / bedsitter"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5+"]].map(([v, t]) => `<option value="${v}"${D.bedrooms === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
 <label class="f"><span>Bathrooms</span><select id="pbath">${["1", "2", "3", "4"].map((v) => `<option${D.bathrooms === v ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
-<label class="chk"><input type="checkbox" id="pfurn"${D.furnished ? " checked" : ""}> Furnished</label>`}
+${D.deal === "stay" ? "" : `<label class="chk"><input type="checkbox" id="pfurn"${D.furnished ? " checked" : ""}> Furnished</label>`}`}
+${D.deal === "stay" ? `<div class="f2"><label class="f"><span>Guests (max)</span><select id="pg">${["1", "2", "3", "4", "5", "6", "8", "10", "12", "16"].map((v) => `<option${D.guests === v ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+<label class="f"><span>Minimum stay</span><select id="pmin">${[["1", "1 night"], ["2", "2 nights"], ["3", "3 nights"], ["7", "1 week"], ["14", "2 weeks"], ["30", "1 month"]].map(([v, t]) => `<option value="${v}"${D.min_nights === v ? " selected" : ""}>${t}</option>`).join("")}</select></label></div>
+<div class="f2"><label class="f"><span>Check-in from</span><input id="pin" maxlength="10" value="${esc(D.checkin)}"></label><label class="f"><span>Check-out by</span><input id="pout" maxlength="10" value="${esc(D.checkout)}"></label></div>
+<label class="f"><span>House rules (optional)</span><textarea id="prules" maxlength="600" style="min-height:80px" placeholder="e.g. No smoking, no parties, quiet after 10 pm">${esc(D.rules)}</textarea></label>` : ""}
 <label class="f"><span>Description</span><textarea id="pdesc" maxlength="4000" placeholder="Describe the property, water, security, parking and what is nearby.">${esc(D.description)}</textarea><small>At least 30 characters. Phone numbers and links are removed automatically.</small></label>
 ${D.lister === "agent" ? `<label class="f"><span>EARB registration or ID number</span><input id="pearb" value="${esc(D.earb)}"></label><label class="f"><span>Viewing fee (KES, optional)</span><input id="pfee" inputmode="numeric" value="${esc(D.viewing_fee)}" placeholder="0 for free viewing"></label>` : ""}
 ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="checkbox" id="pcons"${D.consent ? " checked" : ""}> The landlord knows I am listing this property.</label>` : ""}`;
@@ -625,7 +636,7 @@ ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="
     if (step === 5) {
       const t = types.find((x) => x.s === D.type);
       body = `<div class="card" style="max-width:320px"><div class="ph">${D.photos[0] ? `<img class="ok" src="${D.photos[0].url}" alt="">` : ""}</div>
-<div class="price">${kes(D.price)}${D.deal === "rent" ? "<small>/mo</small>" : ""}</div><div class="meta">${esc(land() ? t?.one : +D.bedrooms ? `${D.bedrooms} bed ${String(t?.one).toLowerCase()}` : t?.one)}</div><div class="loc">${ic("pin")}${esc(D.locName)}</div></div>
+<div class="price">${kes(D.price)}${D.deal === "rent" ? "<small>/mo</small>" : D.deal === "stay" ? "<small>/night</small>" : ""}</div><div class="meta">${esc(land() ? t?.one : +D.bedrooms ? `${D.bedrooms} bed ${String(t?.one).toLowerCase()}` : t?.one)}</div><div class="loc">${ic("pin")}${esc(D.locName)}</div></div>
 <div class="d-box"><div class="d-row"><span>Title</span><b>${esc(D.title)}</b></div><div class="d-row"><span>Photos</span><b>${D.photos.length}</b></div><div class="d-row"><span>Listed by</span><b>${esc({ owner: "Owner", caretaker: "Caretaker", tenant: "Tenant moving out", agent: "Agent" }[D.lister])}</b></div>${D.lister === "agent" ? `<div class="d-row"><span>Viewing</span><b>${+D.viewing_fee ? kes(D.viewing_fee) : "Free"}</b></div>` : ""}</div>
 <p class="small muted">We check every property before it goes live, usually within a day. You will get an email when it is approved.</p>`;
     }
@@ -638,7 +649,7 @@ ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="
   const read = () => {
     const v = (id) => $(id, el)?.value ?? null, D = draft;
     if (step === 1) D.lister = v("#plister");
-    if (step === 3) { D.title = v("#ptitle").trim(); D.price = v("#pprice").replace(/\D/g, ""); if ($("#pdep", el)) D.deposit = v("#pdep"); if ($("#pbed", el)) { D.bedrooms = v("#pbed"); D.bathrooms = v("#pbath"); D.furnished = $("#pfurn", el).checked; } D.description = v("#pdesc").trim(); if ($("#pearb", el)) { D.earb = v("#pearb").trim(); D.viewing_fee = v("#pfee").replace(/\D/g, ""); } if ($("#pcons", el)) D.consent = $("#pcons", el).checked; }
+    if (step === 3) { D.title = v("#ptitle").trim(); D.price = v("#pprice").replace(/\D/g, ""); if ($("#pdep", el)) D.deposit = v("#pdep"); if ($("#pbed", el)) { D.bedrooms = v("#pbed"); D.bathrooms = v("#pbath"); D.furnished = $("#pfurn", el)?.checked || D.deal === "stay"; } if ($("#pg", el)) { D.guests = v("#pg"); D.min_nights = v("#pmin"); D.checkin = v("#pin").trim(); D.checkout = v("#pout").trim(); D.rules = v("#prules").trim(); } D.description = v("#pdesc").trim(); if ($("#pearb", el)) { D.earb = v("#pearb").trim(); D.viewing_fee = v("#pfee").replace(/\D/g, ""); } if ($("#pcons", el)) D.consent = $("#pcons", el).checked; }
   };
   const check = () => {
     const D = draft;
@@ -657,20 +668,22 @@ ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="
   const goStep = (n) => { step = n; history.replaceState(history.state, "", "/m/post?step=" + n); paint(); scrollTo(0, 0); };
   async function submit() {
     const D = draft, f = new FormData();
-    Object.entries({ lister: D.lister, deal: D.deal, type: D.type, title: D.title, price: D.price, deposit: D.deposit, bedrooms: land() ? 0 : D.bedrooms || 0, bathrooms: land() ? 1 : D.bathrooms, description: D.description, location_id: D.location_id, earb: D.earb, viewing_fee: D.viewing_fee, viewings: "self" })
+    Object.entries({ lister: D.lister, deal: D.deal, type: D.type, title: D.title, price: D.price, deposit: D.deposit, bedrooms: land() ? 0 : D.bedrooms || 0, bathrooms: land() ? 1 : D.bathrooms, description: D.description, location_id: D.location_id, earb: D.earb, viewing_fee: D.viewing_fee, viewings: "self",
+      ...(D.deal === "stay" ? { s_guests: D.guests, s_min: D.min_nights, s_in: D.checkin, s_out: D.checkout, s_rules: D.rules } : {}) })
       .forEach(([k, v]) => f.append(k, v ?? ""));
-    if (D.furnished && !land()) f.append("furnished", "1");
+    if ((D.furnished || D.deal === "stay") && !land()) f.append("furnished", "1");
     if (D.consent) f.append("consent", "1");
     D.photos.forEach((p) => f.append("photos", p.file));
     const b = $("#pn", el); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
     const r = await send("/post", f).catch(() => null);
+    if (r && r.ok && r.url.startsWith("/host/verify")) { Object.assign(D, { type: "", location_id: "", locName: "", title: "", price: "", description: "", rules: "", photos: [] }); location.href = r.url; return; }
     if (r && r.ok && r.url.startsWith("/account")) {
       D.photos.forEach((p) => URL.revokeObjectURL(p.url));
       Object.assign(D, { type: "", location_id: "", locName: "", title: "", price: "", deposit: "", description: "", earb: "", viewing_fee: "", consent: false, photos: [] });
       await loadMe(true); go("/m/mine?posted=1", true); return;
     }
     b.disabled = false; b.textContent = "Submit for review";
-    // A redirect to ID verification (agents) or similar: continue on the website page.
+    // Short-stay hosts who still need the ID check, and anything else the website asks for, continue there.
     if (r && r.ok && !r.url.startsWith("/post")) { location.href = r.url; return; }
     paint(r ? pageError(r.text) || "Could not submit. Check the details and try again." : "No connection. Your details are kept; try again.");
   }
@@ -679,7 +692,7 @@ ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="
     const nxt = async () => { read(); const e = check(); if (e) return paint(e); if (step === 5) return submit(); goStep(step + 1); };
     $("#pn", el).onclick = nxt;
     [$("#pb", el), $("#pb2", el)].forEach((b) => b && (b.onclick = () => { read(); goStep(step - 1); }));
-    $("#pdeal", el) && ($("#pdeal", el).onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { D.deal = b.dataset.v; $$("#pdeal button", el).forEach((x) => x.classList.toggle("on", x === b)); } });
+    $("#pdeal", el) && ($("#pdeal", el).onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { read(); D.deal = b.dataset.v; paint(); } });
     $("#ptype", el) && ($("#ptype", el).onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { D.type = b.dataset.v; $$("#ptype button", el).forEach((x) => x.classList.toggle("on", x === b)); } });
     $("#ploc", el) && ($("#ploc", el).onclick = () => estateSheet((l) => { D.location_id = l.id; D.locName = `${l.name}, ${l.town}`; paint(); }));
     const add = async (files) => {

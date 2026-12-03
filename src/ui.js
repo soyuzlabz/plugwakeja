@@ -81,7 +81,7 @@ __FONTS__
 <link rel="stylesheet" href="/css/site.css?v=32"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="top"><div class="wrap top-in">
 <a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
-<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
+<nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/short-stays/">Short stays</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
 <button class="menu" type="button" aria-controls="nav" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
 <div class="appbar no-app" id="appbar" hidden><img src="/img/icon-192.png" alt="" width="40" height="40"><div><b>Plug wa Keja app</b><span>Faster on your phone. Free on Google Play.</span></div><a class="btn btn-sun sm" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dbanner">Get the app</a><button type="button" aria-label="Close" id="appbar-x">×</button></div>
@@ -90,12 +90,12 @@ __WA_FAB__${tabbar}
 <footer class="foot"><div class="wrap foot-in">
 <div><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO_DARK}</a><p>${SITE.tagline}.</p>
 <p class="safe">Pay viewing fees only to verified agents, and never pay a deposit before you have seen the house and signed an agreement. <a href="/safety">Stay safe</a></p></div>
-<div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
+<div><h4>Find</h4><a href="/houses-for-rent/">Houses for rent</a><a href="/houses-for-sale/">Houses for sale</a><a href="/short-stays/">Short stays</a><a href="/land-for-sale/">Land for sale</a><a href="/locations/">All locations</a></div>
 <div><h4>Get help</h4><a href="/find-an-agent">Hire an agent</a><a href="/movers/">Verified movers</a><a href="/moving-request">Request a move</a><a href="/budget-planner">Budget planner</a><a href="/safety">Avoid scams</a><a href="/mulika-mwizi">Mulika Mwizi: report a scammer</a></div>
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a class="no-app" href="/app">Get the Android app</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=30" defer></script></body></html>`;
+<script src="/js/app.js?v=31" defer></script></body></html>`;
 }
 
 export const THEMES = {
@@ -107,7 +107,7 @@ export function card(l) {
   const photo = l.cover ? `<img src="/photo/${l.cover}" alt="" loading="lazy" decoding="async">` : `<div class="noimg">No photo yet</div>`;
   const beds = l.type === "land" || l.type === "commercial" ? TYPE_ONE[l.type] : l.bedrooms == 0 ? TYPE_ONE[l.type] : `${l.bedrooms} bed ${TYPE_ONE[l.type]?.toLowerCase()}`;
   return `<article class="card" data-price="${l.price}" data-deal="${l.deal}"><form method="post" action="/favourite" class="card-save"><input type="hidden" name="listing" value="${l.id}"><button data-save="${l.id}" aria-label="Save this home" aria-pressed="false">${ICON.heart}</button></form><a href="${listingUrl(l)}"><div class="card-img">${photo}<span class="tag tag-${l.lister}">${LISTER[l.lister] || ""}</span></div>
-<div class="card-b"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div>
+<div class="card-b"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : l.deal === "stay" ? "<small>/night</small>" : ""}</div>
 <h3>${esc(l.title)}</h3><p class="muted">${esc(beds)} · ${esc(l.loc_name)}, ${esc(l.town)}</p><p class="vfee">${l.lister === "agent" && l.viewing_fee ? `Viewing fee ${kes(l.viewing_fee)}` : "Free viewing"}</p></div></a><button type="button" class="compare-add" hidden aria-pressed="false">Compare</button></article>`;
 }
 

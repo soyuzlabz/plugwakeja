@@ -6,7 +6,7 @@ import { previewSeed } from "./preview-seed.js";
 import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
-const CARD = `l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.featured,
+const CARD = `l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.featured,json_extract(l.extras,'$.guests') AS guests,
   loc.name AS loc_name,loc.town,loc.county,u.verified AS u_verified`;
 const FROM = "FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id)";
 const PER = 20;
@@ -16,16 +16,18 @@ const SHORT = { "cache-control": "public, max-age=60" };
 
 const card = (l) => ({
   id: l.id, title: l.title, price: l.price, deal: l.deal, type: l.type, typeName: TYPE_ONE[l.type] || l.type, beds: l.bedrooms,
-  lister: l.lister, listerName: LISTER[l.lister], photo: l.cover ? `/photo/${l.cover}` : null,
-  where: `${l.loc_name}, ${l.town}`, fee: l.lister === "agent" && l.viewing_fee ? l.viewing_fee : 0, verified: !!l.u_verified,
-  featured: !!l.featured, created: l.created,
+  lister: l.lister, listerName: l.deal === "stay" ? "Host" : LISTER[l.lister], photo: l.cover ? `/photo/${l.cover}` : null,
+  where: `${l.loc_name}, ${l.town}`, fee: l.deal !== "stay" && l.lister === "agent" && l.viewing_fee ? l.viewing_fee : 0, verified: !!l.u_verified,
+  featured: !!l.featured, created: l.created, guests: l.deal === "stay" ? l.guests || 1 : undefined,
 });
 
 // Search: the website's filters plus text, county, free/paid viewing and verified listers.
 function where(q) {
   const w = [LIVE], p = [Date.now()];
   const deal = q.get("deal");
-  if (deal === "rent" || deal === "sale") w.push("l.deal=?"), p.push(deal);
+  if (["rent", "sale", "stay"].includes(deal)) w.push("l.deal=?"), p.push(deal);
+  const guests = Math.min(16, parseInt(q.get("guests")) || 0);
+  if (guests) w.push("CAST(json_extract(l.extras,'$.guests') AS INTEGER)>=?"), p.push(guests);
   const type = q.get("type") || "";
   if (type === "houses") w.push(`l.type IN (${HOME_TYPES.map(() => "?").join(",")})`), p.push(...HOME_TYPES);
   else if (TYPE_ONE[type]) w.push("l.type=?"), p.push(type);
@@ -42,8 +44,8 @@ function where(q) {
   if (lister === "owner") w.push("l.lister IN ('owner','caretaker','tenant')");
   else if (lister === "agent") w.push("l.lister='agent'");
   const view = q.get("viewing") || "";
-  if (view === "free") w.push("(l.lister<>'agent' OR COALESCE(l.viewing_fee,0)=0)");
-  else if (view === "paid") w.push("l.lister='agent' AND COALESCE(l.viewing_fee,0)>0");
+  if (view === "free") w.push("l.deal<>'stay' AND (l.lister<>'agent' OR COALESCE(l.viewing_fee,0)=0)");
+  else if (view === "paid") w.push("l.deal<>'stay' AND l.lister='agent' AND COALESCE(l.viewing_fee,0)>0");
   if (q.get("verified") === "1") w.push("u.verified=1");
   const text = String(q.get("q") || "").trim().slice(0, 60);
   if (text) {
@@ -89,9 +91,10 @@ async function detail(c, id) {
     expired: l.status === "live" && l.expires < Date.now(), url: listingUrl(l),
     where: `${l.loc_name}, ${l.town}`, county: l.county, photos: photos.map((p) => `/photo/${p.id}`),
     beds: land ? null : l.bedrooms, baths: land ? null : l.bathrooms, furnished: land ? null : !!l.furnished,
-    deposit: l.deal === "rent" ? l.deposit || 0 : 0, extras: { water: ex.water || 0, garbage: ex.garbage || 0, service: ex.service || 0 },
+    deposit: l.deal === "rent" ? l.deposit || 0 : 0, extras: l.deal === "rent" ? { water: ex.water || 0, garbage: ex.garbage || 0, service: ex.service || 0 } : {},
+    stay: l.deal === "stay" ? { guests: ex.guests || 1, minNights: ex.min_nights || 1, checkin: ex.checkin || "", checkout: ex.checkout || "", rules: ex.rules || "" } : null,
     description: l.description, amenities: JSON.parse(l.amenities || "[]").map((a) => AMENITY[a] || a),
-    lister: l.lister, listerName: LISTER[l.lister], fee: l.lister === "agent" && l.viewing_fee ? l.viewing_fee : 0,
+    lister: l.lister, listerName: l.deal === "stay" ? "Host" : LISTER[l.lister], fee: l.deal !== "stay" && l.lister === "agent" && l.viewing_fee ? l.viewing_fee : 0,
     by: l.u_company || l.u_name, agent: l.ag_name || null, agentId: l.agent_id || null,
     verified: !!(l.agent_id ? l.ag_verified : l.u_verified), since: new Date(l.u_created).getFullYear(), created: l.created,
     scam: mm ? (mm.bad ? "bad" : mm.pending ? "pending" : "clear") : null,

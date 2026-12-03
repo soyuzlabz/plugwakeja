@@ -202,8 +202,12 @@ const PAL = document.documentElement.classList.contains("pal-coast") ? { c: "#1D
     const v = (form.querySelector("[name=lister]:checked") || {}).value;
     $$("[data-show]", form).forEach((el) => el.classList.toggle("on", el.dataset.show === v));
     $$("[data-hide]", form).forEach((el) => { el.hidden = el.dataset.hide === v; });
+    // Short-stay fields only for short stays; monthly charges and deposit only for rentals.
+    const d = (form.querySelector("[name=deal]:checked") || {}).value;
+    $$("[data-deal]", form).forEach((el) => { el.hidden = el.dataset.deal !== d; });
+    const dep = form.querySelector("[name=deposit]"); if (dep) dep.closest(".f").hidden = d !== "rent";
   };
-  form.addEventListener("change", (e) => { if (e.target.name === "lister") sync(); });
+  form.addEventListener("change", (e) => { if (e.target.name === "lister" || e.target.name === "deal") sync(); });
   sync();
 
   // Pin picker

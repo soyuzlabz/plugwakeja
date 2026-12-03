@@ -139,14 +139,19 @@ ${field("Add photos", `<input type="file" name="photos" accept="image/*" multipl
 <div data-show="agent">${field("Viewing fee (KES)", `<input name="viewing_fee" inputmode="numeric" value="${esc(l.viewing_fee ?? "")}" placeholder="0 for free viewing">`, "You set this. It is shown on the listing so tenants know the cost before they call.")}</div>
 <div data-show="tenant"><label class="chk"><input type="checkbox" name="consent" value="1"${l.consent ? " checked" : ""}> The landlord or caretaker knows I am listing this house.</label></div>
 <div data-show="caretaker"><label class="chk"><input type="checkbox" name="consent" value="1"${l.consent ? " checked" : ""}> The owner knows I am listing this house.</label></div>
-<div class="seg"><label><input type="radio" name="deal" value="rent"${l.deal !== "sale" ? " checked" : ""}><span>For rent</span></label><label><input type="radio" name="deal" value="sale"${l.deal === "sale" ? " checked" : ""}><span>For sale</span></label></div>
+<div class="seg seg-3"><label><input type="radio" name="deal" value="rent"${!["sale", "stay"].includes(l.deal) ? " checked" : ""}><span>For rent</span></label><label><input type="radio" name="deal" value="sale"${l.deal === "sale" ? " checked" : ""}><span>For sale</span></label><label><input type="radio" name="deal" value="stay"${l.deal === "stay" ? " checked" : ""}><span>Short stay</span></label></div>
+<div data-deal="stay"><p class="small muted">Short stays are furnished places guests book by the night. Hosts complete a quick ID check before the place goes live.</p>
+<div class="f2">${field("Guests (maximum)", `<select name="s_guests">${opts([1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16].map((n) => [n, n]), xs.guests || 2)}</select>`)}
+${field("Minimum stay", `<select name="s_min">${opts([[1, "1 night"], [2, "2 nights"], [3, "3 nights"], [7, "1 week"], [14, "2 weeks"], [30, "1 month"]], xs.min_nights || 1)}</select>`)}</div>
+<div class="f2">${field("Check-in from", `<input name="s_in" maxlength="10" value="${esc(xs.checkin || "2 pm")}">`)}${field("Check-out by", `<input name="s_out" maxlength="10" value="${esc(xs.checkout || "11 am")}">`)}</div>
+${field("House rules (optional)", `<textarea name="s_rules" rows="3" maxlength="600" placeholder="e.g. No smoking, no parties, quiet after 10 pm, ID needed at check-in">${esc(xs.rules || "")}</textarea>`)}</div>
 ${field("Type", `<select name="type" required>${opts(TYPES.filter(([s]) => s !== "houses").map(([s, , one]) => [s, one]), l.type || "apartments")}</select>`)}
-<div class="f2">${field("Price (KES)", `<input name="price" inputmode="numeric" required value="${esc(l.price || "")}">`, "Monthly rent, or full selling price.")}
+<div class="f2">${field("Price (KES)", `<input name="price" inputmode="numeric" required value="${esc(l.price || "")}">`, "Monthly rent, full selling price, or price per night for short stays.")}
 ${field("Deposit (rentals)", `<select name="deposit">${opts([[0, "Not stated"], [1, "1 month rent"], [2, "2 months rent"], [3, "3 months rent"]], l.deposit ?? 1)}</select>`)}</div>
 <div class="f2">${field("Bedrooms", `<select name="bedrooms">${opts([[0, "Bedsitter / studio / none"], [1, 1], [2, 2], [3, 3], [4, 4], [5, "5+"]], l.bedrooms ?? 1)}</select>`)}
 ${field("Bathrooms", `<select name="bathrooms">${opts([[1, 1], [2, 2], [3, 3], [4, "4+"]], l.bathrooms ?? 1)}</select>`)}</div>
 <label class="chk"><input type="checkbox" name="furnished" value="1"${l.furnished ? " checked" : ""}> Furnished</label>
-<div class="f"><span>Other monthly charges for rentals (optional)</span><div class="f3">${[["water", "Water"], ["garbage", "Garbage"], ["service", "Service charge"]].map(([k, t]) => `<label class="f"><span class="small">${t}</span><input name="x_${k}" inputmode="numeric" placeholder="KES" value="${esc(xs[k] || "")}"></label>`).join("")}</div>
+<div class="f" data-deal="rent"><span>Other monthly charges for rentals (optional)</span><div class="f3">${[["water", "Water"], ["garbage", "Garbage"], ["service", "Service charge"]].map(([k, t]) => `<label class="f"><span class="small">${t}</span><input name="x_${k}" inputmode="numeric" placeholder="KES" value="${esc(xs[k] || "")}"></label>`).join("")}</div>
 <small>Tenants see the true monthly cost. Listings with clear costs get more serious enquiries.</small></div></fieldset>
 <fieldset data-step="3" data-name="The details"><legend>The details</legend>
 ${field("Title", `<input name="title" required maxlength="90" value="${esc(l.title || "")}" placeholder="e.g. Spacious 2 bedroom with balcony near Yaya Centre">`)}
@@ -182,14 +187,15 @@ export async function postSave(c) {
     if (!old || (old.user_id !== user.id && !user.admin)) return redirect("/account");
   }
   const v = {
-    id, lister: LISTER[g("lister")] ? g("lister") : "owner", deal: g("deal") === "sale" ? "sale" : "rent",
+    id, lister: LISTER[g("lister")] ? g("lister") : "owner", deal: ["sale", "stay"].includes(g("deal")) ? g("deal") : "rent",
     type: TYPE_ONE[g("type")] && g("type") !== "houses" ? g("type") : "apartments", title: g("title").slice(0, 90),
     price: parseInt(g("price").replace(/\D/g, "")) || 0, bedrooms: Math.min(5, +g("bedrooms") || 0), bathrooms: Math.min(4, +g("bathrooms") || 1),
     furnished: f.get("furnished") ? 1 : 0, description: g("description").slice(0, 4000), location_id: +g("location_id") || 0,
     lat: parseFloat(g("lat")), lng: parseFloat(g("lng")), exact_pin: 0, earb: g("earb").slice(0, 40), viewing_fee: g("lister") === "agent" ? parseInt(g("viewing_fee").replace(/\D/g, "")) || 0 : null, consent: f.get("consent") ? 1 : 0,
     extras: Object.fromEntries(["water", "garbage", "service"].map((k) => [k, Math.min(500000, parseInt(g("x_" + k).replace(/\D/g, "")) || 0)])),
     want_agent: !id && g("viewings") === "agent" && g("lister") !== "agent" ? 1 : 0,
-    deposit: g("deal") === "sale" ? null : Math.min(3, +g("deposit") || 0) || null,
+    deposit: g("deal") !== "rent" ? null : Math.min(3, +g("deposit") || 0) || null,
+    stay: { guests: Math.max(1, Math.min(16, +g("s_guests") || 2)), min_nights: Math.max(1, Math.min(30, +g("s_min") || 1)), checkin: g("s_in").slice(0, 10), checkout: g("s_out").slice(0, 10), rules: g("s_rules").slice(0, 600) },
     amen: f.getAll("amen").map(String).filter((a) => AMENITIES.some(([k]) => k === a)),
   };
   const loc = v.location_id && await db.one("SELECT * FROM locations WHERE id=?", v.location_id);
@@ -209,7 +215,10 @@ export async function postSave(c) {
   v.exact_pin = v.lister === "agent" ? (f.get("exact_pin") ? 1 : 0) : 1;
   // Strip phone numbers and links from public text.
   const scrub = (s) => s.replace(/(\+?254|0)[\s-]?[17](?:[\s-]?\d){8}/g, "[number removed]").replace(/https?:\/\/\S+/g, "[link removed]");
-  v.description = scrub(v.description); v.title = scrub(v.title);
+  v.description = scrub(v.description); v.title = scrub(v.title); v.stay.rules = scrub(v.stay.rules);
+  if (v.deal === "stay") v.furnished = 1;
+  // Short-stay hosts must pass the ID check before their place can go live.
+  const hostCheck = v.deal === "stay" && !user.verified && !user.admin;
   if (v.lister === "agent" && v.earb) await db.run("UPDATE users SET earb=? WHERE id=?", v.earb, user.id);
 
   // Duplicate photo check
@@ -221,6 +230,7 @@ export async function postSave(c) {
   }
   const auto = (await db.one("SELECT v FROM settings WHERE k='auto_approve'"))?.v === "1";
   const now = Date.now();
+  if (hostCheck) note = note || "Host ID check needed";
   const status = user.admin ? "live" : auto && !note && (old?.status === "live" || !old) ? "live" : "pending";
   const cols = [v.lister, v.deal, v.type, v.title, v.description, v.price, v.bedrooms, v.bathrooms, v.furnished, v.location_id, v.lat, v.lng, v.exact_pin, JSON.stringify(v.amen), v.viewing_fee, v.deposit];
   let lid = id;
@@ -238,13 +248,13 @@ export async function postSave(c) {
   }
   const cover = await db.one("SELECT id FROM photos WHERE listing_id=? ORDER BY ord LIMIT 1", lid);
   await db.run("UPDATE listings SET cover=? WHERE id=?", cover?.id || null, lid);
-  await db.run("UPDATE listings SET extras=? WHERE id=?", v.deal === "rent" ? JSON.stringify(v.extras) : null, lid);
+  await db.run("UPDATE listings SET extras=? WHERE id=?", v.deal === "rent" ? JSON.stringify(v.extras) : v.deal === "stay" ? JSON.stringify(v.stay) : null, lid);
   if (!id && v.want_agent) { await db.run("UPDATE listings SET want_agent=1 WHERE id=?", lid); await listingJob(c, lid); }
   if (status === "live") await notifyMatches(c, lid);
   if (!id) send(c, { to: user.email, from: "hello", subject: status === "live" ? "Your listing is live on Plug wa Keja" : "We have your listing",
     title: status === "live" ? "Your listing is live" : "Your listing is being reviewed",
     lines: [`Hello ${user.name.split(" ")[0]}, we have "${v.title}".`, status === "live" ? "It is live now and tenants can message you." : "Our team checks every listing before it goes live, usually within a few hours. We will email you when it is live.", "Messages from tenants appear in your account."], cta: ["Open my listings", "/account#listings"] });
-  return redirect(`/account?posted=${lid}`);
+  return redirect(hostCheck ? `/host/verify?posted=${lid}` : `/account?posted=${lid}`);
 }
 
 export async function photo(c, id) {

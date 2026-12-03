@@ -71,7 +71,7 @@ export async function admin(c, tab) {
       (SELECT COUNT(*) FROM reports r WHERE r.kind='listing' AND r.target_id=l.id AND r.status='open') AS nrep FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE ${where}`;
     if (s) sql += " AND (l.title LIKE ? OR u.name LIKE ? OR l.id=?)", p.push(`%${s}%`, `%${s}%`, +s || -1);
     const rows = await db.all(sql + " ORDER BY l.created DESC LIMIT 100", ...p);
-    return shell(c, tab, `<form class="inline-f" method="get"><select name="status">${opts([["pending", "Waiting for review"], ["live", "Live"], ["expired", "Expired"], ["rejected", "Rejected"], ["taken", "Let / sold"], ["all", "All"]], st)}</select><input name="q" value="${esc(s)}" placeholder="Search title, user or #id"><button class="btn">Filter</button></form>
+    return shell(c, tab, `${c.url.searchParams.get("hostcheck") ? `<p class="note note-warn">Not approved: this short stay's host has not passed the ID check yet. They can do it at plugwakeja.com/host/verify, or you can mark them verified in Users after checking their ID yourself.</p>` : ""}<form class="inline-f" method="get"><select name="status">${opts([["pending", "Waiting for review"], ["live", "Live"], ["expired", "Expired"], ["rejected", "Rejected"], ["taken", "Let / sold"], ["all", "All"]], st)}</select><input name="q" value="${esc(s)}" placeholder="Search title, user or #id"><button class="btn">Filter</button></form>
 ${rows.length ? `<div class="rows">${rows.map((l) => `<div class="row">${l.cover ? `<img src="/photo/${l.cover}" alt="">` : `<div class="noimg sm"></div>`}<div class="row-b">
 <a href="${listingUrl(l)}" target="_blank"><b>#${l.id} ${esc(l.title)}</b></a><span class="small">${kes(l.price)} ${l.deal} · ${esc(l.type)} · ${esc(l.loc)}, ${esc(l.town)} · ${l.np} photos · ${l.lister}${l.lister === "agent" ? " (EARB / ID " + esc(l.uearb || "?") + ")" : ""}${l.exact_pin ? " · exact pin" : " · area only"}</span>
 <span class="small muted">By ${esc(l.uname)} (+${l.phone}) · ${ago(l.created)} · ${l.views} views · ${l.status}${l.featured ? " · featured" : ""}</span>
@@ -150,6 +150,9 @@ async function act(c, tab) {
   if (tab === "listings") {
     const m = { approve: ["UPDATE listings SET status='live', note=NULL, expires=MAX(expires, ?) WHERE id=?", now + 30 * 86400000, id], reject: ["UPDATE listings SET status='rejected', note=? WHERE id=?", String(f.get("note") || "Did not meet our listing rules"), id],
       feature: ["UPDATE listings SET featured=1 WHERE id=?", id], unfeature: ["UPDATE listings SET featured=0 WHERE id=?", id] }[a];
+    // Short stays need a host who has passed the ID check (or been verified by an admin in Users).
+    const unchecked = a === "approve" && await db.one("SELECT 1 AS y FROM listings l JOIN users u ON u.id=l.user_id WHERE l.id=? AND l.deal='stay' AND u.verified=0 AND u.admin=0", id);
+    if (unchecked) { await db.run("UPDATE listings SET note='Host ID check needed' WHERE id=?", id); return redirect("/admin/listings?hostcheck=1"); }
     if (m) await db.run(...m);
     if (a === "approve" || a === "reject") {
       const o = await db.one("SELECT l.title, l.note, u.email, u.name FROM listings l JOIN users u ON u.id=l.user_id WHERE l.id=?", id);
