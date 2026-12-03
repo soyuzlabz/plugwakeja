@@ -31,10 +31,11 @@ export default {
       ? new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: SITE.appId, sha256_cert_fingerprints: String(env.APP_CERT_SHA256).split(",").map((s) => s.trim()) } }]), { headers: { "content-type": "application/json" } })
       : new Response("Not found", { status: 404 });
     if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${SITE.origin}/sitemap.xml\n`);
-    // Old temporary address -> real domain
-    if (url.hostname.endsWith(".workers.dev")) return Response.redirect(SITE.origin + path + url.search, 301);
-    // Old or alternate domains (e.g. househuntingkenya.com after the move to plugwakeja.com) forward to the main address.
-    if (url.hostname !== new URL(SITE.origin).hostname && !url.hostname.startsWith("localhost") && !url.hostname.startsWith("127.")) return Response.redirect(SITE.origin + path + url.search, 301);
+    // Branch previews have a separate host and database. Keep visitors on the preview
+    // rather than forwarding them to production; old production aliases still redirect.
+    const isPreview = url.hostname.endsWith(".workers.dev") && url.hostname.split(".")[0].includes("--");
+    if (url.hostname.endsWith(".workers.dev") && !isPreview) return Response.redirect(SITE.origin + path + url.search, 301);
+    if (!isPreview && url.hostname !== new URL(SITE.origin).hostname && !url.hostname.startsWith("localhost") && !url.hostname.startsWith("127.")) return Response.redirect(SITE.origin + path + url.search, 301);
     // Canonical host: drop www.
     if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.toString(), 301); }
 
