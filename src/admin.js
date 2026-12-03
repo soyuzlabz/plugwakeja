@@ -203,7 +203,11 @@ async function act(c, tab) {
     await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('auto_approve',?)", f.get("auto_approve") ? "1" : "0");
     const wa = cleanPhone(f.get("whatsapp"));
     await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('whatsapp',?)", wa);
-    if (["highland", "coast"].includes(f.get("palette"))) await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('palette',?)", f.get("palette"));
+    if (["highland", "coast"].includes(f.get("palette"))) {
+      await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('palette',?)", f.get("palette"));
+      // Saving always resets every earlier preview, so all visitors see the chosen colours.
+      await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('palette_at',?)", String(Date.now()));
+    }
     if (THEMES[f.get("theme")]) await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('theme',?)", f.get("theme"));
     await log("settings");
   }

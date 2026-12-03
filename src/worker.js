@@ -59,14 +59,17 @@ export default {
       const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent("Hello Plug wa Keja, ")}` : "";
       // Palette: ?palette= preview link sets a cookie; otherwise the cookie; otherwise the admin's choice.
       const qp = url.searchParams.get("palette");
-      const pal = PALETTES.includes(qp) ? qp : PALETTES.includes(cookie(req, "hh_pal")) ? cookie(req, "hh_pal") : themeCache.pal || "highland";
+      // A preview cookie only counts if it was set after the admin last changed the palette.
+      const [cp, cAt] = String(cookie(req, "hh_pal") || "").split(".");
+      const cookiePal = PALETTES.includes(cp) && +cAt > (themeCache.palAt || 0) ? cp : "";
+      const pal = PALETTES.includes(qp) ? qp : cookiePal || themeCache.pal || "highland";
       let html = (await r.text()).replaceAll("__PAL__", "pal-" + pal);
       if (pal === "coast") html = html.replaceAll("/img/logo.svg", "/img/logo-coast.svg").replaceAll("/img/logo-dark.svg", "/img/logo-dark-coast.svg").replace('href="/img/favicon.svg"', 'href="/img/favicon-coast.svg"').replace('<meta name="theme-color" content="#1E6B49">', '<meta name="theme-color" content="#1D4FD0">');
       const body = html.replaceAll("__WA_FAB__", waFab(wa, path)).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
       r = new Response(body, r);
       if (THEMES[q]) r.headers.append("set-cookie", `hh_theme=${q}; Path=/; Max-Age=2592000; SameSite=Lax`);
-      if (PALETTES.includes(qp)) r.headers.append("set-cookie", `hh_pal=${qp}; Path=/; Max-Age=2592000; SameSite=Lax`);
-      if (PALETTES.includes(qp) || cookie(req, "hh_pal")) r.headers.set("cache-control", "private, no-store");
+      if (PALETTES.includes(qp)) r.headers.append("set-cookie", `hh_pal=${qp}.${Date.now()}; Path=/; Max-Age=86400; SameSite=Lax`);
+      if (PALETTES.includes(qp) || cookiePal) r.headers.set("cache-control", "private, no-store");
     }
     for (const [k, v] of Object.entries(SEC)) r.headers.set(k, v);
     if (c.user && (r.headers.get("content-type") || "").includes("text/html")) r.headers.set("cache-control", "private, no-store");
@@ -94,7 +97,8 @@ async function defaultTheme(db) {
   const v = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v;
   const wa = (await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v || "";
   const p = (await db.one("SELECT v FROM settings WHERE k='palette'"))?.v;
-  themeCache = { t: THEMES[v] ? v : "vibrant", wa, pal: PALETTES.includes(p) ? p : "highland", at: Date.now() };
+  const palAt = +((await db.one("SELECT v FROM settings WHERE k='palette_at'"))?.v || 0);
+  themeCache = { t: THEMES[v] ? v : "vibrant", wa, pal: PALETTES.includes(p) ? p : "highland", palAt, at: Date.now() };
   return themeCache.t;
 }
 
