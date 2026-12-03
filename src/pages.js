@@ -21,10 +21,10 @@ export async function home(c) {
     ["/search?deal=rent&lister=owner", "Direct from owners"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
-<div class="hp-top"><div>
-<span class="hp-kicker">YOUR NEXT CHAPTER STARTS HERE</span>
-<h1>Your next keja. <span class="rot">Your kind of home.</span></h1>
-<p class="lead">From your first bedsitter to your forever home. Find a place that fits your life, your location and your budget.</p></div></div>
+<div class="nairobi-hero"><div class="hp-top"><div>
+<span class="hp-kicker">PROPERTY · PEOPLE · POSSIBILITIES</span>
+<h1>Plugging Kenyans into better homes</h1>
+<p class="lead">From Nairobi’s skyline to the coast. Find your place in Kenya.</p></div></div>
 <form class="hp-search" action="/search" method="get">
 <div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
 <div class="hp-fields">
@@ -32,7 +32,8 @@ export async function home(c) {
 <datalist id="loclist">${locs.map((l) => `<option value="${esc(l.name)}${l.name === l.town ? "" : ", " + esc(l.town)}">`).join("")}</datalist>
 <label class="hp-f"><span>Property type</span><select name="type">${opts(TYPES.map(([s, p]) => [s, p]), "houses")}</select></label>
 <label class="hp-f"><span>Max budget</span><input name="max" inputmode="numeric" placeholder="KES"></label>
-<button class="btn btn-sun hp-go"><span id="home-search-label">Find rentals</span> <span aria-hidden="true">→</span></button></div></form>
+<button class="btn btn-sun hp-go"><span id="home-search-label">Find rentals</span> <span aria-hidden="true">→</span></button></div></form></div>
+<div class="nairobi-services"><a href="/houses-for-rent/"><strong>Wide property choice</strong><span>Rent, buy or invest</span></a><a href="/mulika-mwizi"><strong>Stay safe</strong><span>Check with Mulika Mwizi</span></a><a href="/movers/"><strong>Move with ease</strong><span>Find a mover</span></a><a href="/find-an-agent"><strong>Get expert help</strong><span>Connect with agents</span></a></div>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
 <div class="home-intents" aria-label="Choose your next step">
 <a href="/budget-planner"><small>PLAN YOUR MOVE</small><strong>What can I afford?</strong><span>Calculate your rent budget →</span></a>
