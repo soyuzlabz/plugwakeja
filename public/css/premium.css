@@ -170,3 +170,24 @@ html[data-theme] .kb-summary .kb-go{background:#f7f4eb;color:#123b30;text-align:
 html[data-theme] .kb-summary .kb-note{color:#d5dfd8;font-size:.76rem;line-height:1.5}
 @media(max-width:860px){html[data-theme] .kb{grid-template-columns:minmax(0,1fr);gap:20px}html[data-theme] .kb .kb-summary{order:0}}
 @media(max-width:420px){html[data-theme] .kb-row{align-items:flex-start;flex-direction:column}html[data-theme] .kb-seg{width:100%}html[data-theme] .kb-seg button{flex:1;padding-inline:6px}}
+
+/* Neighbourhood editorial: one strong image and useful discovery links. */
+html[data-theme] .kili-editorial{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--paper)}
+html[data-theme] .kili-photo{position:relative;min-height:360px;isolation:isolate}
+html[data-theme] .kili-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html[data-theme] .kili-photo::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(10,28,22,.8));pointer-events:none}
+html[data-theme] .kili-location{position:absolute;bottom:24px;left:28px;z-index:1;color:#fff;display:grid;gap:2px}
+html[data-theme] .kili-location span{font-size:.85rem;color:#f1eee5}
+html[data-theme] .kili-location strong{font-family:var(--h);font-size:2.2rem;line-height:1.1}
+html[data-theme] .kili-content{padding:clamp(24px,4vw,48px);align-self:center;min-width:0}
+html[data-theme] .kili-overline{font-size:.72rem;letter-spacing:.14em;font-weight:700;color:var(--muted)}
+html[data-theme] .kili-content h3{font-size:clamp(1.6rem,2.8vw,2.4rem);margin:12px 0}
+html[data-theme] .kili-content p{color:var(--muted);line-height:1.65}
+html[data-theme] .kili-links{margin:22px 0;display:grid;border-top:1px solid var(--line)}
+html[data-theme] .kili-links a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:650;text-decoration:none;min-height:48px}
+html[data-theme] .kili-links a:hover{color:var(--persimmon);text-decoration:underline}
+html[data-theme] .kili-content .kili-label{font-size:.78rem;font-weight:650;margin:0 0 10px}
+html[data-theme] .kili-sizes{display:flex;flex-wrap:wrap;gap:8px}
+html[data-theme] .kili-sizes a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:.85rem;font-weight:650}
+html[data-theme] .kili-sizes a:hover{background:var(--mist);border-color:var(--ink)}
+@media(max-width:760px){html[data-theme] .kili-editorial{grid-template-columns:minmax(0,1fr)}html[data-theme] .kili-photo{min-height:0;aspect-ratio:16/10}html[data-theme] .kili-content{padding:22px}html[data-theme] .kili-location{left:20px;bottom:20px}}
