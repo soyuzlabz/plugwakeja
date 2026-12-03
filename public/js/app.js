@@ -1,3 +1,4 @@
+const PAL = document.documentElement.classList.contains("pal-coast") ? { c: "#1D4FD0", f: "#C9D8F7" } : { c: "#1E6B49", f: "#CFE3D6" };
 // Plug wa Keja: small enhancements. Everything still works without JavaScript.
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -96,7 +97,7 @@
         const pts = JSON.parse(data.textContent), m = box._m = L.map(box, { scrollWheelZoom: false });
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(m);
         const marks = pts.map((p) => { const el = document.createElement("a"); el.href = p.u; el.textContent = p.p + " · " + p.t; el.style.fontWeight = "700";
-          return (p.x ? L.marker([p.lat, p.lng]) : L.circle([p.lat, p.lng], { radius: 400, color: "#1E6B49", fillColor: "#CFE3D6", fillOpacity: 0.35, weight: 2 })).addTo(m).bindPopup(el); });
+          return (p.x ? L.marker([p.lat, p.lng]) : L.circle([p.lat, p.lng], { radius: 400, color: PAL.c, fillColor: PAL.f, fillOpacity: 0.35, weight: 2 })).addTo(m).bindPopup(el); });
         m.fitBounds(L.featureGroup(marks).getBounds().pad(0.2), { maxZoom: 15 });
       }).catch(() => { box.textContent = "The map could not load. Check your connection."; });
     });
@@ -129,7 +130,7 @@
     const m = L.map(show, { scrollWheelZoom: false }).setView(p, exact ? 16 : 15);
     tiles(m);
     if (exact) L.marker(p).addTo(m);
-    else L.circle(p, { radius: 400, color: "#1E6B49", fillColor: "#CFE3D6", fillOpacity: 0.25, weight: 2 }).addTo(m);
+    else L.circle(p, { radius: 400, color: PAL.c, fillColor: PAL.f, fillOpacity: 0.25, weight: 2 }).addTo(m);
   }
 
 
@@ -292,19 +293,20 @@
 
 // Budget planner: income slider builds a building and suggests rent + move-in cash
 (function(){var r=document.getElementById('kb-inc');if(!r)return;
+var CO=document.documentElement.classList.contains('pal-coast'),C1=CO?'#E5ECFA':'#E6F0E9',C2=CO?'#C9D8F7':'#CFE3D6',CI=CO?'#14233B':'#1D2A23',CR=CO?'#3B6FE6':'#2E9469';
 var P=30,D=1,last=-1,bld=document.getElementById('kb-bld'),ns='http://www.w3.org/2000/svg';
 function k(n){return 'KES '+Math.round(n).toLocaleString('en-KE')}
 function el(t,a){var e=document.createElementNS(ns,t);for(var x in a)e.setAttribute(x,a[x]);return e}
 function build(fl,lit){if(fl===last){paint(lit);return}last=fl;while(bld.firstChild)bld.removeChild(bld.firstChild);
 var W=150,X=135,H=34,base=330;
 for(var i=0;i<fl;i++){var y=base-(i+1)*H,g=el('g',{'class':'kb-fl'});g.style.animationDelay=(i*60)+'ms';
-g.appendChild(el('rect',{x:X,y:y,width:W,height:H,fill:i%2?'#E6F0E9':'#CFE3D6',stroke:'#1D2A23','stroke-width':2}));
-for(var w=0;w<4;w++)g.appendChild(el('rect',{'class':'kb-w',x:X+14+w*34,y:y+9,width:20,height:16,rx:3,fill:'#8A8782',stroke:'#1D2A23','stroke-width':1.5}));
+g.appendChild(el('rect',{x:X,y:y,width:W,height:H,fill:i%2?C1:C2,stroke:CI,'stroke-width':2}));
+for(var w=0;w<4;w++)g.appendChild(el('rect',{'class':'kb-w',x:X+14+w*34,y:y+9,width:20,height:16,rx:3,fill:'#8A8782',stroke:CI,'stroke-width':1.5}));
 bld.appendChild(g)}
 var top=base-fl*H,roof=el('g',{'class':'kb-fl'});roof.style.animationDelay=(fl*60)+'ms';
-roof.appendChild(el('path',{d:'M'+(X-12)+' '+top+' L'+(X+W/2)+' '+(top-36)+' L'+(X+W+12)+' '+top+' Z',fill:'#2E9469',stroke:'#1D2A23','stroke-width':2}));
+roof.appendChild(el('path',{d:'M'+(X-12)+' '+top+' L'+(X+W/2)+' '+(top-36)+' L'+(X+W+12)+' '+top+' Z',fill:CR,stroke:CI,'stroke-width':2}));
 bld.appendChild(roof);
-bld.appendChild(el('rect',{x:X+W/2-14,y:base-28,width:28,height:28,rx:4,fill:'#1D2A23'}));
+bld.appendChild(el('rect',{x:X+W/2-14,y:base-28,width:28,height:28,rx:4,fill:CI}));
 var tag=document.querySelector('.kb-tag');tag.setAttribute('transform','translate(135 '+Math.max(6,top-82)+')');paint(lit)}
 function paint(lit){var ws=bld.querySelectorAll('.kb-w');ws.forEach(function(w,i){w.setAttribute('fill',i<lit?'#F2B45A':'#8A8782')})}
 function upd(){var inc=+r.value,rent=Math.floor(inc*P/100/500)*500,cash=rent*(1+D);

@@ -770,6 +770,82 @@ html.pal-highland .cyl-ring .t0{background:#DCEBE2}html.pal-highland .cyl-ring .
 html.pal-highland .box.warn{background:#FFF6DF;border-color:#EBD79A}
 html.pal-highland .hp-kicker{box-shadow:3px 3px 0 var(--ink)}
 
+/* ===== Coast palette: strong blue on a cool ground (variable names kept from Terra) =====
+   Applied site-wide with class="pal-coast" on <html>, layered over the vibrant theme. */
+html.pal-coast[data-theme]{--persimmon:#3B6FE6;--persimmon-d:#1D4FD0;--persimmon-dd:#163B9C;--concrete:#516079;--concrete-d:#14233B;--sand:#C9D8F7;--sand-l:#DCE6FB;--gold:#E0A93B;
+--ink:#14233B;--ink2:#26385A;--sun:#1D4FD0;--sun2:#2A5CDB;--on-sun:#fff;--paper:#fff;--mist:#E8EEF8;--line:#D4DDEA;--muted:#516079;
+--yellow:#C9D8F7;--cream:#F2F5FA;--coral-soft:#DCE6FB;--hero-t:#14233B;--hero-l:#516079;--hero-acc:#1D4FD0;--gold-bg:#EAF0FB}
+html.pal-coast[data-theme] body{background:var(--cream)}
+html.pal-coast[data-theme] a:hover{color:var(--persimmon-d)}
+html.pal-coast[data-theme] .top{background:rgba(242,245,250,.92)}
+html.pal-coast[data-theme] .nav a:not(.btn)::after{background:var(--persimmon)}
+html.pal-coast[data-theme] .nav-mm{color:var(--persimmon-dd)!important}
+html.pal-coast[data-theme] .btn:hover{box-shadow:0 8px 18px rgba(20,35,59,.18)}
+html.pal-coast[data-theme] .btn-sun,html.pal-coast[data-theme] .nav .btn{box-shadow:0 6px 0 var(--persimmon-dd)}
+html.pal-coast[data-theme] .btn-sun:hover,html.pal-coast[data-theme] .nav .btn:hover{box-shadow:0 8px 0 var(--persimmon-dd),0 10px 24px rgba(29,79,208,.3)}
+html.pal-coast[data-theme] input:focus,html.pal-coast[data-theme] select:focus,html.pal-coast[data-theme] textarea:focus{box-shadow:0 0 0 4px rgba(29,79,208,.18)}
+html.pal-coast[data-theme] .tag-owner{background:var(--sand);color:var(--ink)}
+html.pal-coast[data-theme] .bcard a{border-top-color:var(--sand)}
+html.pal-coast[data-theme] .bcard:nth-child(3n+2) a{border-top-color:var(--persimmon)}html.pal-coast[data-theme] .bcard:nth-child(3n) a{border-top-color:var(--concrete)}
+html.pal-coast[data-theme] .bcard a:hover{border-top-color:var(--ink)}
+html.pal-coast[data-theme] .bcat{color:var(--persimmon-d)}
+html.pal-coast[data-theme] .bbody blockquote{border-left-color:var(--persimmon);background:var(--gold-bg)}
+html.pal-coast[data-theme] .note{background:var(--gold-bg)}
+html.pal-coast[data-theme] .empty{border-color:var(--sand)}
+html.pal-coast[data-theme] .hero{background:linear-gradient(180deg,var(--sand-l) 0%,#EDF2FA 60%,var(--cream) 100%)}
+html.pal-coast[data-theme] .tdone{background:linear-gradient(135deg,var(--persimmon-d),var(--persimmon))}
+html.pal-coast[data-theme] .tbar span{background:linear-gradient(90deg,var(--sand),var(--persimmon))}
+html.pal-coast[data-theme] .svc{background:var(--persimmon-d)}
+html.pal-coast[data-theme] .svc-alt{background:var(--sand)}
+html.pal-coast[data-theme] .foot{background:var(--concrete-d);color:#C3CEE0}
+html.pal-coast[data-theme] .foot .brand small,html.pal-coast[data-theme] .foot .safe a,html.pal-coast[data-theme] .foot a:hover{color:var(--sand)}
+/* homepage */
+html.pal-coast .hp-hero{background:radial-gradient(circle at 85% 8%,rgba(29,79,208,.20) 0,rgba(29,79,208,0) 34%),linear-gradient(180deg,var(--sand-l) 0%,#E8EEF8 55%,var(--cream) 100%)}
+html.pal-coast .hp-hero .lead,html.pal-coast .kb-sub{color:var(--muted)}
+html.pal-coast .rot{color:var(--persimmon-d)}
+html.pal-coast .rot::after{background:var(--sand)}
+html.pal-coast .hp-tabs input:checked+span,html.pal-coast .kb-seg button.on{background:var(--sand)}
+html.pal-coast .hp-quick a:hover{background:var(--sand)}
+html.pal-coast .hp-eyebrow{color:var(--persimmon-d)}
+html.pal-coast .hp-cat.c0,html.pal-coast .hp-towns .t0{background:#DCE6FB}
+html.pal-coast .hp-cat.c1,html.pal-coast .hp-towns .t1{background:var(--sand-l)}
+html.pal-coast .hp-cat.c2,html.pal-coast .hp-towns .t2{background:#E3E8F0}
+html.pal-coast .hp-cat.c3,html.pal-coast .hp-towns .t3{background:#EDF2FA}
+html.pal-coast .hp-towns .t4{background:#D3DCEA}
+html.pal-coast .hp-step i{background:var(--persimmon-d)}
+html.pal-coast .hp-stats{background:var(--sand)}
+html.pal-coast .hp-hc.h1{background:var(--persimmon-d)}
+html.pal-coast .hp-hc.h2{background:var(--sand)}
+html.pal-coast .hp-hc.h3{background:var(--concrete-d);color:#D3DEEE}
+html.pal-coast .hp-hc.h3 .btn{background:var(--sand);border-color:var(--sand);color:var(--ink)}
+html.pal-coast .hp-cta{background:linear-gradient(120deg,var(--persimmon-d),var(--persimmon))}
+html.pal-coast .hp-cta-img{background:var(--concrete-d) url(/img/kilimani-towers.webp) center/cover no-repeat}
+html.pal-coast .hp-cta-img::before{background:linear-gradient(90deg,rgba(12,22,40,.93) 0%,rgba(12,22,40,.8) 55%,rgba(12,22,40,0) 100%)}
+@media(max-width:760px){html.pal-coast .hp-cta-img{background-size:100% auto;background-position:center top;background-repeat:no-repeat}html.pal-coast .hp-cta-txt{background:#0F1B30}}
+html.pal-coast .hp-mosaic a:hover span{background:var(--sand)}
+html.pal-coast .kb-inc b{color:var(--persimmon-d)}
+html.pal-coast #kb-inc{background:linear-gradient(90deg,var(--persimmon) var(--f,10%),#DCE3EE var(--f,10%))}
+html.pal-coast #kb-inc::-webkit-slider-thumb{background:var(--persimmon-d)}
+html.pal-coast #kb-inc::-moz-range-thumb{background:var(--persimmon-d)}
+html.pal-coast .kb-out b{color:var(--sand)}
+html.pal-coast .kb-out small,html.pal-coast .kb-out i{color:#C3CEE0}
+html.pal-coast .kb-r{background:linear-gradient(#E3EAF6,#EDF2FA)}
+html.pal-coast .kb-sun{fill:var(--gold)}
+
+html.pal-coast .hp-step i{box-shadow:0 3px 0 var(--persimmon-dd)}
+html.pal-coast .cyl-ring .t0{background:#DCE6FB}html.pal-coast .cyl-ring .t1{background:#EDF2FA}html.pal-coast .cyl-ring .t2{background:#E3E8F0}html.pal-coast .cyl-ring .t3{background:#C9D8F7}html.pal-coast .cyl-ring .t4{background:#D3DCEA}
+html.pal-coast .box.warn{background:#FFF6DF;border-color:#EBD79A}
+html.pal-coast .hp-kicker{box-shadow:3px 3px 0 var(--ink)}
+
+
+
+/* Coast: budget planner picture (colours written into the SVG) */
+html.pal-coast .kb-svg [fill="#1D2A23"]{fill:#14233B}
+html.pal-coast .kb-svg [fill="#2E9469"]{fill:#3B6FE6}
+html.pal-coast .kb-svg [fill="#CFE3D6"]{fill:#C9D8F7}
+html.pal-coast .kb-svg [fill="#EEF5F0"]{fill:#EEF3FC}
+html.pal-coast .kb-svg [stroke="#1D2A23"]{stroke:#14233B}
+
 /* ===== Stage 1 layout: header, mobile tab bar, features inside the flows ===== */
 .brand .logo-full{height:58px}
 .foot .brand .logo-full{height:64px;margin-bottom:10px}

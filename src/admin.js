@@ -132,6 +132,7 @@ ${field("Estate name", `<input name="name" required>`)}<div class="f2">${field("
 <label class="chk"><input type="checkbox" name="auto_approve" value="1"${auto ? " checked" : ""}> Publish new listings without review (not recommended at launch)</label>
 <p class="small muted">Listings with a photo used in another user's listing always wait for review.</p>
 ${field("WhatsApp number shown on Contact us and in the footer", `<input name="whatsapp" value="${esc((await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v ? "+" + (await db.one("SELECT v FROM settings WHERE k='whatsapp'")).v : "")}" placeholder="e.g. 0712 345 678">`, "Leave empty to hide WhatsApp. Changes show within a minute.")}
+${await (async () => { const pv = (await db.one("SELECT v FROM settings WHERE k='palette'"))?.v || "highland"; return field("Site colours", `<select name="palette"><option value="highland"${pv === "highland" ? " selected" : ""}>Highland: deep green</option><option value="coast"${pv === "coast" ? " selected" : ""}>Coast: strong blue</option></select>`, "Changes the website and the app within a minute. Preview first: add ?palette=coast or ?palette=highland to any page address."); })()}
 <button class="btn">Save settings</button></form>
 <h2 class="mt">Payments</h2><p class="muted">Everything is free. Paid features (featured listings, agent fees, mover plans) will be switched on here once M-Pesa payments are added.</p>`);
   }
@@ -202,6 +203,7 @@ async function act(c, tab) {
     await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('auto_approve',?)", f.get("auto_approve") ? "1" : "0");
     const wa = cleanPhone(f.get("whatsapp"));
     await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('whatsapp',?)", wa);
+    if (["highland", "coast"].includes(f.get("palette"))) await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('palette',?)", f.get("palette"));
     if (THEMES[f.get("theme")]) await db.run("INSERT OR REPLACE INTO settings (k,v) VALUES ('theme',?)", f.get("theme"));
     await log("settings");
   }

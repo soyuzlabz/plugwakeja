@@ -57,9 +57,16 @@ export default {
       let t = THEMES[q] ? q : THEMES[cookie(req, "hh_theme")] ? cookie(req, "hh_theme") : def;
       const wa = themeCache.wa || "";
       const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent("Hello Plug wa Keja, ")}` : "";
-      const body = (await r.text()).replaceAll("__WA_FAB__", waFab(wa, path)).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
+      // Palette: ?palette= preview link sets a cookie; otherwise the cookie; otherwise the admin's choice.
+      const qp = url.searchParams.get("palette");
+      const pal = PALETTES.includes(qp) ? qp : PALETTES.includes(cookie(req, "hh_pal")) ? cookie(req, "hh_pal") : themeCache.pal || "highland";
+      let html = (await r.text()).replaceAll("__PAL__", "pal-" + pal);
+      if (pal === "coast") html = html.replaceAll("/img/logo.svg", "/img/logo-coast.svg").replaceAll("/img/logo-dark.svg", "/img/logo-dark-coast.svg").replace('href="/img/favicon.svg"', 'href="/img/favicon-coast.svg"').replace('<meta name="theme-color" content="#1E6B49">', '<meta name="theme-color" content="#1D4FD0">');
+      const body = html.replaceAll("__WA_FAB__", waFab(wa, path)).replaceAll("__THEME__", t).replace("__FONTS__", themeHead(t)).replaceAll("__WA_FOOTER__", wa ? `<a href="${waLink}" target="_blank" rel="noopener">WhatsApp +${wa}</a>` : "").replaceAll("__WA_CONTACT__", wa ? `<p><a class="btn btn-wa" href="${waLink}" target="_blank" rel="noopener">Chat on WhatsApp: +${wa}</a></p>` : "").replace("__VERIFY__", env.GSC_VERIFY ? `<meta name="google-site-verification" content="${env.GSC_VERIFY}">` : "").replace('content="#14213d"', `content="${THEMES[t].color}"`);
       r = new Response(body, r);
       if (THEMES[q]) r.headers.append("set-cookie", `hh_theme=${q}; Path=/; Max-Age=2592000; SameSite=Lax`);
+      if (PALETTES.includes(qp)) r.headers.append("set-cookie", `hh_pal=${qp}; Path=/; Max-Age=2592000; SameSite=Lax`);
+      if (PALETTES.includes(qp) || cookie(req, "hh_pal")) r.headers.set("cache-control", "private, no-store");
     }
     for (const [k, v] of Object.entries(SEC)) r.headers.set(k, v);
     if (c.user && (r.headers.get("content-type") || "").includes("text/html")) r.headers.set("cache-control", "private, no-store");
@@ -73,6 +80,7 @@ export default {
 };
 
 let themeCache = { t: null, at: 0 };
+const PALETTES = ["highland", "coast"];
 
 // Floating WhatsApp chat button. Hidden on sign-in, posting, account, admin and agent-work pages.
 const WA_HIDE = /^\/(admin|login|signup|logout|post|account|kyc|team|reset|forgot|agents\/jobs)(\/|$)/;
@@ -85,7 +93,8 @@ async function defaultTheme(db) {
   if (themeCache.t && Date.now() - themeCache.at < 60000) return themeCache.t;
   const v = (await db.one("SELECT v FROM settings WHERE k='theme'"))?.v;
   const wa = (await db.one("SELECT v FROM settings WHERE k='whatsapp'"))?.v || "";
-  themeCache = { t: THEMES[v] ? v : "vibrant", wa, at: Date.now() };
+  const p = (await db.one("SELECT v FROM settings WHERE k='palette'"))?.v;
+  themeCache = { t: THEMES[v] ? v : "vibrant", wa, pal: PALETTES.includes(p) ? p : "highland", at: Date.now() };
   return themeCache.t;
 }
 
