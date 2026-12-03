@@ -295,3 +295,8 @@ html[data-theme] .nairobi-hero .hp-kicker::before{content:none;display:none}html
 /* Restrained one-time cinematic reveal; keep artwork sharp and avoid continuous distraction. */
 @media(min-width:761px) and (prefers-reduced-motion:no-preference){html[data-theme] .nairobi-hero .nairobi-motion{animation:nairobi-settle 10s ease-out both}}
 @keyframes nairobi-settle{from{transform:scale(1.025)}to{transform:scale(1)}}
+
+/* Mobile usability: comfortable controls, no clipped fields or crowded property cards. */
+@media(max-width:760px){html[data-theme] .hp-search input:not([type=radio]),html[data-theme] .hp-search select,html[data-theme] .form input:not([type=radio]):not([type=checkbox]),html[data-theme] .form select,html[data-theme] .form textarea{font-size:16px;min-width:0;max-width:100%}html[data-theme] .hp-go,html[data-theme] .card-save button,html[data-theme] .filters .btn{min-height:44px}html[data-theme] .card-save button{min-width:44px}html[data-theme] .card,html[data-theme] .card-b,html[data-theme] .detail>*{min-width:0}html[data-theme] .card h3,html[data-theme] .card .muted{overflow-wrap:anywhere}html[data-theme] .tabbar{padding-bottom:env(safe-area-inset-bottom,0px)}html[data-theme] .sticky-cta{padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}}
+@media(max-width:420px){html[data-theme] .grid{grid-template-columns:minmax(0,1fr);gap:16px}html[data-theme] .card-img{aspect-ratio:16/10}html[data-theme] .card-b{padding:16px}html[data-theme] .card .price{font-size:1.2rem}html[data-theme] .card h3{font-size:1rem}html[data-theme] .card .muted{font-size:.85rem}html[data-theme] .nairobi-hero .hp-kicker{letter-spacing:.05em;font-size:.65rem}}
+@media(hover:none){html[data-theme] .card:hover,html[data-theme] .btn:hover{transform:none}}
