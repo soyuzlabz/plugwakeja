@@ -16,10 +16,9 @@ export async function home(c) {
   const counts = await db.one(`SELECT (SELECT COUNT(*) FROM locations WHERE hidden=0) AS locs, (SELECT COUNT(DISTINCT town_slug) FROM locations) AS towns, (SELECT COUNT(*) FROM listings l WHERE ${LIVE}) AS live`, now);
   const loc = (slug) => esc(locs.find((l) => l.slug === slug)?.name || slug);
   const strip = ["kilimani", "kileleshwa", "westlands", "lavington", "ruaka", "syokimau", "kasarani", "ongata-rongai", "kitengela", "nyali", "milimani", "south-b", "roysambu", "parklands", "embakasi", "karen", "runda", "juja", "ruiru", "langata"];
-  const cats = [["apartments", "🏢", "Apartments", "rent"], ["bedsitters", "🛏️", "Bedsitters", "rent"], ["single-rooms", "🚪", "Single rooms", "rent"], ["studios", "🎨", "Studios", "rent"],
-    ["bungalows", "🏡", "Bungalows", "rent"], ["maisonettes", "🏘️", "Maisonettes", "sale"], ["mansions", "🏰", "Mansions", "sale"], ["land", "🌳", "Land & plots", "sale"]];
-  const quick = [["/bedsitters-for-rent/", "🛏️ Bedsitters"], ["/apartments-for-rent/kilimani/1-bedroom/", "1 bed in Kilimani"], ["/search?deal=rent&furnished=1", "🛋️ Furnished"],
-    ["/search?deal=rent&lister=owner", "🙋 Direct from owners"], ["/land-for-sale/", "🌳 Land for sale"], ["/houses-for-rent/nyali/", "🌊 Nyali"]];
+  const cats = [["apartments", "Apartments", "rent"], ["bedsitters", "Bedsitters", "rent"], ["single-rooms", "Single rooms", "rent"], ["studios", "Studios", "rent"], ["bungalows", "Bungalows", "rent"], ["maisonettes", "Maisonettes", "sale"], ["mansions", "Mansions", "sale"], ["land", "Land & plots", "sale"]];
+  const quick = [["/bedsitters-for-rent/", "Bedsitters"], ["/apartments-for-rent/kilimani/1-bedroom/", "1 bed in Kilimani"], ["/search?deal=rent&furnished=1", "Furnished"],
+    ["/search?deal=rent&lister=owner", "Direct from owners"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="hp-top"><div>
@@ -43,7 +42,7 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <div class="hp-ask"><p>Can't find the right home? Tell us what you need and a verified agent in that area finds it for you.</p><a class="btn" href="/find-an-agent">Ask an agent</a></div></section>
 <div class="wrap">${plannerHtml(false)}</div>
 <section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>Explore property types</h2></div>
-<div class="hp-cats">${cats.map(([t, e, n, d], i) => `<a class="hp-cat c${i % 4}" href="/${t}-for-${d}/"><span class="hp-ce">${e}</span><b>${n}</b><small>${d === "rent" ? "For rent" : "For sale"} →</small></a>`).join("")}</div></section>
+<div class="property-directory">${["rent", "sale"].map(d => `<div class="property-group"><h3>${d === "rent" ? "Rent a home" : "Buy property"}</h3><div class="property-links">${cats.filter(c => c[2] === d).map(([t,n]) => `<a href="/${t}-for-${d}/"><span>${n}</span><span aria-hidden="true">↗</span></a>`).join("")}</div></div>`).join("")}</div></section>
 <section class="hp-steps-w"><div class="wrap hp-sec">
 <div class="hp-h"><span class="hp-eyebrow">How it works</span><h2>House hunting, minus the stress</h2></div>
 <div class="hp-steps">
