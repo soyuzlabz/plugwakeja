@@ -84,3 +84,64 @@ html[data-theme] .tabbar{background:var(--paper);border-top:1px solid var(--line
 }
 @media(max-width:360px){html[data-theme] .grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){html[data-theme] *,html[data-theme] *::before,html[data-theme] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Internal journeys: discovery, listing details, safety, professionals and account. */
+html[data-theme] .r-head{padding:8px 0 18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+html[data-theme] .r-head h1{font-size:clamp(1.65rem,3vw,2.45rem)}
+html[data-theme] .r-tools{gap:10px;margin-bottom:20px}
+html[data-theme] .chips-l a{background:var(--paper);border-radius:8px}
+html[data-theme] .filters .f{margin-bottom:4px}
+html[data-theme] .detail{gap:32px;grid-template-columns:minmax(0,1fr) minmax(280px,340px)}
+html[data-theme] .d-head{padding:22px 0 14px}
+html[data-theme] .d-head h1{font-size:clamp(1.8rem,3.5vw,3rem)}
+html[data-theme] .d-head .price{font-size:clamp(1.4rem,2.4vw,2rem)}
+html[data-theme] .facts{background:var(--paper);border:1px solid var(--line);padding:22px;gap:20px}
+html[data-theme] .side .box{background:var(--paper);padding:22px}
+html[data-theme] .detail .desc{line-height:1.8}
+html[data-theme] .detail .amen-list{line-height:2}
+html[data-theme] .gallery{background:var(--mist);padding:6px}
+html[data-theme] .sticky-cta{background:var(--paper);border-top:1px solid var(--line)}
+html[data-theme] .mm-hero{background:var(--ink);padding:clamp(32px,6vw,72px) 0}
+html[data-theme] .mm-hero h1{color:#fff;max-width:20ch;font-size:clamp(2rem,4vw,3.5rem)}
+html[data-theme] .mm-hero .lead{max-width:65ch;color:#e4e9e5}
+html[data-theme] .mm-hero .mm-kicker{background:#f4e5c8;color:#25302c;border-radius:6px}
+html[data-theme] .mm-check{background:var(--paper);padding:8px;border-radius:14px;max-width:720px}
+html[data-theme] .mm-check input{border:1px solid var(--line);border-radius:8px;min-width:0}
+html[data-theme] .mm-check .btn{min-height:48px}
+html[data-theme] .mm-hero .mm-rep{color:#fff;border-color:#fff;background:transparent}
+html[data-theme] .mm-grid{padding-top:28px;padding-bottom:40px}
+html[data-theme] .mm-post{background:var(--paper);padding:22px;border-radius:12px}
+html[data-theme] .mm-result{border-radius:14px;border-width:1px}
+html[data-theme] .pros{gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+html[data-theme] .pro{background:var(--paper);padding:24px;border-radius:16px}
+html[data-theme] .pro:hover{border-color:var(--sun)}
+html[data-theme] .wrap.narrow,html[data-theme] .wrap.narrow-l{padding-top:40px;padding-bottom:56px}
+html[data-theme] .wrap.narrow h1,html[data-theme] .wrap.narrow-l h1{font-size:clamp(1.8rem,3.5vw,2.8rem)}
+html[data-theme] .form{gap:18px}
+html[data-theme] .form .f>input:not([type=checkbox]):not([type=radio]),html[data-theme] .form .f>select,html[data-theme] .form .f>textarea{border-radius:10px;background:var(--paper);min-height:46px}
+html[data-theme] .choose a{border-width:1px;padding:24px;border-radius:14px}
+html[data-theme] .acc-h{padding:32px 0 16px;gap:12px}
+html[data-theme] .acc-stats{gap:14px}
+html[data-theme] .acc-stats div{padding:20px;border-radius:14px}
+html[data-theme] .acc-stats b{font-weight:700;color:var(--ink)}
+html[data-theme] .tabs{gap:8px;margin:16px 0 24px}
+html[data-theme] .tabs a{padding:12px 16px}
+html[data-theme] .rows{gap:12px}
+html[data-theme] .rows .row{background:var(--paper);padding:16px;border-radius:12px}
+html[data-theme] .st-head{top:76px}
+html[data-theme] .st-bar{height:6px}
+html[data-theme] .prose{max-width:820px!important;padding-top:40px;padding-bottom:56px}
+html[data-theme] .prose p{line-height:1.8}
+@media(max-width:900px){html[data-theme] .detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ html[data-theme] .st-head{top:64px}
+ html[data-theme] .acc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-theme] .acc-stats div{padding:14px}
+ html[data-theme] .facts{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:12px}
+ html[data-theme] .mm-check{flex-wrap:wrap}
+ html[data-theme] .mm-check input{flex:1 1 180px}
+ html[data-theme] .mm-check .btn{flex:1 1 auto}
+ html[data-theme] .tabs{flex-wrap:nowrap;overflow-x:auto}
+ html[data-theme] .tabs a{white-space:nowrap}
+ html[data-theme] .rows .row{padding:12px;gap:10px}
+}
