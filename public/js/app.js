@@ -362,3 +362,5 @@ upd()})();
  document.getElementById('recent-clear').addEventListener('click',function(){items=[];save();render();});
  save();render();
 })();
+
+(function(){var q=document.getElementById('explorer-search'),mode=document.getElementById('explorer-mode');if(!q||!mode)return;var towns=Array.from(document.querySelectorAll('.explorer-town')),status=document.getElementById('explorer-status');function filter(){var term=q.value.trim().toLowerCase(),m=mode.value,n=0;function eligible(el){return m==='all'||Number(el.dataset[m])>0;}towns.forEach(function(t){var townMatch=t.dataset.town.toLowerCase().includes(term),matched=false;t.querySelectorAll('.explorer-estate').forEach(function(e){var show=eligible(e)&&(townMatch||e.dataset.name.toLowerCase().includes(term));e.hidden=!show;if(show)matched=true;});var show=eligible(t)&&(townMatch||matched);t.hidden=!show;if(show)n++;});status.textContent=n?n+' matching towns':'No matching locations. Try another search or show all locations.';}q.addEventListener('input',filter);mode.addEventListener('change',filter);filter();})();
