@@ -83,38 +83,32 @@ ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"
 export function plannerHtml(full) {
   return `<div class="kb" id="kb">
 <div class="kb-l">
-<span class="kb-k">🧮 Budget planner</span>
-<h2>How much keja can you afford?</h2>
-<p class="kb-sub">Slide to your monthly take-home pay. We'll suggest a rent limit and the cash you need to move in.</p>
+<span class="kb-k">Budget planner</span>
+<h2>Find your comfortable rent.</h2>
+<p class="kb-sub">Plan your monthly rent and upfront costs before you start house hunting.</p>
 <label class="kb-lab" for="kb-inc">Monthly take-home pay</label>
 <div class="kb-inc"><b id="kb-incv">KES 60,000</b></div>
 <input type="range" id="kb-inc" min="10000" max="500000" step="5000" value="60000" aria-describedby="kb-out">
-<div class="kb-row"><span>How much of your pay for rent?</span><div class="kb-seg" role="radiogroup" aria-label="Share of pay for rent">
+<div class="kb-row"><span>Share of income for rent</span><div class="kb-seg" role="radiogroup" aria-label="Share of pay for rent">
 <button type="button" data-p="25">25%</button><button type="button" data-p="30" class="on">30%</button><button type="button" data-p="35">35%</button></div></div>
-<div class="kb-row"><span>Deposit the landlord asks for</span><div class="kb-seg" role="radiogroup" aria-label="Deposit months">
+<div class="kb-row"><span>Security deposit</span><div class="kb-seg" role="radiogroup" aria-label="Deposit months">
 <button type="button" data-d="1" class="on">1 month</button><button type="button" data-d="2">2 months</button><button type="button" data-d="3">3 months</button></div></div>
 ${full ? `<div class="kb-xs"><span class="kb-lab">Your other monthly costs (optional)</span><div class="kb-xg">
 <label>Transport<input class="kb-x" inputmode="numeric" placeholder="KES"></label><label>Food<input class="kb-x" inputmode="numeric" placeholder="KES"></label>
 <label>Power and water<input class="kb-x" inputmode="numeric" placeholder="KES"></label><label>Everything else<input class="kb-x" inputmode="numeric" placeholder="KES"></label></div>
 <p class="kb-left" id="kb-left" hidden></p></div>` : ""}
-<div class="kb-out" id="kb-out" aria-live="polite">
-<div><small>Aim for rent up to</small><b id="kb-rent">KES 18,000</b><i>per month</i></div>
-<div><small>Cash to move in</small><b id="kb-cash">KES 36,000</b><i id="kb-cashi">1st month + 1 month deposit</i></div></div>
-<a class="btn btn-sun kb-go" id="kb-go" href="/search?deal=rent&amp;max=18000">Show homes up to <span id="kb-gov">KES 18,000</span> →</a>
-<p class="kb-note">A common rule of thumb is to keep rent to about a third of your pay or less. Always confirm the deposit and any viewing fee before you pay.</p>
 </div>
-<div class="kb-r" aria-hidden="true"><svg viewBox="0 0 420 400" class="kb-svg">
-<circle class="kb-sun" cx="340" cy="70" r="34" fill="#E0A93B"/>
-<g class="kb-cloud c1"><ellipse cx="80" cy="70" rx="38" ry="16" fill="#fff"/><ellipse cx="105" cy="60" rx="26" ry="18" fill="#fff"/></g>
-<g class="kb-cloud c2"><ellipse cx="250" cy="40" rx="30" ry="12" fill="#fff"/><ellipse cx="270" cy="33" rx="20" ry="13" fill="#fff"/></g>
-<rect x="0" y="330" width="420" height="70" fill="#9DB07A"/><rect x="0" y="352" width="420" height="26" fill="#4A4A4A"/>
-<g class="kb-dash"><rect x="10" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="70" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="130" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="190" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="250" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="310" y="363" width="26" height="4" fill="#CFE3D6"/><rect x="370" y="363" width="26" height="4" fill="#CFE3D6"/></g>
-<g id="kb-bld"></g>
-<g class="kb-tree"><rect x="52" y="290" width="8" height="42" fill="#8a5a2b"/><circle cx="56" cy="282" r="24" fill="#7E9663"/></g>
-<g class="kb-tree"><rect x="358" y="296" width="7" height="36" fill="#8a5a2b"/><circle cx="361" cy="288" r="20" fill="#7E9663"/></g>
-<g class="kb-mat"><rect x="0" y="336" width="64" height="24" rx="6" fill="#2E9469"/><rect x="6" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="22" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="38" y="340" width="12" height="9" rx="2" fill="#EEF5F0"/><rect x="0" y="352" width="64" height="3" fill="#CFE3D6"/><circle cx="14" cy="361" r="5" fill="#1D2A23"/><circle cx="50" cy="361" r="5" fill="#1D2A23"/></g>
-<g class="kb-tag"><rect id="kb-tagbg" x="0" y="0" width="150" height="34" rx="17" fill="#1D2A23"/><text id="kb-tagt" x="75" y="22" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="Outfit,sans-serif">Your keja</text></g>
-</svg></div>
+<div class="kb-r kb-summary">
+<p class="kb-summary-k">YOUR RENT PLAN</p>
+<div class="kb-out" id="kb-out" aria-live="polite">
+<div><small>Suggested monthly rent</small><b id="kb-rent">KES 18,000</b><i>per month</i></div>
+<div><small>Estimated move-in cash</small><b id="kb-cash">KES 36,000</b><i id="kb-cashi">1st month + 1 month deposit</i></div></div>
+<div class="kb-breakdown"><span>Rent <b id="kb-share">30%</b></span><span>Other living costs <b id="kb-rest-share">70%</b></span></div>
+<div class="kb-meter" aria-hidden="true"><span id="kb-meter-fill" style="width:30%"></span></div>
+<p class="kb-balance">Income after rent <strong id="kb-balance">KES 42,000</strong></p>
+<a class="btn btn-sun kb-go" id="kb-go" href="/search?deal=rent&amp;max=18000">Find homes up to <span id="kb-gov">KES 18,000</span> →</a>
+<p class="kb-note">An estimate, not a guarantee of affordability. Allow for bills, transport, savings and any viewing fees.</p>
+</div>
 </div>${full ? "" : `<p class="kb-note"><a href="/budget-planner">Open the full budget planner</a> to add transport, food and bills.</p>`}`;
 }
 
