@@ -82,7 +82,7 @@ ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.brand, alternateName: SITE.name, url: c.origin + "/", inLanguage: "en-KE",
       potentialAction: { "@type": "SearchAction", target: `${c.origin}/search?loc={search_term_string}`, "query-input": "required name=search_term_string" } }];
   return page({ body, user, canonical: "/", origin: c.origin, title: "", desc: "Plug wa Keja (House Hunting Kenya): verified houses, apartments, bedsitters and land for rent and sale in Nairobi, Mombasa, Kisumu, Nakuru and every major town. No fake listings.",
-    head: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
+    head: `<link rel="preload" as="image" href="/img/nairobi-hero.webp?v=2" fetchpriority="high"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
 }
 
 // The budget planner (homepage and /budget-planner). `full` adds the other-costs inputs.
@@ -329,7 +329,7 @@ ${l.u_phone ? `<div class="reveal"><a class="btn btn-ghost wide" href="tel:+${l.
   const body = `<div class="wrap crumbs"><a href="/">Home</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.town_slug}/">${esc(l.town)}</a> › <a href="/${l.type === "land" || l.type === "commercial" ? l.type : "houses"}-for-${l.deal}/${l.loc_slug}/">${esc(l.loc_name)}</a></div>
 <div class="wrap">${status}${flash}
 ${l.status === "live" && l.expires > Date.now() ? `<div hidden id="recent-property" data-url="${esc(listingUrl(l))}" data-title="${esc(l.title)}" data-price="${esc(kes(l.price) + (l.deal === "rent" ? "/month" : ""))}" data-location="${esc(l.loc_name + ", " + l.town)}" data-photo="${photos[0] ? esc("/photo/" + photos[0].id) : ""}"></div>` : ""}
-<div class="gallery" id="gallery">${photos.length ? photos.map((p, i) => `<img src="/photo/${p.id}" alt="${esc(l.title)} photo ${i + 1}"${i ? ' loading="lazy"' : ""}>`).join("") : `<div class="noimg big">No photos yet</div>`}</div>
+<div class="gallery" id="gallery">${photos.length ? photos.map((p, i) => `<img src="/photo/${p.id}" alt="${esc(l.title)} photo ${i + 1}"${i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high" decoding="async"'}>`).join("") : `<div class="noimg big">No photos yet</div>`}</div>
 <div class="detail"><div>
 <div class="d-head"><div><span class="tag tag-${l.lister}">${LISTER[l.lister]}</span><h1>${esc(l.title)}</h1><p class="muted">${esc(l.loc_name)}, ${esc(l.town)}</p></div>
 <div class="price big">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div></div>
