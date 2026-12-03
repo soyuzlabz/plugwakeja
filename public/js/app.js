@@ -330,7 +330,7 @@ upd()})();
 /* Local property shortlist: no account or server writes required. */
 (function(){
  var key='pwk_compare_v1',items=[];
- try{var saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))items=saved.filter(function(x){return x&&typeof x.url==='string'&&x.url.startsWith('/')&&!x.url.startsWith('//')&&typeof x.title==='string';}).slice(0,3);}catch(e){}
+ try{var saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))items=saved.filter(function(x){return x&&typeof x.url==='string'&&/^\/listing\/\d+-[a-z0-9-]*$/.test(x.url)&&typeof x.title==='string';}).slice(0,3);}catch(e){}
  function buttons(){return Array.from(document.querySelectorAll('.compare-add'));}
  if(!buttons().length&&!items.length&&!document.getElementById('feed'))return;
  function el(tag,txt,cls){var n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;}
@@ -352,7 +352,7 @@ upd()})();
 (function(){
  var key='pwk_recent_v1',items=[],source=document.getElementById('recent-property'),section=document.getElementById('recent-homes');
  if(!source&&!section)return;
- function valid(x){return x&&typeof x.url==='string'&&/^\/(?![\/\\])/.test(x.url)&&typeof x.title==='string'&&Number.isFinite(x.seen)&&Date.now()-x.seen<30*86400000;}
+ function valid(x){return x&&typeof x.url==='string'&&/^\/listing\/\d+-[a-z0-9-]*$/.test(x.url)&&typeof x.title==='string'&&Number.isFinite(x.seen)&&Date.now()-x.seen<30*86400000;}
  try{var raw=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(raw))items=raw.filter(valid).slice(0,6);}catch(e){}
  function save(){try{localStorage.setItem(key,JSON.stringify(items));}catch(e){}}
  if(source){var d=source.dataset,x={url:d.url,title:d.title,price:d.price,location:d.location,photo:d.photo,seen:Date.now()};if(valid(x)){items=[x].concat(items.filter(function(y){return y.url!==x.url;})).slice(0,6);save();}}
