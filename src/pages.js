@@ -22,9 +22,9 @@ export async function home(c) {
   const body = `
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="hp-top"><div>
-<span class="hp-kicker">YOUR HOME SEARCH STARTS HERE</span>
-<h1>Find a place to <span class="rot">call home.</span></h1>
-<p class="lead">Explore homes for rent and sale across Kenya. Connect directly with owners and checked agents, at a budget that works for you.</p></div></div>
+<span class="hp-kicker">YOUR NEXT CHAPTER STARTS HERE</span>
+<h1>Your next keja. <span class="rot">Your kind of home.</span></h1>
+<p class="lead">From your first bedsitter to your forever home. Find a place that fits your life, your location and your budget.</p></div></div>
 <form class="hp-search" action="/search" method="get">
 <div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
 <div class="hp-fields">
@@ -32,24 +32,29 @@ export async function home(c) {
 <datalist id="loclist">${locs.map((l) => `<option value="${esc(l.name)}${l.name === l.town ? "" : ", " + esc(l.town)}">`).join("")}</datalist>
 <label class="hp-f"><span>Property type</span><select name="type">${opts(TYPES.map(([s, p]) => [s, p]), "houses")}</select></label>
 <label class="hp-f"><span>Max budget</span><input name="max" inputmode="numeric" placeholder="KES"></label>
-<button class="btn btn-sun hp-go">Search homes <span aria-hidden="true">→</span></button></div></form>
+<button class="btn btn-sun hp-go"><span id="home-search-label">Find rentals</span> <span aria-hidden="true">→</span></button></div></form>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
-<div class="hp-check"><div><b>Check a number before you pay</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number.</span></div>
+<div class="home-intents" aria-label="Choose your next step">
+<a href="/budget-planner"><small>PLAN YOUR MOVE</small><strong>What can I afford?</strong><span>Calculate your rent budget →</span></a>
+<a href="/find-an-agent"><small>GET A HELPING HAND</small><strong>Find my kind of keja</strong><span>Connect with an agent →</span></a>
+<a href="/post"><small>FOR PROPERTY OWNERS</small><strong>Have a place to list?</strong><span>Post your property →</span></a>
+</div>
+<div class="hp-check"><div><b>Love the house? Check before you pay.</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number.</span></div>
 <form action="/mulika-mwizi" method="get"><input name="check" inputmode="tel" placeholder="e.g. 0712 345 678" aria-label="Phone, till or paybill number" required><button>Check</button></form></div>
 </div>
-<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Discover the latest homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
-${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest.length ? 1 : 0}">${latest.map(card).join("")}</div><p class="feed-end" id="feed-end" hidden>You have seen every home. New ones are added daily.</p>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
-<div class="hp-ask"><p>Can't find the right home? Tell us what you need and a verified agent in that area finds it for you.</p><a class="btn" href="/find-an-agent">Ask an agent</a></div></section>
+<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>New doors are opening.</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
+${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest.length ? 1 : 0}">${latest.map(card).join("")}</div><p class="feed-end" id="feed-end" hidden>You have seen every home. New ones are added daily.</p>` : `<div class="hp-emptyc"><div><b>Your next home could be the next listing.</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
+<div class="hp-ask"><p>Not finding your kind of keja? Tell an agent what matters to you.</p><a class="btn" href="/find-an-agent">Ask an agent</a></div></section>
 <div class="wrap">${plannerHtml(false)}</div>
-<section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>Explore property types</h2></div>
+<section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>Different spaces. Different lifestyles.</h2></div>
 <div class="property-directory">${["rent", "sale"].map(d => `<div class="property-group"><h3>${d === "rent" ? "Rent a home" : "Buy property"}</h3><div class="property-links">${cats.filter(c => c[2] === d).map(([t,n]) => `<a href="/${t}-for-${d}/"><span>${n}</span><span aria-hidden="true">↗</span></a>`).join("")}</div></div>`).join("")}</div></section>
 <section class="hp-steps-w"><div class="wrap hp-sec">
 <div class="hp-h"><span class="hp-eyebrow">How it works</span><h2>House hunting, minus the stress</h2></div>
 <div class="hp-steps">
-<div class="hp-step"><i>1</i><b>🔎 Search</b><p>Filter by estate, budget, bedrooms and must-haves like water, parking or a lift.</p></div>
-<div class="hp-step"><i>2</i><b>✅ Check</b><p>Every listing is reviewed. Agents show their EARB number and viewing fee upfront.</p></div>
-<div class="hp-step"><i>3</i><b>📞 Call or WhatsApp</b><p>Talk to the owner or agent directly, book a viewing and see the house yourself.</p></div>
-<div class="hp-step"><i>4</i><b>🎉 Move in</b><p>Sign, pay safely after viewing, and book a checked mover if you need one.</p></div>
+<div class="hp-step"><i>1</i><b>Find your fit</b><p>Filter by estate, budget, bedrooms and must-haves like water, parking or a lift.</p></div>
+<div class="hp-step"><i>2</i><b>Check the details</b><p>Every listing is reviewed. Agents show their EARB number and viewing fee upfront.</p></div>
+<div class="hp-step"><i>3</i><b>Make the connection</b><p>Talk to the owner or agent directly, book a viewing and see the house yourself.</p></div>
+<div class="hp-step"><i>4</i><b>Make it yours</b><p>Sign, pay safely after viewing, and book a checked mover if you need one.</p></div>
 </div></div></section>
 <section class="hp-stats"><div class="wrap hp-stats-in">
 <div><b data-count="${counts.towns}">${counts.towns}</b><span>towns covered</span></div>
@@ -63,10 +68,10 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <div class="kili-links"><a href="/apartments-for-rent/kilimani/"><span>Explore rentals</span><span aria-hidden="true">↗</span></a><a href="/apartments-for-sale/kilimani/"><span>Explore apartments for sale</span><span aria-hidden="true">↗</span></a></div>
 <p class="kili-label">Browse rentals by size</p><div class="kili-sizes"><a href="/apartments-for-rent/kilimani/1-bedroom/">1 bedroom</a><a href="/apartments-for-rent/kilimani/2-bedroom/">2 bedrooms</a><a href="/apartments-for-rent/kilimani/3-bedroom/">3 bedrooms</a></div>
 </div></div></section>
-<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Browse by town</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
+<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Near you</span><h2>Where do you want to call home?</h2></div><a class="hp-more" href="/locations/">All locations →</a></div>
 <div class="hp-towns">${towns.map((t, i) => `<a class="t${i % 5}" href="/houses-for-rent/${t.slug}/"><b>${esc(t.name)}</b><span>${t.n ? plural(t.n, "home") : "Listings opening"}</span></a>`).join("")}</div></section>
-${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>House hunting tips</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
-<section class="wrap"><div class="hp-cta hp-cta-clean"><div class="hp-cta-txt"><h2>Got a house to rent or sell?</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>
+${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Guides</span><h2>Know before you go.</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
+<section class="wrap"><div class="hp-cta hp-cta-clean"><div class="hp-cta-txt"><h2>Your property. Someone’s next chapter.</h2><p>List it free in minutes. Reach serious tenants and buyers across Kenya.</p><div class="hp-cta-btns"><a class="btn hp-cta-b" href="/post">Post a property free</a><a class="btn hp-cta-b2" href="/houses-for-rent/">Find a home</a></div></div></div></section>
 <script src="/js/fx.js?v=2" defer></script>`;
   const ld = [{ "@context": "https://schema.org", "@type": "Organization", name: SITE.brand, alternateName: SITE.name, url: c.origin, logo: `${c.origin}/img/icon-512.png`, email: SITE.email, slogan: SITE.tagline, areaServed: "KE",
       parentOrganization: { "@type": "Organization", name: SITE.company } },
@@ -81,7 +86,7 @@ export function plannerHtml(full) {
   return `<div class="kb" id="kb">
 <div class="kb-l">
 <span class="kb-k">Budget planner</span>
-<h2>Find your comfortable rent.</h2>
+<h2>Live well. Rent wisely.</h2>
 <p class="kb-sub">Plan your monthly rent and upfront costs before you start house hunting.</p>
 <label class="kb-lab" for="kb-inc">Monthly take-home pay</label>
 <div class="kb-inc"><b id="kb-incv">KES 60,000</b></div>
@@ -100,7 +105,7 @@ ${full ? `<div class="kb-xs"><span class="kb-lab">Your other monthly costs (opti
 <div class="kb-out" id="kb-out" aria-live="polite">
 <div><small>Suggested monthly rent</small><b id="kb-rent">KES 18,000</b><i>per month</i></div>
 <div><small>Estimated move-in cash</small><b id="kb-cash">KES 36,000</b><i id="kb-cashi">1st month + 1 month deposit</i></div></div>
-<div class="kb-breakdown"><span>Rent <b id="kb-share">30%</b></span><span>Other living costs <b id="kb-rest-share">70%</b></span></div>
+<div class="kb-breakdown"><span>Rent <b id="kb-share">30%</b></span><span>Remaining income <b id="kb-rest-share">70%</b></span></div>
 <div class="kb-meter" aria-hidden="true"><span id="kb-meter-fill" style="width:30%"></span></div>
 <p class="kb-balance">Income after rent <strong id="kb-balance">KES 42,000</strong></p>
 <a class="btn btn-sun kb-go" id="kb-go" href="/search?deal=rent&amp;max=18000">Find homes up to <span id="kb-gov">KES 18,000</span> →</a>
