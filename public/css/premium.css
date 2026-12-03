@@ -317,3 +317,8 @@ html[data-theme] .compare-body table{border-collapse:collapse;width:100%;min-wid
 html[data-theme] .compare-body th,html[data-theme] .compare-body td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 html[data-theme] .compare-body caption{caption-side:bottom;text-align:left;font-size:.8rem;padding-top:12px}
 @media(max-width:760px){html[data-theme] .compare-bar{bottom:calc(78px + env(safe-area-inset-bottom,0px));font-size:.82rem}html[data-theme] .compare-dialog{padding:14px}}
+
+html[data-theme] .smart-finder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:24px;padding:clamp(20px,4vw,40px);margin:24px 0;background:var(--paper);border:1px solid var(--line);border-radius:18px;scroll-margin-top:90px}
+html[data-theme] .finder-intro h2{font-size:clamp(1.6rem,3vw,2.4rem);margin:10px 0}html[data-theme] .finder-intro p{color:var(--muted)}
+html[data-theme] .finder-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}html[data-theme] .finder-form .f{min-width:0;margin:0}html[data-theme] .finder-form input,html[data-theme] .finder-form select{width:100%;min-width:0;min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink2);padding:10px}html[data-theme] .finder-form .btn{min-height:46px;white-space:normal}
+@media(max-width:760px){html[data-theme] .smart-finder{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){html[data-theme] .finder-form{grid-template-columns:minmax(0,1fr)}}
