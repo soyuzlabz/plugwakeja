@@ -104,7 +104,7 @@ export const THEMES = {
 export const themeHead = (t) => `<link href="https://fonts.googleapis.com/css2?${THEMES[t].fonts}&display=swap" rel="stylesheet">`;
 
 export function card(l) {
-  const photo = l.cover ? `<img src="/photo/${l.cover}" alt="" loading="lazy">` : `<div class="noimg">No photo yet</div>`;
+  const photo = l.cover ? `<img src="/photo/${l.cover}" alt="" loading="lazy" decoding="async">` : `<div class="noimg">No photo yet</div>`;
   const beds = l.type === "land" || l.type === "commercial" ? TYPE_ONE[l.type] : l.bedrooms == 0 ? TYPE_ONE[l.type] : `${l.bedrooms} bed ${TYPE_ONE[l.type]?.toLowerCase()}`;
   return `<article class="card" data-price="${l.price}" data-deal="${l.deal}"><form method="post" action="/favourite" class="card-save"><input type="hidden" name="listing" value="${l.id}"><button data-save="${l.id}" aria-label="Save this home" aria-pressed="false">${ICON.heart}</button></form><a href="${listingUrl(l)}"><div class="card-img">${photo}<span class="tag tag-${l.lister}">${LISTER[l.lister] || ""}</span></div>
 <div class="card-b"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : ""}</div>
