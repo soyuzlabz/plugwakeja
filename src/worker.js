@@ -30,7 +30,7 @@ export default {
     if (path === "/.well-known/assetlinks.json") return env.APP_CERT_SHA256
       ? new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: SITE.appId, sha256_cert_fingerprints: String(env.APP_CERT_SHA256).split(",").map((s) => s.trim()) } }]), { headers: { "content-type": "application/json" } })
       : new Response("Not found", { status: 404 });
-    if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nSitemap: ${SITE.origin}/sitemap.xml\n`);
+    if (path === "/robots.txt") return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /account\nDisallow: /search\nDisallow: /post\nDisallow: /mulika-mwizi/report\nDisallow: /mulika-mwizi/evidence/\nDisallow: /team/\nDisallow: /m/\nDisallow: /host/\nSitemap: ${SITE.origin}/sitemap.xml\n`);
     // Branch previews have a separate host and database. Keep visitors on the preview
     // rather than forwarding them to production; old production aliases still redirect.
     const isPreview = /^[a-z0-9-]+-plugwakeja\.househuntingkenya-help\.workers\.dev$/.test(url.hostname);
