@@ -1,5 +1,6 @@
 // Sign up, sign in, account dashboard, posting and managing listings, enquiries.
 import { page, esc, kes, ago, listingUrl, field, opts, empty, TYPES, TYPE_ONE, AMENITIES, LISTER } from "./ui.js";
+import { pushTo } from "./push.js";
 import { googleOn, googleButton } from "./google.js";
 import { hashPass, checkPass, startSession, redirect, html, cleanPhone, cleanEmail, sha256, cookie } from "./auth.js";
 import { send } from "./mail.js";
@@ -292,6 +293,7 @@ export async function enquire(c) {
   const recent = await db.one("SELECT COUNT(*) AS n FROM enquiries WHERE from_user=? AND created>?", user.id, Date.now() - 3600000);
   if (recent.n > 20) return html(page({ title: "Slow down", body: `<div class="wrap narrow">${empty("You have sent many messages in the last hour. Please try again later.")}</div>`, user }), 429);
   await db.run("INSERT INTO enquiries (listing_id,to_user,from_user,message,created) VALUES (?,?,?,?,?)", id, l.user_id, user.id, msg, Date.now());
+  c.ctx.waitUntil(pushTo(c, l.user_id, { title: `New message from ${user.name.split(" ")[0]}`, body: `About "${l.title}": ${msg.slice(0, 120)}`, url: "/m/inbox" }));
   send(c, { to: l.u_email, subject: `New message about "${l.title}"`, title: "You have a new message",
     lines: [`${user.name.split(" ")[0]} sent a message about "${l.title}":`, msg.slice(0, 500), "Their phone number and email are in your account. Reply quickly: fast replies get the tenant."], cta: ["Read and reply", "/account#messages"] });
   return redirect(listingUrl(l) + "?sent=1");

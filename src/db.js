@@ -56,6 +56,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS job_offers (id INTEGER PRIMARY KEY, job_id INTEGER, agent_id INTEGER, round INTEGER DEFAULT 0, status TEXT DEFAULT 'offered',
     offered_at INTEGER, expires_at INTEGER, responded_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS ix_joffers ON job_offers(agent_id, status)`,
+  `CREATE TABLE IF NOT EXISTS push_tokens (token TEXT PRIMARY KEY, user_id INTEGER, created INTEGER, seen INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, admin_id INTEGER, action TEXT, target TEXT, created INTEGER)`,
 ];
 

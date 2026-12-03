@@ -3,6 +3,7 @@
 // Everything that changes data (sign in, save, message, report, post) goes through the website's own
 // endpoints, so moderation, ID checks, rate limits and privacy rules stay exactly as they are.
 import { googleOn } from "./google.js";
+import { saveToken, pushOn } from "./push.js";
 import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
@@ -111,7 +112,7 @@ async function locations(c) {
 
 async function me(c) {
   const { db, user } = c;
-  if (!user) return json1({ user: null, google: googleOn(c.env) }, NO_STORE);
+  if (!user) return json1({ user: null, google: googleOn(c.env), push: pushOn(c.env) }, NO_STORE);
   const [saved, mine, inbox, sent] = await Promise.all([
     db.all(`SELECT ${CARD} FROM favourites f JOIN listings l ON l.id=f.listing_id JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE f.user_id=? ORDER BY l.created DESC`, user.id),
     db.all(`SELECT ${CARD}, l.status, l.note, l.views FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.user_id=? ORDER BY l.created DESC`, user.id),
@@ -119,6 +120,7 @@ async function me(c) {
     db.all("SELECT e.id, e.message, e.created, l.id AS lid, l.title FROM enquiries e JOIN listings l ON l.id=e.listing_id WHERE e.from_user=? ORDER BY e.id DESC LIMIT 50", user.id),
   ]);
   return json1({
+    google: googleOn(c.env), push: pushOn(c.env),
     user: { name: user.name, first: String(user.name || "").split(" ")[0], email: user.email, role: user.role, admin: !!user.admin, verified: !!user.verified },
     saved: saved.map(card), mine: mine.map((l) => ({ ...card(l), status: l.status, note: l.note, views: l.views })),
     inbox: inbox.map((e) => ({ id: e.id, listing: e.lid, title: e.title, from: String(e.name || "").split(" ")[0], message: e.message, created: e.created, unread: !e.seen })),
@@ -149,6 +151,7 @@ export async function app(c, path) {
   if (path === "/m/api/locations") return locations(c);
   if (path === "/m/api/me") return me(c);
   if (path === "/m/api/cards") return cards(c);
+  if (path === "/m/api/push-token") return saveToken(c);
   let x;
   if ((x = path.match(/^\/m\/api\/listing\/(\d+)$/))) return detail(c, +x[1]);
   if (path.startsWith("/m/api/")) return json1({ error: "not_found" }, NO_STORE, 404);

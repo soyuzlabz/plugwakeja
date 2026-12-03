@@ -82,7 +82,7 @@ const S = {
 const recent = { get: () => store.get("pwk_recent", []), add(id) { store.set("pwk_recent", [id, ...recent.get().filter((x) => x !== id)].slice(0, 20)); } };
 async function loadMe(force) {
   if (S.me !== undefined && !force) return S.me;
-  try { const d = await api("/m/api/me"); S.google = !!d.google || S.google; S.me = d.user ? d : null; S.saved = new Set((d.saved || []).map((x) => x.id)); } catch { S.me = S.me || null; }
+  try { const d = await api("/m/api/me"); S.google = !!d.google || S.google; S.push = !!d.push; S.me = d.user ? d : null; S.saved = new Set((d.saved || []).map((x) => x.id)); } catch { S.me = S.me || null; }
   badge();
   return S.me;
 }
@@ -558,8 +558,12 @@ ${item("/budget-planner", "wallet", "Budget planner")}${item("/#moving-calculato
 ${item("/m/mine", "home", "My listings", me.mine.length ? `<span class="n">${me.mine.length}</span>` : "")}${item("/m/saved", "heart", "Saved properties", me.saved.length ? `<span class="n">${me.saved.length}</span>` : "")}
 ${item("/m/inbox", "msg", "My enquiries", unread ? `<span class="n">${unread}</span>` : "")}${item("/m/recent", "clock", "Recently viewed")}</div>
 ${services}
-<div class="mh">Settings</div><div class="menu">${item("/account", "cog", "Profile and settings")}${u.admin ? item("/admin", "shield", "Admin panel") : ""}<button id="lo">${ic("out")}<span>Sign out</span></button></div></div>`;
-  $("#lo", el).onclick = async () => { await send("/logout", {}).catch(() => {}); S.me = null; S.saved = new Set(); toast("Signed out"); go("/m/account", true); };
+<div class="mh">Settings</div><div class="menu">${P.PushNotifications && S.push ? `<button id="pn-on">${ic("bell")}<span>Notifications for messages and new homes</span><span class="small muted" id="pn-st" style="margin-left:auto">Turn on</span></button>` : ""}${item("/account", "cog", "Profile and settings")}${u.admin ? item("/admin", "shield", "Admin panel") : ""}<button id="lo">${ic("out")}<span>Sign out</span></button></div></div>`;
+  if ($("#pn-on", el)) {
+    P.PushNotifications.checkPermissions().then((p) => { if (p.receive === "granted") $("#pn-st", el).textContent = "On"; }).catch(() => {});
+    $("#pn-on", el).onclick = async () => { const ok = await enablePush(true); $("#pn-st", el).textContent = ok ? "On" : "Off"; toast(ok ? "Notifications are on" : "Notifications are off. You can turn them on in your phone's settings."); };
+  }
+  $("#lo", el).onclick = async () => { await disablePush(); await send("/logout", {}).catch(() => {}); S.me = null; S.saved = new Set(); toast("Signed out"); go("/m/account", true); };
 }
 
 async function auth(kind, q) {
@@ -590,9 +594,31 @@ ${login ? `<p class="muted small" style="text-align:center"><a href="/forgot">Fo
     const r = await send(login ? "/login" : "/signup", f).catch(() => null);
     b.disabled = false; b.textContent = login ? "Sign in" : "Create account";
     if (!r) { err.textContent = "No connection. Try again."; err.hidden = false; return; }
-    if (r.ok && !/^\/(login|signup)/.test(r.url)) { await loadMe(true); toast(login ? "Signed in" : "Welcome to Plug wa Keja"); go(next.startsWith("/m") ? next : "/m/account", true); return; }
+    if (r.ok && !/^\/(login|signup)/.test(r.url)) { await loadMe(true); enablePush(true); toast(login ? "Signed in" : "Welcome to Plug wa Keja"); go(next.startsWith("/m") ? next : "/m/account", true); return; }
     err.textContent = pageError(r.text) || "That did not work. Check your details and try again."; err.hidden = false;
   };
+}
+
+// ---------- push notifications (Android app only) ----------
+let pushToken = "", pushWired = false;
+async function enablePush(ask) {
+  const PN = P.PushNotifications;
+  if (!PN || !S.push || !S.me) return false;
+  if (!pushWired) {
+    pushWired = true;
+    PN.addListener("registration", (t) => { pushToken = t.value; fetch("/m/api/push-token", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: t.value }) }).catch(() => {}); });
+    PN.addListener("pushNotificationActionPerformed", (a) => { const u = a.notification?.data?.url; if (u && u.startsWith("/")) go(u); });
+    PN.createChannel?.({ id: "default", name: "Messages and alerts", importance: 4 }).catch(() => {});
+  }
+  let p = await PN.checkPermissions().catch(() => ({}));
+  if (p.receive === "prompt" && ask) p = await PN.requestPermissions().catch(() => ({}));
+  if (p.receive !== "granted") return false;
+  await PN.register().catch(() => {});
+  return true;
+}
+async function disablePush() {
+  if (!pushToken) return;
+  await fetch("/m/api/push-token", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: pushToken, off: 1 }) }).catch(() => {});
 }
 
 // ---------- Google sign-in ----------
@@ -743,4 +769,5 @@ function estateSheet(onPick) {
 // ---------- start ----------
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/m/sw.js", { scope: "/m/" }).catch(() => {});
 render();
+loadMe().then(() => enablePush(false)); // re-register quietly if notifications were allowed before
 })();

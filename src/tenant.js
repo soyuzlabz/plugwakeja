@@ -1,5 +1,6 @@
 // Tenant features: scrolling feed, saved homes, saved searches with alerts, viewing bookings, budget planner page.
 import { page, card, esc, kes, ago, empty, plural, listingUrl, SITE, LISTER, AMENITY, HOME_TYPES, TYPE_ONE } from "./ui.js";
+import { pushTo } from "./push.js";
 import { html, json, redirect } from "./auth.js";
 import { send } from "./mail.js";
 import { parseSearch, searchPath, searchWhere, LIST_COLS, plannerHtml } from "./pages.js";
@@ -112,6 +113,7 @@ export async function notifyMatches(c, listingId) {
   for (const r of rows) {
     if (told.has(r.user_id) || !matches(JSON.parse(r.spec || "{}"), l, loc)) continue;
     told.add(r.user_id);
+    c.ctx.waitUntil(pushTo(c, r.user_id, { title: `New home in ${loc.name}`, body: `${l.title}: ${kes(l.price)}${l.deal === "rent" ? " a month" : l.deal === "stay" ? " a night" : ""}`, url: `/m/p/${l.id}` }));
     send(c, { to: r.email, subject: `New home in ${loc.name}: ${kes(l.price)}${l.deal === "rent" ? " a month" : l.deal === "stay" ? " a night" : ""}`, title: "A new home matches your search",
       lines: [`Hello ${first(r.name)}, a new home matches “${r.label}”:`, `${l.title}, ${loc.name}. ${kes(l.price)}${l.deal === "rent" ? " a month" : l.deal === "stay" ? " a night" : ""}.`, "Good homes go fast. View it before you pay anything."], cta: ["See the home", listingUrl(l)] });
   }
@@ -135,6 +137,7 @@ export async function bookViewing(c) {
   if ((await db.one("SELECT COUNT(*) AS n FROM viewings WHERE user_id=? AND created>?", user.id, Date.now() - DAY)).n >= 10) return redirect(listingUrl(l) + "?busy=1");
   await db.run("UPDATE viewings SET status='cancelled' WHERE listing_id=? AND user_id=? AND status IN ('requested','confirmed')", id, user.id);
   await db.run("INSERT INTO viewings (listing_id,user_id,to_user,day,slot,status,created) VALUES (?,?,?,?,?,'requested',?)", id, user.id, l.host, day, slot, Date.now());
+  c.ctx.waitUntil(pushTo(c, l.host, { title: "New viewing request", body: `${user.name.split(" ")[0]} wants to view "${l.title}" on ${day}.`, url: "/account" }));
   await db.run("INSERT OR IGNORE INTO favourites (user_id,listing_id) VALUES (?,?)", user.id, id);
   const host = await db.one("SELECT email,name FROM users WHERE id=?", l.host);
   if (host) send(c, { to: host.email, subject: `Viewing request: ${l.title}`, title: "Someone wants to view your listing",
