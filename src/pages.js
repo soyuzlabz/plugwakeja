@@ -37,9 +37,10 @@ export async function home(c) {
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
 <div class="home-intents" aria-label="Choose your next step">
 <a href="/budget-planner"><small>PLAN YOUR MOVE</small><strong>What can I afford?</strong><span>Calculate your rent budget →</span></a>
-<a href="/find-an-agent"><small>GET A HELPING HAND</small><strong>Find my kind of keja</strong><span>Connect with an agent →</span></a>
+<a href="#smart-finder"><small>FIND YOUR FIT</small><strong>Find my kind of keja</strong><span>Try the smart property finder →</span></a>
 <a href="/post"><small>FOR PROPERTY OWNERS</small><strong>Have a place to list?</strong><span>Post your property →</span></a>
 </div>
+<section class="smart-finder" id="smart-finder" aria-labelledby="finder-title"><div class="finder-intro"><span class="hp-eyebrow">YOUR HOME, YOUR TERMS</span><h2 id="finder-title">Find my kind of keja.</h2><p>Tell us what matters. We’ll show you available listings that fit your choices.</p></div><form action="/search" method="get" class="finder-form"><label class="f"><span>I'm looking to</span><select name="deal"><option value="rent">Rent a home</option><option value="sale">Buy property</option></select></label><label class="f"><span>Preferred estate or town</span><input name="loc" list="loclist" placeholder="Anywhere in Kenya"></label><label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([s,p])=>[s,p]),"houses")}</select></label><label class="f"><span>Bedrooms</span><select name="beds">${opts([["","Any"],["0","Bedsitter / studio"],["1","1"],["2","2"],["3","3"],["4","4 or more"]],"")}</select></label><label class="f"><span>Maximum budget (KES)</span><input name="max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit"></label><button class="btn btn-sun" type="submit">Show matching properties →</button></form></section>
 <div class="hp-check"><div><b>Love the house? Check before you pay.</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number.</span></div>
 <form action="/mulika-mwizi" method="get"><input name="check" inputmode="tel" placeholder="e.g. 0712 345 678" aria-label="Phone, till or paybill number" required><button>Check</button></form></div>
 </div>
