@@ -23,7 +23,7 @@ export async function home(c) {
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="nairobi-hero"><div class="nairobi-motion" aria-hidden="true"></div><div class="hp-top"><div>
 <span class="hp-kicker">PROPERTY · PEOPLE · POSSIBILITIES</span>
-<h1>Plugging Kenyans into better homes</h1>
+<h1>Plugging Kenyans <span class="hero-heading-line">into better homes</span></h1>
 <p class="lead">From Nairobi’s skyline to the coast. Find your place in Kenya.</p></div></div>
 <form class="hp-search" action="/search" method="get">
 <div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
