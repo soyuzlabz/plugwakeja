@@ -132,10 +132,11 @@ export function parseSearch(url, segs) {
     if (q.get("beds")) s.beds = q.get("beds");
   } else {
     s.deal = q.get("deal") === "sale" ? "sale" : "rent";
-    s.type = TYPE_ONE[q.get("type")] ? q.get("type") : "houses";
+    s.type = Object.hasOwn(TYPE_ONE, q.get("type")) ? q.get("type") : "houses";
     s.beds = q.get("beds") || "";
   }
-  s.min = s.min.replace(/\D/g, ""); s.max = s.max.replace(/\D/g, "");
+  s.beds = ["","0","1","2","3","4"].includes(s.beds) ? s.beds : "";
+  s.min = s.min.replace(/\D/g, "").slice(0, 12); s.max = s.max.replace(/\D/g, "").slice(0, 12);
   return s;
 }
 
