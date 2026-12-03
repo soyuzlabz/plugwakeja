@@ -3,10 +3,9 @@
   "appName": "Plug wa Keja",
   "webDir": "www",
   "server": {
-    "url": "https://app-property-marketplace-plugwakeja.househuntingkenya-help.workers.dev/m/",
+    "url": "https://plugwakeja.com/m/",
     "androidScheme": "https",
     "allowNavigation": [
-      "app-property-marketplace-plugwakeja.househuntingkenya-help.workers.dev",
       "plugwakeja.com",
       "www.plugwakeja.com",
       "househuntingkenya.com",
