@@ -326,4 +326,3 @@ upd()})();
  form.addEventListener('change',sync);sync();
 })();
 
-(function(){var v=document.querySelector('.nairobi-drive-video');if(!v)return;var mq=matchMedia('(min-width:761px) and (prefers-reduced-motion:no-preference)');function sync(){if(mq.matches){if(!v.getAttribute('src'))v.src='/img/nairobi-drive-smooth.mp4';v.play().catch(function(){});}else{v.pause();v.classList.remove('is-playing');}}v.addEventListener('playing',function(){if(mq.matches)v.classList.add('is-playing');});v.addEventListener('error',function(){v.classList.remove('is-playing');});mq.addEventListener('change',sync);sync();})();
