@@ -294,3 +294,8 @@ html[data-theme] .nairobi-hero .hp-kicker::before{content:none;display:none}html
 
 /* Animated drive-past with approved static fallback. */
 @media(min-width:761px) and (prefers-reduced-motion:no-preference){html[data-theme] .nairobi-hero .nairobi-motion{background-image:url('/img/nairobi-drive.webp'),url('/img/nairobi-hero.webp?v=2');background-size:auto 100%,cover;background-position:right center,right center;background-repeat:no-repeat;animation:none;transform:none}}
+
+html[data-theme] .nairobi-hero .nairobi-motion{background-image:url('/img/nairobi-hero.webp?v=2');background-size:cover;animation:none;transform:none}
+html[data-theme] .nairobi-drive-video{display:none;position:absolute;right:0;top:0;height:100%;width:66%;object-fit:cover;object-position:right center;pointer-events:none}
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){html[data-theme] .nairobi-drive-video.is-playing{display:block}}
+@media(max-width:760px){html[data-theme] .nairobi-hero .nairobi-motion{background-size:auto 100%}}
