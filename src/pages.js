@@ -24,25 +24,25 @@ export async function home(c) {
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="hp-top"><div>
 <span class="hp-kicker">🇰🇪 Plugging Kenyans into better homes</span>
-<h1>Find your next <span class="rot" data-words="apartment|bedsitter|bungalow|maisonette|mansion|plot|home">home</span><br>in Kenya.</h1>
-<p class="lead">Houses for rent and sale from owners and checked agents. Every town, every budget, no fake listings.</p></div></div>
+<h1>Find a place to <span class="rot">call home.</span></h1>
+<p class="lead">Explore homes for rent and sale across Kenya. Connect directly with owners and checked agents, at a budget that works for you.</p></div></div>
 <form class="hp-search" action="/search" method="get">
-<div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>🔑 Rent</span></label><label><input type="radio" name="deal" value="sale"><span>🏠 Buy</span></label></div>
+<div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
 <div class="hp-fields">
-<label class="hp-f hp-loc"><span>Where?</span><input name="loc" list="loclist" placeholder="Estate or town, e.g. Kilimani" autocomplete="off"></label>
+<label class="hp-f hp-loc"><span>Location</span><input name="loc" list="loclist" placeholder="Estate or town, e.g. Kilimani" autocomplete="off"></label>
 <datalist id="loclist">${locs.map((l) => `<option value="${esc(l.name)}${l.name === l.town ? "" : ", " + esc(l.town)}">`).join("")}</datalist>
-<label class="hp-f"><span>What?</span><select name="type">${opts(TYPES.map(([s, p]) => [s, p]), "houses")}</select></label>
+<label class="hp-f"><span>Property type</span><select name="type">${opts(TYPES.map(([s, p]) => [s, p]), "houses")}</select></label>
 <label class="hp-f"><span>Max budget</span><input name="max" inputmode="numeric" placeholder="KES"></label>
 <button class="btn btn-sun hp-go">Search homes <span aria-hidden="true">→</span></button></div></form>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
 <div class="hp-check"><div><b>Check a number before you pay</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number.</span></div>
 <form action="/mulika-mwizi" method="get"><input name="check" inputmode="tel" placeholder="e.g. 0712 345 678" aria-label="Phone, till or paybill number" required><button>Check</button></form></div>
 </div>
-<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Fresh homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
+<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>Discover the latest homes</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
 ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest.length ? 1 : 0}">${latest.map(card).join("")}</div><p class="feed-end" id="feed-end" hidden>You have seen every home. New ones are added daily.</p>` : `<div class="hp-emptyc"><span>🏗️</span><div><b>We are just opening!</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
 <div class="hp-ask"><p>Can't find the right home? Tell us what you need and a verified agent in that area finds it for you.</p><a class="btn" href="/find-an-agent">Ask an agent</a></div></section>
 <div class="wrap">${plannerHtml(false)}</div>
-<section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>What kind of keja?</h2></div>
+<section class="wrap hp-sec"><div class="hp-h"><span class="hp-eyebrow">Browse</span><h2>Explore property types</h2></div>
 <div class="hp-cats">${cats.map(([t, e, n, d], i) => `<a class="hp-cat c${i % 4}" href="/${t}-for-${d}/"><span class="hp-ce">${e}</span><b>${n}</b><small>${d === "rent" ? "For rent" : "For sale"} →</small></a>`).join("")}</div></section>
 <section class="hp-steps-w"><div class="wrap hp-sec">
 <div class="hp-h"><span class="hp-eyebrow">How it works</span><h2>House hunting, minus the stress</h2></div>
