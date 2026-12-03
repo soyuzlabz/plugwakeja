@@ -332,7 +332,7 @@ export async function profileSave(c) {
     const ids = (await db.all("SELECT id FROM listings WHERE user_id=?", user.id)).map((r) => r.id);
     const ops = ids.flatMap((i) => [["DELETE FROM photos WHERE listing_id=?", i], ["DELETE FROM favourites WHERE listing_id=?", i]]);
     await db.tx([...ops, ["DELETE FROM listings WHERE user_id=?", user.id], ["DELETE FROM favourites WHERE user_id=?", user.id], ["DELETE FROM agents WHERE user_id=?", user.id],
-      ["DELETE FROM movers WHERE user_id=?", user.id], ["DELETE FROM sessions WHERE user_id=?", user.id], ["DELETE FROM users WHERE id=?", user.id]]);
+      ["DELETE FROM movers WHERE user_id=?", user.id], ["DELETE FROM sessions WHERE user_id=?", user.id], ["DELETE FROM push_tokens WHERE user_id=?", user.id], ["DELETE FROM users WHERE id=?", user.id]]);
     return redirect("/", { "set-cookie": "pk_s=; Path=/; Max-Age=0" });
   }
   const name = String(f.get("name") || "").trim().slice(0, 80) || user.name;

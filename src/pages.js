@@ -405,14 +405,19 @@ const INFO = {
   privacy: ["Privacy notice", "How House Hunting Kenya collects and uses personal data under Kenya's Data Protection Act, 2019.", `
 <p>${SITE.company} is the data controller for House Hunting Kenya and handles personal data under Kenya's Data Protection Act, 2019.</p>
 <h2>What we collect</h2><p>Your name, email, phone number and password (stored scrambled), the listings, photos and messages you post, and for agents and movers the registration details you send for checking. We also keep basic logs to keep the service secure.</p>
-<h2>Why</h2><p>To run your account, show your listings, pass your messages to the person you contact, check agents and movers, and stop fraud.</p>
+<p><b>Sign in with Google.</b> If you choose it, Google shares your name and email address with us. We do not get your Google password.</p>
+<p><b>Identity checks.</b> Agents and people who list a BnB confirm their identity with Didit, our identity partner. You give your ID document and a selfie to Didit, not to us. We only receive the result (passed or not) and keep a reference to the check.</p>
+<p><b>App notifications.</b> If you allow notifications in the Android app, we keep a notification code for your phone (from Google Firebase Cloud Messaging) so we can tell you about messages, viewing requests and your listings. Turn notifications off in the app or in your phone's settings at any time.</p>
+<p><b>On your phone.</b> The app keeps your recently viewed properties, last search and place names on your phone to make it faster. The app uses the camera only when you choose to take photos of a property you are posting.</p>
+<h2>Why</h2><p>To run your account, show your listings, pass your messages to the person you contact, send the notifications you asked for, check agents, movers and BnB hosts, and stop fraud.</p>
+<h2>Service providers</h2><p>We use Cloudflare to host the website and store data, Google for sign-in and app notifications, Didit for identity checks and Resend to send emails. They handle data for us only to provide those services.</p>
 <h2>Who sees it</h2><p>Your name is shown on your listings. Your phone number is shown only to signed-in users who open your listing. We do not sell your data.</p>
 <h2>Your rights</h2><p>You can ask to see, correct or delete your data at any time from your account or by emailing <a href="mailto:${SITE.email}">${SITE.email}</a>. Deleting your account removes your listings and photos.</p>`],
   "delete-account": ["Delete your account", "How to delete your House Hunting Kenya (Plug wa Keja) account and data.", `
 <p class="lead">You can delete your House Hunting Kenya account and data at any time, on the website or in the House Hunting Kenya app.</p>
 <h2>Delete it yourself</h2><ol class="rules"><li>Sign in at <a href="/login?next=/account%23profile">plugwakeja.com/login</a> (or in the app).</li><li>Open <b>My account</b>, then <b>Profile</b>.</li><li>Open <b>Delete my account</b>, type <b>DELETE</b> and confirm.</li></ol>
 <h2>Or ask us</h2><p>Email <a href="mailto:${SITE.email}">${SITE.email}</a> from the email address on your account and ask us to delete it. We do this within 7 days.</p>
-<h2>What is deleted</h2><p>Your account (name, email, phone number, password), your listings and their photos, your saved homes, and your agent or mover profile are deleted straight away.</p>
+<h2>What is deleted</h2><p>Your account (name, email, phone number, password), your listings and their photos, your saved homes, your app notification codes, and your agent or mover profile are deleted straight away.</p>
 <h2>What is kept</h2><p>Messages you already sent stay with the people you sent them to. Stories you shared on Mulika Mwizi stay published as “Anonymous” without your name or contact details; ask us if you want them removed too. Records of admin actions are kept for up to 12 months for security.</p>
 <h2>Delete only some data</h2><p>You can delete any single listing from <b>My account</b>, or email us to remove a specific story, comment or message.</p>`],
   contact: ["Contact us", "Contact Plug wa Keja (House Hunting Kenya) by email or WhatsApp for help with listings, your account, agents, movers or reporting a scam.", `
