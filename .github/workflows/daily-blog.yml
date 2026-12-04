@@ -1,0 +1,55 @@
+# Daily blog for Plug wa Keja (plugwakeja.com).
+# Save this file in the soyuzlabz/plugwakeja repo as .github/workflows/daily-blog.yml
+# Needs ONE repo secret: CLAUDE_CODE_OAUTH_TOKEN (free with your Claude plan; made with `claude setup-token`).
+name: Daily blog
+
+on:
+  schedule:
+    - cron: '43 2 * * *'   # 05:43 Nairobi time
+  workflow_dispatch: {}     # lets you run it by hand from the Actions tab
+
+concurrency:
+  group: daily-blog
+  cancel-in-progress: false
+
+jobs:
+  blog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Git identity
+        run: |
+          git config user.name "plugwakeja-blog-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 80
+            --allowedTools "Bash,Read,Write,Edit,Glob,Grep,WebSearch,WebFetch"
+          prompt: |
+            You write and publish today's blog posts for Plug wa Keja (https://plugwakeja.com — the main domain; househuntingkenya.com only redirects there), a Kenyan homes-for-rent-and-sale website (brand "House Hunting Kenya – Plug wa Keja", company Soyuz Developers). You are running inside a GitHub Actions job with this repository already checked out on main. The site deploys automatically through Cloudflare when main is pushed.
+
+            Steps:
+            1. Read content/WRITING_GUIDE.md and follow it exactly. Look at the existing posts in content/blog/ so you don't repeat a topic, slug or angle.
+            2. Write 1 post (2 posts on Mondays and Thursdays) in content/blog/ as YYYY-MM-DD-slug.md, dated today in Nairobi time (run: TZ=Africa/Nairobi date +%F), with the frontmatter fields the guide requires (title, description, date, slug, category, question, locations). If a post dated today already exists, stop without writing another. The owner wants the blog to answer the questions Kenyans ask most often on Instagram, Facebook and TikTok about house hunting and everyday life in rentals: challenges and practical solutions for living in Nairobi and other towns (lowering electricity/KPLC token costs, water shortages and fair water bills, noise, security, dampness and repairs, garbage and service charges, deposits, notice, landlord and caretaker disputes, moving, budgeting, safe estates near work or campus, scams), plus estate guides and buying/renting topics. Search social media discussions and Kenyan news to find the real questions being asked now, and answer one clearly per post with practical steps. Viewing fees: agents may charge them and they are not fixed; advise paying only verified agents the fee shown on the listing — never say "never pay to view". Use web search to check any current fact, price range or law and only state figures you can source; never invent listings, prices, quotes or testimonials. Link only to site pages and existing blog posts that exist (check src/locations.js, src/worker.js and content/blog/; also /agents, /movers, /mulika-mwizi, /find-an-agent, /moving-request). Internal links stay relative (e.g. /blog/<slug>/); any absolute link to the site must use https://plugwakeja.com.
+            3. Run `node scripts/build-blog.mjs` and fix any validation errors; confirm src/blog-data.js was regenerated.
+            4. Commit only content/blog/ and src/blog-data.js with a message "Blog: <title>" and run `git push origin HEAD:main`. If rejected because main moved, run `git pull --rebase origin main`, rebuild, and push once more.
+            5. Wait about 2 minutes (sleep 120), confirm each new post URL returns 200 at https://plugwakeja.com/blog/<slug>/ with curl, then notify search engines via IndexNow: POST https://api.indexnow.org/indexnow with JSON {"host":"plugwakeja.com","key":"613ae645bc44e83ee150fae7f935ce60","keyLocation":"https://plugwakeja.com/613ae645bc44e83ee150fae7f935ce60.txt","urlList":[the new post URLs,"https://plugwakeja.com/blog/","https://plugwakeja.com/sitemap.xml"]}. Never submit househuntingkenya.com URLs.
+            6. Finish with a short summary: post title(s), live URL(s), and whether IndexNow accepted them. If anything failed, say exactly what.
+
+            Rules: Only change content/blog/ and the generated src/blog-data.js. Never commit keys or passwords. Never change this workflow file.
