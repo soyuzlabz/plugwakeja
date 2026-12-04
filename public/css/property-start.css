@@ -49,3 +49,6 @@ body:has(.market-home) .foot-in{gap:clamp(12px,2.5vw,32px)}
 @media(min-width:601px){.market-home .property-start form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.market-home .property-search-options{margin:0}.market-home .property-start form:has(details[open]){grid-template-columns:1fr}.market-home .property-search-options:has(details[open]){grid-column:1/-1}}
 @media(max-width:1150px){.market-brand{align-items:flex-start;flex-direction:column;gap:2px}.market-tagline{font-size:.72rem}}
 @media(max-width:720px){.market-home .property-categories{grid-template-columns:repeat(12,minmax(0,1fr));gap:7px}.market-home .property-categories a{grid-column:span 3;font-size:clamp(9px,2.7vw,13px)}.market-home .property-categories a:nth-child(n+5){grid-column:span 4}.market-home .property-categories a img{height:clamp(60px,16vw,105px)}.market-areas{grid-template-columns:repeat(2,minmax(0,1fr))}.market-tools{grid-template-columns:1fr}.market-post{flex-wrap:wrap}}
+
+html[data-theme] .market-header .top-in{height:auto;min-height:76px;padding-block:8px}
+@media(max-width:760px){html[data-theme] .market-header .top-in{min-height:64px}}
