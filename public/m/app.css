@@ -238,3 +238,14 @@ body.has-cta .toast{bottom:calc(84px + var(--safe-b))}
 .auth p{margin:0 0 18px}
 .screen{min-height:calc(100vh - var(--tabs))}
 .tabs a:active{background:var(--surface)}
+
+.market-app-brand{display:flex;flex-direction:column;gap:3px;min-width:0;padding-block:4px}
+.market-tagline{display:flex;align-items:center;gap:6px;font-size:clamp(9px,2.8vw,12px);font-weight:650;line-height:1.25}
+.market-kenya{width:26px;height:3px;flex:none;background:linear-gradient(90deg,#171717 0 29%,transparent 29% 36%,#b91c30 36% 64%,transparent 64% 71%,#17623c 71%)}
+.cats.market-cats{grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;padding-inline:12px}
+.market-cats .cat{grid-column:span 3;display:block;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--white);font-size:clamp(9px,2.7vw,13px)}
+.market-cats .cat:nth-child(n+5){grid-column:span 4}
+.market-cats .cat img{display:block;width:100%;height:clamp(62px,16vw,100px);object-fit:cover}
+.market-cats .cat span{display:block;padding:6px 1px;overflow-wrap:anywhere}
+.market-cats .cat:hover,.market-cats .cat:focus-visible{background:#eaf2ff}
+@media(min-width:700px){.cats.market-cats{grid-template-columns:repeat(7,minmax(0,1fr))}.market-cats .cat,.market-cats .cat:nth-child(n+5){grid-column:auto}}
