@@ -1,3 +1,4 @@
+import { identityApproved, PUBLIC_STAY } from "./stays.js";
 // Mobile app (Android) for Plug wa Keja. Same Worker, same database, same accounts as the website.
 // The app's screens live at /m/ (a small single-page app in public/m/), and read data from /m/api/*.
 // Everything that changes data (sign in, save, message, report, post) goes through the website's own
@@ -6,7 +7,7 @@ import { googleOn } from "./google.js";
 import { saveToken, pushOn } from "./push.js";
 import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } from "./ui.js";
 
-const LIVE = "l.status='live' AND l.expires>?";
+const LIVE = `l.status='live' AND l.expires>? AND ${PUBLIC_STAY}`;
 const CARD = `l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.featured,json_extract(l.extras,'$.guests') AS guests,
   loc.name AS loc_name,loc.town,loc.county,u.verified AS u_verified`;
 const FROM = "FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id)";
@@ -77,7 +78,7 @@ async function detail(c, id) {
     (SELECT verified FROM users ag WHERE ag.id=l.agent_id) AS ag_verified
     FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.id=?`, id);
   const mine = user && (user.id === l?.user_id || user.id === l?.agent_id || user.admin);
-  if (!l || (!["live", "taken"].includes(l.status) && !mine)) return json1({ error: "not_found" }, NO_STORE, 404);
+  if (!l || (!mine && (!["live", "taken"].includes(l.status) || (l.deal === "stay" && !await identityApproved(db, l.user_id))))) return json1({ error: "not_found" }, NO_STORE, 404);
   if (!mine) c.ctx.waitUntil(db.run("UPDATE listings SET views=views+1 WHERE id=?", id));
   const [photos, fav, mm] = await Promise.all([
     db.all("SELECT id FROM photos WHERE listing_id=? ORDER BY ord", id),
@@ -114,7 +115,7 @@ async function me(c) {
   const { db, user } = c;
   if (!user) return json1({ user: null, google: googleOn(c.env), push: pushOn(c.env) }, NO_STORE);
   const [saved, mine, inbox, sent] = await Promise.all([
-    db.all(`SELECT ${CARD} FROM favourites f JOIN listings l ON l.id=f.listing_id JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE f.user_id=? ORDER BY l.created DESC`, user.id),
+    db.all(`SELECT ${CARD} FROM favourites f JOIN listings l ON l.id=f.listing_id JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE f.user_id=? AND ${PUBLIC_STAY} ORDER BY l.created DESC`, user.id),
     db.all(`SELECT ${CARD}, l.status, l.note, l.views FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.user_id=? ORDER BY l.created DESC`, user.id),
     db.all("SELECT e.id, e.message, e.created, e.seen, l.id AS lid, l.title, u.name FROM enquiries e JOIN listings l ON l.id=e.listing_id JOIN users u ON u.id=e.from_user WHERE e.to_user=? ORDER BY e.id DESC LIMIT 50", user.id),
     db.all("SELECT e.id, e.message, e.created, l.id AS lid, l.title FROM enquiries e JOIN listings l ON l.id=e.listing_id WHERE e.from_user=? ORDER BY e.id DESC LIMIT 50", user.id),

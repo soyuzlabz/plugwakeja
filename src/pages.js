@@ -1,10 +1,11 @@
+import { identityApproved, PUBLIC_STAY } from "./stays.js";
 // Public pages: home, search and location pages, listing details, info pages, sitemap.
 import { latestPosts, blogCards } from "./blog.js";
 import { sitemapUrls } from "./blog.js";
 import { isSaved, myViewing, nextDays, SLOTS } from "./tenant.js";
 import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER, ICON } from "./ui.js";
 
-const LIVE = "l.status='live' AND l.expires>?";
+const LIVE = `l.status='live' AND l.expires>? AND ${PUBLIC_STAY}`;
 export const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.lat,l.lng,l.exact_pin,loc.name AS loc_name,loc.town";
 
 export async function home(c) {
@@ -42,7 +43,7 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 </section>
 <section class="wrap market-section">
 <h2>Plan your move</h2>
-<div class="market-tools"><a href="/budget-planner">Budget planner <span aria-hidden="true">→</span></a><a href="#moving-calculator" data-open-tool="moving-calculator">Moving cost calculator <span aria-hidden="true">→</span></a><a href="/mulika-mwizi">Mulika Mwizi <span aria-hidden="true">→</span></a></div>
+<div class="market-tools"><a href="/budget-planner">Budget planner <span aria-hidden="true">→</span></a><a href="#moving-calculator" data-open-tool="moving-calculator">Moving cost calculator <span aria-hidden="true">→</span></a><a href="/mulika-mwizi">Mulika Mwizi scam forum <span aria-hidden="true">→</span></a></div>
 <details class="tool-disclosure" id="moving-calculator"><summary>Moving cost calculator <span>Estimate your upfront expenses</span></summary><div class="moving-calc"><div><span class="hp-eyebrow">PLAN BEFORE YOU MOVE</span><h2>New keja. No budget surprises.</h2><p>Estimate your upfront moving costs in Kenyan shillings. Enter the amounts agreed with your landlord and mover.</p><form id="move-cost-form" class="move-cost-form">${[["rent","First month's rent"],["deposit","Security deposit"],["transport","Moving transport"],["viewing","Viewing fees"],["utilities","Utility connections"],["other","Other expenses"]].map(([k,t])=>`<label class="f"><span>${t} (KES)</span><input name="${k}" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="0"></label>`).join("")}<button type="reset" class="btn btn-ghost">Reset amounts</button></form></div><div class="move-cost-summary"><span>ESTIMATED UPFRONT TOTAL</span><output id="move-cost-total" for="move-cost-form" aria-live="polite">KSh 0</output><p>Planning estimate only, not a mover's quote. Confirm all charges before paying.</p><a class="btn" href="/moving-request">Request moving quotes →</a><a href="/mulika-mwizi">Check a number before paying →</a></div></div></details>
 <details class="smart-finder tool-disclosure" id="smart-finder"><summary>Advanced property finder <span>Choose bedrooms, location and budget</span></summary><div class="finder-intro"><span class="hp-eyebrow">YOUR HOME, YOUR TERMS</span><h2 id="finder-title">Find my kind of keja.</h2><p>Tell us what matters. We’ll show you available listings that fit your choices.</p></div><form action="/search" method="get" class="finder-form"><label class="f"><span>I'm looking to</span><select name="deal"><option value="rent">Rent a home</option><option value="sale">Buy property</option></select></label><label class="f"><span>Preferred estate or town</span><input name="loc" list="loclist" placeholder="Anywhere in Kenya"></label><label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([s,p])=>[s,p]),"houses")}</select></label><label class="f"><span>Bedrooms</span><select name="beds">${opts([["","Any"],["0","Bedsitter / studio"],["1","1"],["2","2"],["3","3"],["4","4 or more"]],"")}</select></label><label class="f"><span>Maximum budget (KES)</span><input name="max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit"></label><button class="btn btn-sun" type="submit">Show matching properties →</button></form></details>
 </section>
@@ -137,7 +138,7 @@ export function searchPath(s, extra = {}) {
 }
 
 export function searchWhere(s, loc) {
-  const where = ["l.status='live'", "l.expires>?", "l.deal=?"], p = [Date.now(), s.deal];
+  const where = [LIVE, "l.deal=?"], p = [Date.now(), s.deal];
   if (s.type === "houses") where.push(`l.type IN (${HOME_TYPES.map(() => "?").join(",")})`), p.push(...HOME_TYPES);
   else where.push("l.type=?"), p.push(s.type);
   if (loc) {
@@ -266,7 +267,7 @@ export async function listing(c, id) {
   const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.town_slug, loc.slug AS loc_slug, u.name AS u_name, COALESCE((SELECT phone FROM users ag WHERE ag.id=l.agent_id), u.phone) AS u_phone, (SELECT COALESCE(company,name) FROM users ag WHERE ag.id=l.agent_id) AS ag_name, u.company AS u_company, u.verified AS u_verified, u.created AS u_created
     FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.id=?`, id);
   const mine = user && (user.id === l?.user_id || user.admin);
-  if (!l || (!["live", "taken"].includes(l.status) && !mine)) return null;
+  if (!l || (!mine && (!["live", "taken"].includes(l.status) || (l.deal === "stay" && !await identityApproved(db, l.user_id))))) return null;
   if (!mine) c.ctx.waitUntil(db.run("UPDATE listings SET views=views+1 WHERE id=?", id));
   const photos = await db.all("SELECT id FROM photos WHERE listing_id=? ORDER BY ord", id);
   const pt = publicPoint(l);

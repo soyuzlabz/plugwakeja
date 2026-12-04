@@ -12,7 +12,7 @@ import { notifyMatches } from "./tenant.js";
 import * as BA from "./backup-admin.js";
 
 const CLAIM_HASH = "2bb86d708648b3a1aa4ebc6376dc3170a4df6209d927402c5e0c160c83cb4f2e";
-const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["jobs", "Agent jobs"], ["movers", "Movers"], ["users", "Users"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"], ["backups", "Backups"]];
+const TABS = [["", "Overview"], ["listings", "Listings"], ["agents", "Agents"], ["jobs", "Agent jobs"], ["movers", "Movers"], ["users", "Users"], ["identity", "Identity checks"], ["mulika", "Mulika Mwizi"], ["reports", "Reports & messages"], ["locations", "Locations"], ["team", "Team"], ["settings", "Settings"], ["backups", "Backups"]];
 
 export async function claim(c) {
   if (!c.user) return redirect("/login?next=/admin/claim");
@@ -72,7 +72,7 @@ export async function admin(c, tab) {
       (SELECT COUNT(*) FROM reports r WHERE r.kind='listing' AND r.target_id=l.id AND r.status='open') AS nrep FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE ${where}`;
     if (s) sql += " AND (l.title LIKE ? OR u.name LIKE ? OR l.id=?)", p.push(`%${s}%`, `%${s}%`, +s || -1);
     const rows = await db.all(sql + " ORDER BY l.created DESC LIMIT 100", ...p);
-    return shell(c, tab, `${c.url.searchParams.get("hostcheck") ? `<p class="note note-warn">Not approved: this BnB's host has not passed the ID check yet. They can do it at plugwakeja.com/host/verify, or you can mark them verified in Users after checking their ID yourself.</p>` : ""}<form class="inline-f" method="get"><select name="status">${opts([["pending", "Waiting for review"], ["live", "Live"], ["expired", "Expired"], ["rejected", "Rejected"], ["taken", "Let / sold"], ["all", "All"]], st)}</select><input name="q" value="${esc(s)}" placeholder="Search title, user or #id"><button class="btn">Filter</button></form>
+    return shell(c, tab, `${c.url.searchParams.get("hostcheck") ? `<p class="note note-warn">Not approved: this BnB's host has not passed the ID check yet. Ask them to complete it at plugwakeja.com/host/verify.</p>` : ""}<form class="inline-f" method="get"><select name="status">${opts([["pending", "Waiting for review"], ["live", "Live"], ["expired", "Expired"], ["rejected", "Rejected"], ["taken", "Let / sold"], ["all", "All"]], st)}</select><input name="q" value="${esc(s)}" placeholder="Search title, user or #id"><button class="btn">Filter</button></form>
 ${rows.length ? `<div class="rows">${rows.map((l) => `<div class="row">${l.cover ? `<img src="/photo/${l.cover}" alt="">` : `<div class="noimg sm"></div>`}<div class="row-b">
 <a href="${listingUrl(l)}" target="_blank"><b>#${l.id} ${esc(l.title)}</b></a><span class="small">${kes(l.price)} ${l.deal} · ${esc(l.type)} · ${esc(l.loc)}, ${esc(l.town)} · ${l.np} photos · ${l.lister}${l.lister === "agent" ? " (EARB / ID " + esc(l.uearb || "?") + ")" : ""}${l.exact_pin ? " · exact pin" : " · area only"}</span>
 <span class="small muted">By ${esc(l.uname)} (+${l.phone}) · ${ago(l.created)} · ${l.views} views · ${l.status}${l.featured ? " · featured" : ""}</span>
@@ -95,6 +95,8 @@ ${rows.length ? `<div class="rows">${rows.map((r) => `<div class="row"><div clas
 <span class="small muted">Areas: ${JSON.parse(r.areas || "[]").map((i) => esc(names[i])).join(", ")} · applied ${ago(r.created)}</span>${r.bio ? `<span class="small">${esc(r.bio)}</span>` : ""}</div>
 <form method="post" class="row-a"><input type="hidden" name="id" value="${r.user_id}">${r.status !== "approved" ? actBtn(0, "approve", "Approve", "", "btn btn-sun sm") : ""}${r.status === "pending" ? actBtn(0, "reject", "Reject") : ""}${r.status === "approved" ? actBtn(0, "suspend", "Suspend") : ""}</form></div>`).join("")}</div>` : empty("Nothing here.")}`);
   }
+
+  if (tab === "identity") return identityDirectory(c);
 
   if (tab === "users") {
     const s = (q.get("q") || "").trim();
@@ -142,17 +144,74 @@ ${await (async () => { const pv = (await db.one("SELECT v FROM settings WHERE k=
   return null;
 }
 
+const LANDLORD = "(u.role='landlord' OR EXISTS (SELECT 1 FROM listings l WHERE l.user_id=u.id AND l.lister='owner'))";
+const HOST = "EXISTS (SELECT 1 FROM listings l WHERE l.user_id=u.id AND l.deal='stay')";
+const ID_STATUS = "CASE WHEN u.kyc_status='approved' OR a.kyc_status='approved' THEN 'verified' WHEN u.verified=1 THEN 'manual' ELSE 'unverified' END";
+const ID_FILTERS = [["", "All statuses"], ["verified", "Identity verified"], ["manual", "Manually marked"], ["unverified", "Unverified"]];
+const ID_ROLES = [["", "All listers"], ["agent", "Agents"], ["landlord", "Landlords"], ["host", "BnB hosts"]];
+
+async function identityDirectory(c) {
+  const q = c.url.searchParams;
+  const role = q.get("role") || "", status = q.get("status") || "", query = (q.get("q") || "").trim().slice(0, 100);
+  const chosen = ID_ROLES.some(([key]) => key === role) ? role : "";
+  const checked = ID_FILTERS.some(([key]) => key === status) ? status : "";
+  const clauses = { agent: "(u.role='agent' OR a.user_id IS NOT NULL)", landlord: LANDLORD, host: HOST };
+  const where = [chosen ? clauses[chosen] : "(" + Object.values(clauses).join(" OR ") + ")"];
+  const args = [];
+  if (checked) { where.push("(" + ID_STATUS + ")=?"); args.push(checked); }
+  if (query) { where.push("(u.name LIKE ? OR u.email LIKE ?)"); args.push("%" + query + "%", "%" + query + "%"); }
+  const pg = Math.max(1, Math.min(10000, parseInt(q.get("page"), 10) || 1));
+  const rows = await c.db.all(`SELECT u.id,u.name,u.email,u.role,u.banned,u.kyc_status,u.kyc_session,u.kyc_at,
+    a.kyc_status AS agent_status,a.kyc_session AS agent_session,a.kyc_at AS agent_at,
+    ${LANDLORD} AS landlord,${HOST} AS host, (u.role='agent' OR a.user_id IS NOT NULL) AS agent,
+    ${ID_STATUS} AS identity FROM users u LEFT JOIN agents a ON a.user_id=u.id
+    WHERE ${where.join(" AND ")} ORDER BY u.id DESC LIMIT 51 OFFSET ?`, ...args, (pg - 1) * 50);
+  const result = { queued: "Reminder queued for email delivery.", recent: "A reminder was already queued within the last 24 hours.", unavailable: "Verification or email delivery is unavailable.", ineligible: "This account is not eligible for a reminder." }[q.get("reminder")];
+  const link = (n) => "/admin/identity?" + new URLSearchParams({ role: chosen, status: checked, q: query, page: String(n) });
+  return shell(c, "identity", `<h2>Identity checks</h2>
+<p>Use the session reference in Didit Business Console → Identity verification → User verifications to find the submitted documents, if retained.</p>
+${result ? `<p class="note" role="status">${result}</p>` : ""}
+<form class="inline-f" method="get" action="/admin/identity">
+${field("Lister", `<select name="role">${opts(ID_ROLES, chosen)}</select>`)}
+${field("Identity status", `<select name="status">${opts(ID_FILTERS, checked)}</select>`)}
+${field("Name or email", `<input name="q" value="${esc(query)}" maxlength="100">`)}
+<button class="btn">Filter</button></form>
+${rows.length ? `<div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Account</th><th>Lister type</th><th>Identity status</th><th>Didit session references</th><th>Reminder</th></tr></thead><tbody>
+${rows.slice(0, 50).map(u => `<tr><td>${esc(u.name)}<br><span class="small">${esc(u.email)}</span></td>
+<td>${[u.agent && "Agent", u.landlord && "Landlord", u.host && "BnB host"].filter(Boolean).join(", ")}</td>
+<td>${ID_FILTERS.find(([k]) => k === u.identity)[1]}${u.host && u.kyc_status !== "approved" ? "<br>Host check required" : ""}</td>
+<td>${[["Lister",u.kyc_session,u.kyc_status,u.kyc_at],["Agent",u.agent_session,u.agent_status,u.agent_at]].filter(([,sid])=>sid).map(([label,sid,status,date])=>`<div class="small">${label}: <code>${esc(sid)}</code><br>${esc(status || "started")}${date ? " · " + esc(ago(date)) : ""}</div>`).join("") || "No session"}</td>
+<td>${(u.landlord || u.host) && u.kyc_status !== "approved" && !u.banned && u.email ? `<form action="/admin/identity" method="post"><input type="hidden" name="id" value="${u.id}"><button class="btn btn-ghost sm" name="act" value="identity-reminder">Email reminder</button></form>` : "—"}</td></tr>`).join("")}</tbody></table></div>` : empty("No listers match these filters.")}
+<nav class="pager" aria-label="Identity results">${pg > 1 ? `<a href="${esc(link(pg - 1))}">Previous</a>` : ""}${rows.length > 50 ? `<a href="${esc(link(pg + 1))}">Next</a>` : ""}</nav>`);
+}
+
+async function identityReminder(c, id, now) {
+  const { db, env, user } = c;
+  const back = (status) => redirect("/admin/identity?reminder=" + status);
+  if (!env.RESEND_API_KEY || !env.DIDIT_API_KEY || !env.DIDIT_WORKFLOW_ID) return back("unavailable");
+  const recipient = await db.one(`SELECT u.email FROM users u WHERE u.id=? AND u.banned=0 AND COALESCE(u.kyc_status,'')<>'approved' AND (${LANDLORD} OR ${HOST})`, id);
+  if (!recipient?.email) return back("ineligible");
+  const target = "user #" + id;
+  const reserved = await db.run(`INSERT INTO audit(admin_id,action,target,created)
+    SELECT ?, 'identity-reminder', ?, ? WHERE NOT EXISTS (SELECT 1 FROM audit WHERE action='identity-reminder' AND target=? AND created>?)`, user.id, target, now, target, now - 86400000);
+  if (!reserved.changes) return back("recent");
+  send(c, { to: recipient.email, from: "hello", subject: "Please verify your identity on Plug wa Keja", title: "Complete your identity check",
+    lines: ["Sign in to Plug wa Keja to start your identity check.", "Submit your ID through the secure verification flow. Please do not send ID photos by email."], cta: ["Verify my identity", "/host/verify"] });
+  return back("queued");
+}
+
 async function act(c, tab) {
   const { db, user } = c;
   const f = await c.req.formData();
   const a = String(f.get("act") || ""), id = +f.get("id") || 0, now = Date.now();
   const log = (what) => db.run("INSERT INTO audit (admin_id,action,target,created) VALUES (?,?,?,?)", user.id, a, what, now);
+  if (tab === "identity") return a === "identity-reminder" ? identityReminder(c, id, now) : redirect("/admin/identity");
   if (tab === "jobs") { await J.adminAct(c, f); await log(`job #${id}`); }
   if (tab === "listings") {
     const m = { approve: ["UPDATE listings SET status='live', note=NULL, expires=MAX(expires, ?) WHERE id=?", now + 30 * 86400000, id], reject: ["UPDATE listings SET status='rejected', note=? WHERE id=?", String(f.get("note") || "Did not meet our listing rules"), id],
       feature: ["UPDATE listings SET featured=1 WHERE id=?", id], unfeature: ["UPDATE listings SET featured=0 WHERE id=?", id] }[a];
-    // Short stays need a host who has passed the ID check (or been verified by an admin in Users).
-    const unchecked = a === "approve" && await db.one("SELECT 1 AS y FROM listings l JOIN users u ON u.id=l.user_id WHERE l.id=? AND l.deal='stay' AND u.verified=0 AND u.admin=0", id);
+    // Short stays need a host who has passed the ID check.
+    const unchecked = a === "approve" && await db.one("SELECT 1 AS y FROM listings l JOIN users u ON u.id=l.user_id WHERE l.id=? AND l.deal='stay' AND COALESCE(u.kyc_status,'')<>'approved'", id);
     if (unchecked) { await db.run("UPDATE listings SET note='Host ID check needed' WHERE id=?", id); return redirect("/admin/listings?hostcheck=1"); }
     if (m) await db.run(...m);
     if (a === "approve" || a === "reject") {
