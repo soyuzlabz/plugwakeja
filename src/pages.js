@@ -20,19 +20,31 @@ export async function home(c) {
   const quick = [["/bedsitters-for-rent/", "Bedsitters"], ["/apartments-for-rent/kilimani/1-bedroom/", "1 bed in Kilimani"], ["/search?deal=rent&furnished=1", "Furnished"],
     ["/search?deal=rent&lister=owner", "Direct from owners"], ["/short-stays/", "BnBs"], ["/land-for-sale/", "Land for sale"], ["/houses-for-rent/nyali/", "Nyali"]];
   const body = `
+<section class="wrap property-start" aria-labelledby="property-start-title">
+<h1 id="property-start-title">Find a property</h1>
+<form action="/search" method="get" role="search" aria-label="Find a property">
+<div class="property-search-row"><label class="property-search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25"/><path d="m15.2 15.2 4.55 4.55"/></svg><input type="search" name="q" aria-label="Search estate, town or property" placeholder="Search estate, town or property" maxlength="60"></label><button type="submit" class="btn btn-sun">Search</button></div>
+<div class="property-search-options"><label class="property-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><input name="loc" list="loclist" placeholder="All Kenya" aria-label="Estate or town" autocomplete="off"></label>
+<details class="property-filters"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h9m4 0h3M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg> Filters</summary><div class="property-filter-fields">
+<label class="f"><span>Looking to</span><select name="deal"><option value="rent">Rent</option><option value="sale">Buy</option><option value="stay">Stay</option></select></label>
+<label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([s,p]) => [s,p]), "houses")}</select></label>
+<label class="f"><span>Bedrooms</span><select name="beds">${opts([["","Any"],["0","Bedsitter / studio"],["1","1"],["2","2"],["3","3"],["4","4 or more"]],"")}</select></label>
+<label class="f"><span>Max budget (KES)</span><input name="max" inputmode="numeric"></label>
+<button class="btn btn-sun" type="submit">Apply filters</button>
+</div></details></div>
+<datalist id="loclist">${locs.map((l) => `<option value="${esc(l.name)}${l.name === l.town ? "" : ", " + esc(l.town)}">`).join("")}</datalist>
+</form>
+<nav class="property-categories" aria-label="Property categories"><a href="/houses-for-rent/"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="16" r="4"/><path d="m11 13 9-9m-4 4 3 3m-6 0 2 2"/></svg></span>Rent</a><a href="/houses-for-sale/"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9m-9 11v-6h4v6"/></svg></span>Buy</a><a href="/land-for-sale/"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 6-3 6 3 6-3v12l-6 3-6-3-6 3V8Zm6-3v12m6-9v12"/></svg></span>Land</a><a href="/commercial-for-rent/"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11v9h14v-9M3 9l2-5h14l2 5v1a2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 1-4.5 0 2.25 2.25 0 0 1-4.5 0A2.25 2.25 0 0 1 3 10V9Zm7 11v-5h4v5"/></svg></span>Commercial</a><a href="/short-stays/"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.4A8.7 8.7 0 0 1 9.6 3.5a8.7 8.7 0 1 0 10.9 10.9ZM17 3v6m-3-3h6"/></svg></span>BnB</a><a href="/find-an-agent"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a6.5 6.5 0 0 1 13 0v1m1-15a3.5 3.5 0 0 1 0 7m2 2a5.5 5.5 0 0 1 3 5v1"/></svg></span>Agents</a><a href="/moving-request"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16V6h12v10m0-7h4l4 4v3h-3M2 16h2m4 0h7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></span>Movers</a></nav>
+</section>
+<section class="wrap hp-sec"><div class="hp-h hp-row"><div><h2>Latest properties</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
+${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest.length ? 1 : 0}">${latest.map(card).join("")}</div><p class="feed-end" id="feed-end" hidden>You have seen every home. New ones are added daily.</p>` : `<div class="hp-emptyc"><div><b>Your next home could be the next listing.</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
+<div class="hp-ask"><p>Let a local agent find your next keja for a small fee.</p><a class="btn" href="/find-an-agent">Hire an agent</a></div></section>
 <section class="hp-hero"><div class="wrap hp-hero-in">
 <div class="nairobi-hero"><div class="nairobi-motion" aria-hidden="true"></div><div class="hp-top"><div>
 <span class="hp-kicker"><svg class="ke-mini-flag" viewBox="0 0 45 5" role="img" aria-label="Kenyan colours"><path fill="#171717" d="M0 0h13v5H0z"/><path fill="#b91c30" d="M16 0h13v5H16z"/><path fill="#17623c" d="M32 0h13v5H32z"/></svg>PROPERTY · PEOPLE · POSSIBILITIES</span>
-<h1>Plugging Kenyans <span class="hero-heading-line">into better homes</span></h1>
+<h2>Plugging Kenyans <span class="hero-heading-line">into better homes</span></h2>
 <p class="lead">From Nairobi’s skyline to the coast. Find your place in Kenya.</p></div></div>
-<form class="hp-search" action="/search" method="get">
-<div class="hp-tabs" role="radiogroup" aria-label="Rent or buy"><label><input type="radio" name="deal" value="rent" checked><span>Rent</span></label><label><input type="radio" name="deal" value="sale"><span>Buy</span></label></div>
-<div class="hp-fields">
-<label class="hp-f hp-loc"><span>Location</span><input name="loc" list="loclist" placeholder="Estate or town, e.g. Kilimani" autocomplete="off"></label>
-<datalist id="loclist">${locs.map((l) => `<option value="${esc(l.name)}${l.name === l.town ? "" : ", " + esc(l.town)}">`).join("")}</datalist>
-<label class="hp-f"><span>Property type</span><select name="type">${opts(TYPES.map(([s, p]) => [s, p]), "houses")}</select></label>
-<label class="hp-f"><span>Max budget</span><input name="max" inputmode="numeric" placeholder="KES"></label>
-<button class="btn btn-sun hp-go"><span id="home-search-label">Find my next keja</span> <span aria-hidden="true">→</span></button></div></form></div>
+</div>
 <div class="nairobi-services"><a href="/houses-for-rent/"><svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v11H3z M9 21v-8h6v8"/></svg><strong>Wide property choice</strong><span>Rent, buy or invest</span></a><a href="/mulika-mwizi"><svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M8 12l3 3 5-6"/></svg><strong>Stay safe</strong><span>Check with Mulika Mwizi</span></a><a href="/movers/"><svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h13v12H2z M15 9h4l3 4v4h-7 M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4 M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg><strong>Move with ease</strong><span>Find a mover</span></a><a href="/find-an-agent"><svg class="service-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3 M16 4a3 3 0 0 1 0 6 M19 14a5 5 0 0 1 3 5v2"/></svg><strong>Get expert help</strong><span>Connect with agents</span></a></div>
 <div class="hp-quick">${quick.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join("")}</div>
 <div class="home-intents" aria-label="Choose your next step">
@@ -43,10 +55,8 @@ export async function home(c) {
 <details class="smart-finder tool-disclosure" id="smart-finder"><summary>Advanced property finder <span>Choose bedrooms, location and budget</span></summary><div class="finder-intro"><span class="hp-eyebrow">YOUR HOME, YOUR TERMS</span><h2 id="finder-title">Find my kind of keja.</h2><p>Tell us what matters. We’ll show you available listings that fit your choices.</p></div><form action="/search" method="get" class="finder-form"><label class="f"><span>I'm looking to</span><select name="deal"><option value="rent">Rent a home</option><option value="sale">Buy property</option></select></label><label class="f"><span>Preferred estate or town</span><input name="loc" list="loclist" placeholder="Anywhere in Kenya"></label><label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([s,p])=>[s,p]),"houses")}</select></label><label class="f"><span>Bedrooms</span><select name="beds">${opts([["","Any"],["0","Bedsitter / studio"],["1","1"],["2","2"],["3","3"],["4","4 or more"]],"")}</select></label><label class="f"><span>Maximum budget (KES)</span><input name="max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit"></label><button class="btn btn-sun" type="submit">Show matching properties →</button></form></details>
 <div class="hp-check"><div><b>Love the house? Check before you pay.</b><span>Mulika Mwizi shows scam reports for any phone, till or paybill number. <a href="/safety" style="color:inherit;text-decoration:underline">Open the safety checklist →</a></span></div>
 <form action="/mulika-mwizi" method="get"><input name="check" inputmode="tel" placeholder="e.g. 0712 345 678" aria-label="Phone, till or paybill number" required><button>Check</button></form></div>
-</div>
-<section class="wrap hp-sec"><div class="hp-h hp-row"><div><span class="hp-eyebrow">Fresh on the market</span><h2>New doors are opening.</h2></div><a class="hp-more" href="/houses-for-rent/">See all →</a></div>
-${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest.length ? 1 : 0}">${latest.map(card).join("")}</div><p class="feed-end" id="feed-end" hidden>You have seen every home. New ones are added daily.</p>` : `<div class="hp-emptyc"><div><b>Your next home could be the next listing.</b><p>Be among the first landlords and agents to list in your area. It's free.</p></div><a class="btn btn-sun" href="/post">Post a property free</a></div>`}
-<div class="hp-ask"><p>Let a local agent find your next keja for a small fee.</p><a class="btn" href="/find-an-agent">Hire an agent</a></div></section>
+</div></section>
+
 <section class="wrap hp-sec recent-section" id="recent-homes" hidden aria-labelledby="recent-title"><div class="recent-head"><h2 id="recent-title">Pick up where you left off.</h2><button type="button" id="recent-clear">Clear history</button></div><p class="muted">Recently viewed properties on this device.</p><div class="recent-grid" id="recent-grid"></div></section>
 <div class="wrap">${plannerHtml(false)}</div>
 <section class="wrap hp-sec" id="moving-calculator"><details class="tool-disclosure"><summary>Moving cost calculator <span>Estimate your upfront expenses</span></summary><div class="moving-calc"><div><span class="hp-eyebrow">PLAN BEFORE YOU MOVE</span><h2>New keja. No budget surprises.</h2><p>Estimate your upfront moving costs in Kenyan shillings. Enter the amounts agreed with your landlord and mover.</p><form id="move-cost-form" class="move-cost-form">${[["rent","First month's rent"],["deposit","Security deposit"],["transport","Moving transport"],["viewing","Viewing fees"],["utilities","Utility connections"],["other","Other expenses"]].map(([k,t])=>`<label class="f"><span>${t} (KES)</span><input name="${k}" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="0"></label>`).join("")}<button type="reset" class="btn btn-ghost">Reset amounts</button></form></div><div class="move-cost-summary"><span>ESTIMATED UPFRONT TOTAL</span><output id="move-cost-total" for="move-cost-form" aria-live="polite">KSh 0</output><p>Planning estimate only, not a mover's quote. Confirm all charges before paying.</p><a class="btn" href="/moving-request">Request moving quotes →</a><a href="/mulika-mwizi">Check a number before paying →</a></div></div></details></section>
@@ -75,7 +85,7 @@ ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE.brand, alternateName: SITE.name, url: c.origin + "/", inLanguage: "en-KE",
       potentialAction: { "@type": "SearchAction", target: `${c.origin}/search?loc={search_term_string}`, "query-input": "required name=search_term_string" } }];
   return page({ body, user, canonical: "/", origin: c.origin, title: "", desc: "Verified houses, apartments, bedsitters and land for rent and sale in Nairobi, Mombasa, Kisumu, Nakuru and across Kenya. Every listing checked. No fake listings.",
-    head: `<link rel="preload" as="image" href="/img/nairobi-hero.webp?v=3" fetchpriority="high"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
+    head: `<link rel="stylesheet" href="/css/property-start.css"><script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` });
 }
 
 // The budget planner (homepage and /budget-planner). `full` adds the other-costs inputs.
@@ -115,7 +125,7 @@ ${full ? `<div class="kb-xs"><span class="kb-lab">Your other monthly costs (opti
 export function parseSearch(url, segs) {
   const q = url.searchParams;
   const s = { deal: "rent", type: "houses", loc: "", beds: "", min: q.get("min") || "", max: q.get("max") || "", furnished: q.get("furnished") || "",
-    lister: q.get("lister") || "", amen: q.getAll("amen"), sort: q.get("sort") || "new", page: Math.max(1, parseInt(q.get("page")) || 1), text: q.get("q") || "" };
+    lister: q.get("lister") || "", amen: q.getAll("amen"), sort: q.get("sort") || "new", page: Math.max(1, parseInt(q.get("page")) || 1), text: (q.get("q") || "").trim().slice(0, 60) };
   if (segs) {
     const m = segs[0].match(/^([a-z-]+)-for-(rent|sale|stay)$/);
     s.type = m[1]; s.deal = m[2];
@@ -150,6 +160,7 @@ export function searchPath(s, extra = {}) {
   if (stay && t.guests) q.set("guests", t.guests);
   for (const k of ["min", "max", "furnished", "lister"]) if (t[k]) q.set(k, t[k]);
   for (const a of t.amen || []) q.append("amen", a);
+  if (t.text) q.set("q", t.text);
   if (t.sort && t.sort !== "new") q.set("sort", t.sort);
   if (t.page > 1) q.set("page", t.page);
   const qs = q.toString();
@@ -165,6 +176,13 @@ export function searchWhere(s, loc) {
     else where.push("l.location_id=?"), p.push(loc.id);
   }
   if (s.beds !== "" && s.beds != null) { if (s.beds === "4") where.push("l.bedrooms>=4"); else where.push("l.bedrooms=?"), p.push(+s.beds); }
+  for (const word of (s.text || "").split(/\s+/).slice(0, 4)) {
+    const term = word.replace(/[%_]/g, "");
+    if (!term) continue;
+    where.push("(l.title LIKE ? OR loc.name LIKE ? OR loc.town LIKE ? OR loc.county LIKE ?)");
+    const pattern = `%${term}%`;
+    p.push(pattern, pattern, pattern, pattern);
+  }
   if (s.min) where.push("l.price>=?"), p.push(+s.min);
   if (s.max) where.push("l.price<=?"), p.push(+s.max);
   if (s.furnished) where.push("l.furnished=1");
@@ -197,6 +215,7 @@ export async function results(c, s) {
   const locs = await db.all("SELECT slug,name,town,level FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
   const filters = `<form class="filters" method="get" action="/search" id="filters">
 <input type="hidden" name="sort" value="${esc(s.sort)}">
+<label class="f"><span>Search properties</span><input name="q" type="search" value="${esc(s.text)}" maxlength="60"></label>
 <div class="seg seg-3"><label><input type="radio" name="deal" value="rent"${s.deal === "rent" ? " checked" : ""}><span>Rent</span></label><label><input type="radio" name="deal" value="sale"${s.deal === "sale" ? " checked" : ""}><span>Buy</span></label><label><input type="radio" name="deal" value="stay"${stay ? " checked" : ""}><span>BnBs</span></label></div>
 ${stay ? `<label class="f"><span>Guests</span><select name="guests">${opts([["", "Any"], ...[1, 2, 3, 4, 5, 6, 8, 10].map((n) => [String(n), n + "+"])], s.guests)}</select></label>` : ""}
 <label class="f"><span>Location</span><select name="loc"><option value="">All of Kenya</option>${groupLocs(locs, s.loc)}</select></label>
