@@ -1,3 +1,4 @@
+import { identityCheckSQL, identityBadge } from "./ui.js";
 // Hire-an-agent and verified movers.
 import { page, esc, kes, ago, field, opts, empty, plural, card } from "./ui.js";
 import { html, redirect } from "./auth.js";
@@ -29,13 +30,13 @@ export async function agentsDir(c) {
   const { db } = c;
   const slug = c.url.searchParams.get("loc") || "";
   const loc = slug ? await db.one("SELECT * FROM locations WHERE slug=? OR id=?", slug, +slug || -1) : null;
-  let rows = await db.all("SELECT a.*, u.name, u.company, u.created AS joined, (SELECT COUNT(*) FROM listings l WHERE l.user_id=u.id AND l.status='live') AS n FROM agents a JOIN users u ON u.id=a.user_id WHERE a.status='approved' AND u.banned=0 ORDER BY n DESC");
+  let rows = await db.all(`SELECT a.*, u.name, u.company, u.created AS joined, ${identityCheckSQL("u.id")} AS identity_verified, (SELECT COUNT(*) FROM listings l WHERE l.user_id=u.id AND l.status='live') AS n FROM agents a JOIN users u ON u.id=a.user_id WHERE a.status='approved' AND u.banned=0 ORDER BY n DESC`);
   if (loc) { const t = await townIdOf(db, loc); rows = rows.filter((a) => covers(JSON.parse(a.areas || "[]"), loc, t)); }
   for (const a of rows) a.areaNames = await areaNames(db, JSON.parse(a.areas || "[]"));
   const body = `<div class="wrap sec agent-directory"><h1>Verified estate agents${loc ? " in " + esc(loc.name) : " in Kenya"}</h1>
 <p class="lead">Every agent here is registered with the Estate Agents Registration Board (EARB), and we have checked their registration.</p>
 <form class="inline-f" method="get"><select name="loc"><option value="">All areas</option>${await locOptions(db, loc?.id)}</select><button class="btn">Show agents</button></form>
-${rows.length ? `<div class="pros">${rows.map((a) => `<article class="pro agent-card"><div class="agent-identity"><span class="agent-monogram" aria-hidden="true">${esc((a.company || a.name).trim().slice(0,1).toUpperCase())}</span><div><span class="agent-verified">Verified agent</span><h3><a href="/agents/${a.user_id}">${esc(a.company || a.name)}</a></h3></div></div><p class="small">${esc(a.name)} · ${regLabel(a.earb)} · ${plural(a.n, "live listing")}</p>
+${rows.length ? `<div class="pros">${rows.map((a) => `<article class="pro agent-card"><div class="agent-identity"><span class="agent-monogram" aria-hidden="true">${esc((a.company || a.name).trim().slice(0,1).toUpperCase())}</span><div>${a.identity_verified ? identityBadge : '<span class="agent-verified">Approved agent</span>'}<h3><a href="/agents/${a.user_id}">${esc(a.company || a.name)}</a></h3></div></div><p class="small">${esc(a.name)} · ${regLabel(a.earb)} · ${plural(a.n, "live listing")}</p>
 <p class="small muted">Covers: ${esc(a.areaNames)}</p><p>${esc(String(a.bio || "").slice(0, 180))}</p><a class="btn btn-sun sm" href="/find-an-agent?agent=${a.user_id}${loc ? "&loc=" + loc.id : ""}">Hire to find me a home</a><a class="agent-profile-link" href="/agents/${a.user_id}">View profile →</a></article>`).join("")}</div>`
     : empty(`No verified agents ${loc ? "cover " + esc(loc.name) + " " : ""}yet.`, `<a class="btn" href="/find-an-agent${loc ? "?loc=" + loc.id : ""}">Post a request anyway</a> <a class="btn btn-ghost" href="/agents/join">I am an agent</a>`)}
 <div class="box mt"><h2>Are you a registered agent?</h2><p>Get house-hunting clients in your areas, free while we launch.</p><a class="btn" href="/agents/join">Join as a house-finding agent</a></div></div>`;
@@ -44,11 +45,11 @@ ${rows.length ? `<div class="pros">${rows.map((a) => `<article class="pro agent-
 
 export async function agentProfile(c, id) {
   const { db } = c;
-  const a = await db.one("SELECT a.*, u.name, u.company, u.created AS joined FROM agents a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.status='approved' AND u.banned=0", id);
+  const a = await db.one(`SELECT a.*, u.name, u.company, u.created AS joined, ${identityCheckSQL("u.id")} AS identity_verified FROM agents a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.status='approved' AND u.banned=0`, id);
   if (!a) return null;
   const ls = await db.all("SELECT l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,loc.name AS loc_name,loc.town FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE l.user_id=? AND l.status='live' AND l.expires>? ORDER BY l.created DESC LIMIT 24", id, Date.now());
   const done = (await db.one("SELECT COUNT(*) AS n FROM agent_offers WHERE agent_id=? AND status='hired'", id)).n;
-  const body = `<div class="wrap sec agent-profile"><section class="agent-profile-intro"><div class="agent-identity"><span class="agent-monogram" aria-hidden="true">${esc((a.company || a.name).trim().slice(0,1).toUpperCase())}</span><div><span class="agent-verified">Verified agent</span><h1>${esc(a.company || a.name)}</h1></div></div>
+  const body = `<div class="wrap sec agent-profile"><section class="agent-profile-intro"><div class="agent-identity"><span class="agent-monogram" aria-hidden="true">${esc((a.company || a.name).trim().slice(0,1).toUpperCase())}</span><div>${a.identity_verified ? identityBadge : '<span class="agent-verified">Approved agent</span>'}<h1>${esc(a.company || a.name)}</h1></div></div>
 <p class="muted">${esc(a.name)} · ${regLabel(a.earb, true)} · ${esc(a.office || "")} · on House Hunting Kenya since ${new Date(a.joined).getFullYear()} · hired ${plural(done, "time")}</p>
 <p>${esc(a.bio || "")}</p><p class="small">Covers: ${esc(await areaNames(db, JSON.parse(a.areas || "[]")))}</p>
 <a class="btn btn-sun" href="/find-an-agent?agent=${id}">Hire ${esc(a.name.split(" ")[0])} to find me a home</a></section>

@@ -1,3 +1,4 @@
+import { identityCheckSQL } from "./ui.js";
 import { identityApproved, PUBLIC_STAY } from "./stays.js";
 // Mobile app (Android) for Plug wa Keja. Same Worker, same database, same accounts as the website.
 // The app's screens live at /m/ (a small single-page app in public/m/), and read data from /m/api/*.
@@ -9,7 +10,7 @@ import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } f
 
 const LIVE = `l.status='live' AND l.expires>? AND ${PUBLIC_STAY}`;
 const CARD = `l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.featured,json_extract(l.extras,'$.guests') AS guests,
-  loc.name AS loc_name,loc.town,loc.county,u.verified AS u_verified`;
+  loc.name AS loc_name,loc.town,loc.county,${identityCheckSQL("u.id")} AS u_verified`;
 const FROM = "FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id)";
 const PER = 20;
 const NO_STORE = { "cache-control": "private, no-store" };
@@ -47,7 +48,7 @@ function where(q) {
   const view = q.get("viewing") || "";
   if (view === "free") w.push("l.deal<>'stay' AND (l.lister<>'agent' OR COALESCE(l.viewing_fee,0)=0)");
   else if (view === "paid") w.push("l.deal<>'stay' AND l.lister='agent' AND COALESCE(l.viewing_fee,0)>0");
-  if (q.get("verified") === "1") w.push("u.verified=1");
+  if (q.get("verified") === "1") w.push(identityCheckSQL("u.id"));
   const text = String(q.get("q") || "").trim().slice(0, 60);
   if (text) {
     for (const t of text.split(/\s+/).slice(0, 4)) {
@@ -73,9 +74,9 @@ async function search(c) {
 
 async function detail(c, id) {
   const { db, user } = c;
-  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.county, u.name AS u_name, u.company AS u_company, u.verified AS u_verified, u.created AS u_created,
+  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.county, u.name AS u_name, u.company AS u_company, ${identityCheckSQL("u.id")} AS u_verified, u.created AS u_created,
     COALESCE((SELECT phone FROM users ag WHERE ag.id=l.agent_id), u.phone) AS u_phone, (SELECT COALESCE(company,name) FROM users ag WHERE ag.id=l.agent_id) AS ag_name,
-    (SELECT verified FROM users ag WHERE ag.id=l.agent_id) AS ag_verified
+    ${identityCheckSQL("l.agent_id")} AS ag_verified
     FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.id=?`, id);
   const mine = user && (user.id === l?.user_id || user.id === l?.agent_id || user.admin);
   if (!l || (!mine && (!["live", "taken"].includes(l.status) || (l.deal === "stay" && !await identityApproved(db, l.user_id))))) return json1({ error: "not_found" }, NO_STORE, 404);
@@ -114,15 +115,16 @@ async function locations(c) {
 async function me(c) {
   const { db, user } = c;
   if (!user) return json1({ user: null, google: googleOn(c.env), push: pushOn(c.env) }, NO_STORE);
-  const [saved, mine, inbox, sent] = await Promise.all([
+  const [saved, mine, inbox, sent, identity] = await Promise.all([
     db.all(`SELECT ${CARD} FROM favourites f JOIN listings l ON l.id=f.listing_id JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE f.user_id=? AND ${PUBLIC_STAY} ORDER BY l.created DESC`, user.id),
     db.all(`SELECT ${CARD}, l.status, l.note, l.views FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.user_id=? ORDER BY l.created DESC`, user.id),
     db.all("SELECT e.id, e.message, e.created, e.seen, l.id AS lid, l.title, u.name FROM enquiries e JOIN listings l ON l.id=e.listing_id JOIN users u ON u.id=e.from_user WHERE e.to_user=? ORDER BY e.id DESC LIMIT 50", user.id),
     db.all("SELECT e.id, e.message, e.created, l.id AS lid, l.title FROM enquiries e JOIN listings l ON l.id=e.listing_id WHERE e.from_user=? ORDER BY e.id DESC LIMIT 50", user.id),
+    db.one(`SELECT ${identityCheckSQL("?")} AS approved`, user.id),
   ]);
   return json1({
     google: googleOn(c.env), push: pushOn(c.env),
-    user: { name: user.name, first: String(user.name || "").split(" ")[0], email: user.email, role: user.role, admin: !!user.admin, verified: !!user.verified },
+    user: { name: user.name, first: String(user.name || "").split(" ")[0], email: user.email, role: user.role, admin: !!user.admin, verified: !!identity?.approved },
     saved: saved.map(card), mine: mine.map((l) => ({ ...card(l), status: l.status, note: l.note, views: l.views })),
     inbox: inbox.map((e) => ({ id: e.id, listing: e.lid, title: e.title, from: String(e.name || "").split(" ")[0], message: e.message, created: e.created, unread: !e.seen })),
     sent: sent.map((e) => ({ id: e.id, listing: e.lid, title: e.title, message: e.message, created: e.created })),
