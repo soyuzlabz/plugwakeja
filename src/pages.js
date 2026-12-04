@@ -394,7 +394,8 @@ const INFO = {
 <p class="lead">${SITE.tagline}.</p>
 <p>Kenyans find homes on Facebook groups, WhatsApp, Telegram and TikTok, but those places are full of fake listings, unknown agents taking viewing fees, and houses that are suddenly "taken". House Hunting Kenya keeps what works about them, people sharing real homes, and adds the checks that keep you safe.</p>
 <ul><li>Every listing is reviewed before it goes live.</li><li>Agents must be registered with EARB before they can be hired.</li><li>Agents show their viewing fee up front, so you know the cost before you go.</li><li>Listings expire unless the lister confirms they are still available.</li></ul>
-<p>House Hunting Kenya is free for everyone while we grow. It is run by ${SITE.company}, Nairobi.</p>`],
+<p>House Hunting Kenya is free for everyone while we grow. It is run by ${SITE.company}, Nairobi.</p>
+<p><a class="btn btn-ghost" href="/plug-wa-keja-guide.pdf" target="_blank" rel="noopener">Download: what Plug wa Keja offers (PDF)</a></p>`],
   terms: ["Terms of use", "Terms of use for Plug wa Keja (House Hunting Kenya): listing rules, viewing fees, your account, privacy and how we handle scams and complaints.", `
 <p>By using House Hunting Kenya you agree to these terms. The service is run by ${SITE.company} ("we").</p>
 <h2>Listings</h2><p>You may only list a property you own, manage, are leaving as a tenant with the landlord's knowledge, or are authorised to market as a registered estate agent. Listings must be accurate, show the real property and the real price. We may edit, pause or remove any listing.</p>

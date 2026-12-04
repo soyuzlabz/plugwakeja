@@ -29,7 +29,7 @@ export default {
     const path = url.pathname;
     // Static files
     if (path === "/google1dbfca29273a7c11.html") return new Response("google-site-verification: google1dbfca29273a7c11.html", { headers: { "content-type": "text/html; charset=utf-8" } });
-    if (/^\/(css|js|img)\/|^\/(manifest\.json|sw\.js|offline|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html)$/.test(path)) return env.ASSETS.fetch(req);
+    if (/^\/(css|js|img)\/|^\/(manifest\.json|sw\.js|offline|favicon\.ico|[a-f0-9]{32}\.txt|google[a-z0-9]+\.html|plug-wa-keja-guide\.pdf)$/.test(path)) return env.ASSETS.fetch(req);
     if (/^\/m\/[a-z0-9._-]+\.(js|css|svg|png|webp|json|html)$/.test(path)) return env.ASSETS.fetch(req); // mobile app files
     if (path === "/.well-known/assetlinks.json") return env.APP_CERT_SHA256
       ? new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: SITE.appId, sha256_cert_fingerprints: String(env.APP_CERT_SHA256).split(",").map((s) => s.trim()) } }]), { headers: { "content-type": "application/json" } })
