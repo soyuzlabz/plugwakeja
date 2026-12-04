@@ -153,11 +153,15 @@ const ID_ROLES = [["", "All listers"], ["agent", "Agents"], ["landlord", "Landlo
 async function identityDirectory(c) {
   const q = c.url.searchParams;
   const role = q.get("role") || "", status = q.get("status") || "", query = (q.get("q") || "").trim().slice(0, 100);
+  const submitted = q.get("submitted") === "1";
+  const profile = /^\d{1,15}$/.test(q.get("profile") || "") ? Number(q.get("profile")) : 0;
   const chosen = ID_ROLES.some(([key]) => key === role) ? role : "";
   const checked = ID_FILTERS.some(([key]) => key === status) ? status : "";
   const clauses = { agent: "(u.role='agent' OR a.user_id IS NOT NULL)", landlord: LANDLORD, host: HOST };
   const where = [chosen ? clauses[chosen] : "(" + Object.values(clauses).join(" OR ") + ")"];
   const args = [];
+  if (submitted) where.push("(NULLIF(u.kyc_session,'') IS NOT NULL OR NULLIF(a.kyc_session,'') IS NOT NULL)");
+  if (profile) { where.push("u.id=?"); args.push(profile); }
   if (checked) { where.push("(" + ID_STATUS + ")=?"); args.push(checked); }
   if (query) { where.push("(u.name LIKE ? OR u.email LIKE ?)"); args.push("%" + query + "%", "%" + query + "%"); }
   const pg = Math.max(1, Math.min(10000, parseInt(q.get("page"), 10) || 1));
@@ -167,20 +171,24 @@ async function identityDirectory(c) {
     ${ID_STATUS} AS identity FROM users u LEFT JOIN agents a ON a.user_id=u.id
     WHERE ${where.join(" AND ")} ORDER BY u.id DESC LIMIT 51 OFFSET ?`, ...args, (pg - 1) * 50);
   const result = { queued: "Reminder queued for email delivery.", recent: "A reminder was already queued within the last 24 hours.", unavailable: "Verification or email delivery is unavailable.", ineligible: "This account is not eligible for a reminder." }[q.get("reminder")];
-  const link = (n) => "/admin/identity?" + new URLSearchParams({ role: chosen, status: checked, q: query, page: String(n) });
-  return shell(c, "identity", `<h2>Identity checks</h2>
-<p>Use the session reference in Didit Business Console → Identity verification → User verifications to find the submitted documents, if retained.</p>
+  const link = (n) => "/admin/identity?" + new URLSearchParams({ role: chosen, status: checked, q: query, page: String(n), ...(submitted ? { submitted: "1" } : {}), ...(profile ? { profile: String(profile) } : {}) });
+  return shell(c, "identity", `<h2>${submitted ? "Submitted IDs" : "Identity checks"}</h2>
+<nav class="sort" aria-label="Identity views"><a href="/admin/identity"${submitted ? "" : ' aria-current="page"'}>All identity checks</a><a href="/admin/identity?submitted=1"${submitted ? ' aria-current="page"' : ""}>Submitted IDs</a></nav>
+<p>Each Didit session is listed with the Plug wa Keja profile that started it. Copy the session reference, then open <a href="https://business.didit.me/" target="_blank" rel="noopener noreferrer">Didit Business Console</a> and search under <b>Identity verification → User verifications</b>. Didit sign-in is required to view retained documents. A started session may still be waiting for an upload.</p>
+${profile ? `<p>Showing profile #${profile}. <a href="/admin/identity${submitted ? "?submitted=1" : ""}">Show all profiles</a></p>` : ""}
 ${result ? `<p class="note" role="status">${result}</p>` : ""}
 <form class="inline-f" method="get" action="/admin/identity">
+${submitted ? '<input type="hidden" name="submitted" value="1">' : ""}
+${profile ? `<input type="hidden" name="profile" value="${profile}">` : ""}
 ${field("Lister", `<select name="role">${opts(ID_ROLES, chosen)}</select>`)}
 ${field("Identity status", `<select name="status">${opts(ID_FILTERS, checked)}</select>`)}
 ${field("Name or email", `<input name="q" value="${esc(query)}" maxlength="100">`)}
 <button class="btn">Filter</button></form>
-${rows.length ? `<div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Account</th><th>Lister type</th><th>Identity status</th><th>Didit session references</th><th>Reminder</th></tr></thead><tbody>
-${rows.slice(0, 50).map(u => `<tr><td>${esc(u.name)}<br><span class="small">${esc(u.email)}</span></td>
+${rows.length ? `<div class="box" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Account</th><th>Lister type</th><th>Identity status</th><th>ID verification submissions</th><th>Reminder</th></tr></thead><tbody>
+${rows.slice(0, 50).map(u => `<tr><td><a href="/admin/identity?profile=${u.id}${submitted ? "&amp;submitted=1" : ""}"><b>${esc(u.name)}</b></a><br><span class="small">Profile #${u.id} · ${esc(u.email)}</span></td>
 <td>${[u.agent && "Agent", u.landlord && "Landlord", u.host && "BnB host"].filter(Boolean).join(", ")}</td>
 <td>${ID_FILTERS.find(([k]) => k === u.identity)[1]}${u.host && u.kyc_status !== "approved" ? "<br>Host check required" : ""}</td>
-<td>${[["Lister",u.kyc_session,u.kyc_status,u.kyc_at],["Agent",u.agent_session,u.agent_status,u.agent_at]].filter(([,sid])=>sid).map(([label,sid,status,date])=>`<div class="small">${label}: <code>${esc(sid)}</code><br>${esc(status || "started")}${date ? " · " + esc(ago(date)) : ""}</div>`).join("") || "No session"}</td>
+<td>${[["Lister",u.kyc_session,u.kyc_status,u.kyc_at],["Agent",u.agent_session,u.agent_status,u.agent_at]].filter(([,sid])=>sid).map(([label,sid,status,date])=>`<div class="small">${label}: <code>${esc(sid)}</code><br>${esc(status || "started")}${date ? " · " + esc(ago(date)) : ""}</div>`).join("") || "No verification session"}</td>
 <td>${(u.landlord || u.host) && u.kyc_status !== "approved" && !u.banned && u.email ? `<form action="/admin/identity" method="post"><input type="hidden" name="id" value="${u.id}"><button class="btn btn-ghost sm" name="act" value="identity-reminder">Email reminder</button></form>` : "—"}</td></tr>`).join("")}</tbody></table></div>` : empty("No listers match these filters.")}
 <nav class="pager" aria-label="Identity results">${pg > 1 ? `<a href="${esc(link(pg - 1))}">Previous</a>` : ""}${rows.length > 50 ? `<a href="${esc(link(pg + 1))}">Next</a>` : ""}</nav>`);
 }
