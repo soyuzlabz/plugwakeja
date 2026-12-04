@@ -59,13 +59,14 @@ export async function page_(c) {
     FROM scam_reports r LEFT JOIN users u ON u.id=r.reporter_id LEFT JOIN locations loc ON loc.id=r.location_id WHERE r.status='verified' ORDER BY r.verified_at DESC LIMIT ${per} OFFSET ${(pg - 1) * per}`);
   const stats = await db.one("SELECT COUNT(*) AS n, COALESCE(SUM(amount),0) AS lost FROM scam_reports WHERE status='verified'");
   const mine = user ? await db.all("SELECT id, title, status, created FROM scam_reports WHERE reporter_id=? AND status<>'verified' ORDER BY created DESC LIMIT 5", user.id) : [];
-  const body = `<section class="mm-hero"><div class="wrap"><p class="mm-kicker">Mulika Mwizi</p><h1>Expose house hunting scammers. Check a number before you pay.</h1>
-<p class="lead">Share what happened to you so the next person does not lose their rent. Every story is checked by our team before it goes live.</p>
-<form class="mm-check" method="get" action="/mulika-mwizi"><input name="check" inputmode="tel" placeholder="Phone, till or paybill number" value="${esc(raw)}" aria-label="Number to check" required><button class="btn btn-sun">Check number</button></form>
-<a class="btn btn-ghost mm-rep" href="/mulika-mwizi/report">Share your story</a></div></section>
+  const body = `<section class="mm-hero"><div class="wrap"><p class="mm-kicker">Mulika Mwizi</p><h1>Mulika Mwizi scam forum</h1>
+<p class="lead">Read moderated scam stories, share what happened to you, and check a number before you pay.</p>
+<nav class="sort" aria-label="Scam forum shortcuts"><a href="#scam-stories">Read scam stories</a><a href="/mulika-mwizi/report">Share your story</a><a href="#scam-check">Check a number</a></nav>
+<form id="scam-check" class="mm-check" method="get" action="/mulika-mwizi"><input name="check" inputmode="tel" placeholder="Phone, till or paybill number" value="${esc(raw)}" aria-label="Number to check" required><button class="btn btn-sun">Check number</button></form>
+</div></section>
 <div class="wrap sec">${result}
 ${mine.length ? `<div class="note">Your stories: ${mine.map((m) => `<b>${esc(m.title || "Untitled")}</b> (${m.status === "pending" ? "waiting for review" : "not published"})`).join(", ")}</div>` : ""}
-<div class="mm-grid"><section><div class="sec-h"><h2>Stories from house hunters</h2>${stats.n ? `<span class="muted small">${plural(stats.n, "story", "stories")} · about ${kes(stats.lost)} reported lost</span>` : ""}</div>
+<div class="mm-grid"><section id="scam-stories"><div class="sec-h"><h2>Scam stories from house hunters</h2>${stats.n ? `<span class="muted small">${plural(stats.n, "story", "stories")} · about ${kes(stats.lost)} reported lost</span>` : ""}</div>
 ${posts.length ? `<div class="mm-list">${posts.map((r) => `<article class="mm-post"><a href="/mulika-mwizi/${r.id}"><h3>${esc(r.title || KIND[r.kind])}</h3></a>
 <p class="mm-meta"><span class="mm-num">${esc(mask(r.number))}</span> · ${esc(KIND[r.kind] || r.kind)} · ${esc(WHERE_[r.platform] || r.platform)}${r.loc ? " · " + esc(r.loc) : ""}${r.amount ? ` · <b>${kes(r.amount)} lost</b>` : ""}</p>
 <p>${esc(String(r.story).slice(0, 220))}${String(r.story).length > 220 ? "…" : ""}</p>

@@ -1,3 +1,4 @@
+import { identityApproved, PUBLIC_STAY } from "./stays.js";
 // Sign up, sign in, account dashboard, posting and managing listings, enquiries.
 import { page, esc, kes, ago, listingUrl, field, opts, empty, TYPES, TYPE_ONE, AMENITIES, LISTER } from "./ui.js";
 import { pushTo } from "./push.js";
@@ -222,7 +223,7 @@ export async function postSave(c) {
   v.description = scrub(v.description); v.title = scrub(v.title); v.stay.rules = scrub(v.stay.rules);
   if (v.deal === "stay") v.furnished = 1;
   // Short-stay hosts must pass the ID check before their place can go live.
-  const hostCheck = v.deal === "stay" && !user.verified && !user.admin;
+  const hostCheck = v.deal === "stay" && !await identityApproved(db, old?.user_id || user.id);
   if (v.lister === "agent" && v.earb) await db.run("UPDATE users SET earb=? WHERE id=?", v.earb, user.id);
 
   // Duplicate photo check
@@ -235,7 +236,7 @@ export async function postSave(c) {
   const auto = (await db.one("SELECT v FROM settings WHERE k='auto_approve'"))?.v === "1";
   const now = Date.now();
   if (hostCheck) note = note || "Host ID check needed";
-  const status = user.admin ? "live" : auto && !note && (old?.status === "live" || !old) ? "live" : "pending";
+  const status = hostCheck ? "pending" : user.admin ? "live" : auto && !note && (old?.status === "live" || !old) ? "live" : "pending";
   const cols = [v.lister, v.deal, v.type, v.title, v.description, v.price, v.bedrooms, v.bathrooms, v.furnished, v.location_id, v.lat, v.lng, v.exact_pin, JSON.stringify(v.amen), v.viewing_fee, v.deposit];
   let lid = id;
   if (id) {
@@ -273,9 +274,10 @@ export async function listingAction(c) {
   if (!user) return redirect("/login");
   const f = await c.req.formData();
   const id = +f.get("id"), act = String(f.get("act"));
-  const l = await db.one("SELECT user_id,status FROM listings WHERE id=?", id);
+  const l = await db.one("SELECT user_id,status,deal FROM listings WHERE id=?", id);
   if (!l || (l.user_id !== user.id && !user.admin)) return redirect("/account");
   const now = Date.now();
+  if (act === "renew" && l.deal === "stay" && !await identityApproved(db, l.user_id)) return redirect(l.user_id === user.id ? "/host/verify" : "/account#listings");
   if (act === "renew") await db.run("UPDATE listings SET expires=?, updated=?, status=CASE WHEN status='taken' THEN 'live' ELSE status END WHERE id=?", now + 30 * DAY, now, id);
   if (act === "taken") await db.run("UPDATE listings SET status='taken', updated=? WHERE id=?", now, id);
   if (act === "delete") await db.tx([["DELETE FROM photos WHERE listing_id=?", id], ["DELETE FROM listings WHERE id=?", id], ["DELETE FROM favourites WHERE listing_id=?", id]]);
@@ -288,7 +290,7 @@ export async function enquire(c) {
   const f = await c.req.formData();
   const id = +f.get("listing");
   const msg = String(f.get("message") || "").trim().slice(0, 1500);
-  const l = await db.one("SELECT l.id,l.title,COALESCE(l.agent_id,l.user_id) AS user_id,u.email AS u_email,u.name AS u_name FROM listings l JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE l.id=? AND l.status='live'", id);
+  const l = await db.one(`SELECT l.id,l.title,COALESCE(l.agent_id,l.user_id) AS user_id,u.email AS u_email,u.name AS u_name FROM listings l JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE l.id=? AND l.status='live' AND ${PUBLIC_STAY}`, id);
   if (!l || !msg) return redirect("/");
   const recent = await db.one("SELECT COUNT(*) AS n FROM enquiries WHERE from_user=? AND created>?", user.id, Date.now() - 3600000);
   if (recent.n > 20) return html(page({ title: "Slow down", body: `<div class="wrap narrow">${empty("You have sent many messages in the last hour. Please try again later.")}</div>`, user }), 429);
