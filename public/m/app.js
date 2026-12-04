@@ -339,17 +339,17 @@ const top = (inner, lined) => `<header class="top${lined ? " lined" : ""}">${inn
 const bell = () => `<a class="ib bell" href="/m/inbox" aria-label="Messages">${ic("bell")}<span class="dot" hidden></span></a>`;
 
 async function home(m, q, el, me) {
-  el.innerHTML = `${top(`<img class="logo" src="/img/logo-coast.svg" alt="Plug wa Keja" width="102" height="30"><span class="grow"></span>${bell()}`)}
+  el.innerHTML = `${top(`<div class="market-app-brand"><img class="logo" src="/img/logo-coast.svg" alt="Plug wa Keja" width="102" height="30"><span class="market-tagline"><span class="market-kenya" aria-hidden="true"></span>Plugging Kenyans into better homes</span></div><span class="grow"></span>${bell()}`)}
 <div class="sbar"><a class="sbox" href="/m/search?focus=1">${ic("search")}<span>Search estate, town or property</span></a><button class="fbtn" id="hf" aria-label="Filters">${ic("filter")}</button></div>
 <div class="chips"><button class="chip" id="hloc">${ic("pin")}<span>${esc(locLabel(S.search.loc))}</span></button></div>
-<nav class="cats" aria-label="Categories">
-<a class="cat" href="/m/search?deal=rent&type=houses"><i>${ic("key")}</i>Rent</a>
-<a class="cat" href="/m/search?deal=sale&type=houses"><i>${ic("home")}</i>Buy</a>
-<a class="cat" href="/m/search?type=land"><i>${ic("land")}</i>Land</a>
-<a class="cat" href="/m/search?type=commercial"><i>${ic("shop")}</i>Commercial</a>
-<a class="cat" href="/m/search?deal=stay"><i>${ic("moon")}</i>BnB</a>
-<a class="cat" href="/find-an-agent"><i>${ic("users")}</i>Agents</a>
-<a class="cat" href="/moving-request"><i>${ic("truck")}</i>Movers</a></nav>
+<nav class="cats market-cats" aria-label="Categories">
+<a class="cat" href="/m/search?deal=rent&type=houses"><img src="/img/marketplace/rent.jpg" width="360" height="240" alt="" decoding="async"><span>Rent</span></a>
+<a class="cat" href="/m/search?deal=sale&type=houses"><img src="/img/marketplace/buy.jpg" width="360" height="240" alt="" decoding="async"><span>Buy</span></a>
+<a class="cat" href="/m/search?type=land"><img src="/img/marketplace/land.jpg" width="360" height="240" alt="" decoding="async"><span>Land</span></a>
+<a class="cat" href="/m/search?type=commercial"><img src="/img/marketplace/commercial.jpg" width="360" height="240" alt="" decoding="async"><span>Commercial</span></a>
+<a class="cat" href="/m/search?deal=stay"><img src="/img/marketplace/bnb.jpg" width="360" height="240" alt="" decoding="async"><span>BnB</span></a>
+<a class="cat" href="/find-an-agent"><img src="/img/marketplace/agents.jpg" width="360" height="240" alt="" decoding="async"><span>Agents</span></a>
+<a class="cat" href="/moving-request"><img src="/img/marketplace/movers.jpg" width="360" height="240" alt="" decoding="async"><span>Movers</span></a></nav>
 <div class="sec" id="rv" hidden><div class="sec-h"><h2>Recently viewed</h2><a href="/m/recent">See all</a></div><div class="hrow"></div></div>
 <div class="sec" id="latest"><div class="sec-h"><h2>Latest properties</h2><a href="/m/search">See all</a></div><div class="grid"></div><button class="more" hidden>Show more</button></div>`;
   $("#hf", el).onclick = () => { loadLocs(); filterSheet(() => go("/m/search")); };

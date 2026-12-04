@@ -81,8 +81,8 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
 <link rel="stylesheet" href="/css/site.css?v=34"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
-<header class="top"><div class="wrap top-in">
-<a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>
+<header class="top${canonical === "/" ? " market-header" : ""}"><div class="wrap top-in">
+${canonical === "/" ? `<div class="market-brand"><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a><span class="market-tagline"><span class="market-kenya" aria-hidden="true"></span>Plugging Kenyans into better homes</span></div>` : `<a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>`}
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/short-stays/">BnBs</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
 <button class="menu" type="button" aria-controls="nav" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
