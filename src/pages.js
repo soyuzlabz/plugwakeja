@@ -1,3 +1,4 @@
+import { identityCheckSQL, identityBadge } from "./ui.js";
 import { identityApproved, PUBLIC_STAY } from "./stays.js";
 // Public pages: home, search and location pages, listing details, info pages, sitemap.
 import { latestPosts, blogCards } from "./blog.js";
@@ -6,7 +7,7 @@ import { isSaved, myViewing, nextDays, SLOTS } from "./tenant.js";
 import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER, ICON } from "./ui.js";
 
 const LIVE = `l.status='live' AND l.expires>? AND ${PUBLIC_STAY}`;
-export const LIST_COLS = "l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.lat,l.lng,l.exact_pin,loc.name AS loc_name,loc.town";
+export const LIST_COLS = `l.id,l.title,l.price,l.deal,l.type,l.bedrooms,l.lister,l.cover,l.created,l.viewing_fee,l.lat,l.lng,l.exact_pin,loc.name AS loc_name,loc.town,${identityCheckSQL("COALESCE(l.agent_id,l.user_id)")} AS identity_verified`;
 
 export async function home(c) {
   const { db, user } = c;
@@ -264,7 +265,7 @@ export function publicPoint(l) {
 
 export async function listing(c, id) {
   const { db, user } = c;
-  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.town_slug, loc.slug AS loc_slug, u.name AS u_name, COALESCE((SELECT phone FROM users ag WHERE ag.id=l.agent_id), u.phone) AS u_phone, (SELECT COALESCE(company,name) FROM users ag WHERE ag.id=l.agent_id) AS ag_name, u.company AS u_company, u.verified AS u_verified, u.created AS u_created
+  const l = await db.one(`SELECT l.*, loc.name AS loc_name, loc.town, loc.town_slug, loc.slug AS loc_slug, u.name AS u_name, COALESCE((SELECT phone FROM users ag WHERE ag.id=l.agent_id), u.phone) AS u_phone, (SELECT COALESCE(company,name) FROM users ag WHERE ag.id=l.agent_id) AS ag_name, u.company AS u_company, ${identityCheckSQL("l.user_id")} AS owner_identity_verified, ${identityCheckSQL("l.agent_id")} AS agent_identity_verified, u.created AS u_created
     FROM listings l JOIN locations loc ON loc.id=l.location_id JOIN users u ON u.id=l.user_id WHERE l.id=?`, id);
   const mine = user && (user.id === l?.user_id || user.admin);
   if (!l || (!mine && (!["live", "taken"].includes(l.status) || (l.deal === "stay" && !await identityApproved(db, l.user_id))))) return null;
@@ -339,7 +340,7 @@ ${amen.length ? `<h2>Amenities</h2><ul class="amen-list">${amen.map((a) => `<li>
 </div><aside class="side">${view}<div class="box" id="contact">${contact}
 <form method="post" action="/favourite"><input type="hidden" name="listing" value="${l.id}"><button class="btn btn-ghost wide" data-save="${l.id}"${fav ? ' aria-pressed="true"' : ""}>${ICON.heart}<span>${fav ? "Saved" : "Save home"}</span></button></form></div>
 <div class="box warn"><b>Stay safe.</b> Pay a viewing fee only to the verified agent, and only the amount shown on the listing. Never pay a deposit or booking fee before you have seen the house and signed an agreement. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a> before you pay.</div>
-<div class="box">${l.ag_name ? `<p class="small"><b>Viewings by <a href="/agents/${l.agent_id}">${esc(l.ag_name)}</a></b>, a verified agent chosen for this home. Messages and calls go to them.</p>` : ""}<p class="small"><b>${esc(l.u_company || l.u_name)}</b><br>${LISTER[l.lister]}${l.u_verified ? " · ID checked" : ""} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>${mmLine}
+<div class="box">${l.ag_name ? `<p class="small"><b>Viewings by <a href="/agents/${l.agent_id}">${esc(l.ag_name)}</a></b> ${l.agent_identity_verified ? identityBadge : ""} handles viewings for this home. Messages and calls go to them.</p>` : ""}<p class="small"><b>${esc(l.u_company || l.u_name)}</b> ${l.owner_identity_verified ? identityBadge : ""}<br>${l.deal === "stay" ? "BnB host" : LISTER[l.lister]} · on House Hunting Kenya since ${new Date(l.u_created).getFullYear()}</p>${mmLine}
 <details><summary class="small">Report this listing</summary><form method="post" action="/report" class="small"><input type="hidden" name="kind" value="listing"><input type="hidden" name="target" value="${l.id}">
 <select name="reason">${opts([["fee", "Asked me to pay before viewing"], ["fake", "Fake or not available"], ["wrong", "Wrong price or details"], ["agent", "Agent posing as owner"], ["other", "Something else"]])}</select>
 <button class="btn btn-ghost">Send report</button></form></details></div></aside></div></div>

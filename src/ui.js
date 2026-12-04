@@ -1,3 +1,7 @@
+// The argument is a trusted SQL column expression or placeholder.
+export const identityCheckSQL = (account) => `EXISTS (SELECT 1 FROM users checked LEFT JOIN agents agent_check ON agent_check.user_id=checked.id WHERE checked.id=${account} AND checked.banned=0 AND (checked.kyc_status='approved' OR agent_check.kyc_status='approved'))`;
+export const identityBadge = '<span class="agent-verified">✓ Identity verified</span>';
+
 // Shared page shell, constants and small HTML helpers.
 export const SITE = {
   name: "House Hunting Kenya",
@@ -110,7 +114,7 @@ export function card(l) {
   const beds = l.type === "land" || l.type === "commercial" ? TYPE_ONE[l.type] : l.bedrooms == 0 ? TYPE_ONE[l.type] : `${l.bedrooms} bed ${TYPE_ONE[l.type]?.toLowerCase()}`;
   return `<article class="card" data-price="${l.price}" data-deal="${l.deal}"><form method="post" action="/favourite" class="card-save"><input type="hidden" name="listing" value="${l.id}"><button data-save="${l.id}" aria-label="Save this home" aria-pressed="false">${ICON.heart}</button></form><a href="${listingUrl(l)}"><div class="card-img">${photo}<span class="tag tag-${l.lister}">${LISTER[l.lister] || ""}</span></div>
 <div class="card-b"><div class="price">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : l.deal === "stay" ? "<small>/night</small>" : ""}</div>
-<h3>${esc(l.title)}</h3><p class="muted">${esc(beds)} · ${esc(l.loc_name)}, ${esc(l.town)}</p><p class="vfee">${l.lister === "agent" && l.viewing_fee ? `Viewing fee ${kes(l.viewing_fee)}` : "Free viewing"}</p></div></a><button type="button" class="compare-add" hidden aria-pressed="false">Compare</button></article>`;
+<h3>${esc(l.title)}</h3>${l.identity_verified ? identityBadge : ""}<p class="muted">${esc(beds)} · ${esc(l.loc_name)}, ${esc(l.town)}</p><p class="vfee">${l.lister === "agent" && l.viewing_fee ? `Viewing fee ${kes(l.viewing_fee)}` : "Free viewing"}</p></div></a><button type="button" class="compare-add" hidden aria-pressed="false">Compare</button></article>`;
 }
 
 export const empty = (msg, cta = "") => `<div class="empty"><p>${msg}</p>${cta}</div>`;

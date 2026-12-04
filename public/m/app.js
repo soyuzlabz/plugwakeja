@@ -128,7 +128,7 @@ function cardHtml(x) {
 <div class="price">${kes(x.price)}${x.deal === "rent" ? "<small>/mo</small>" : x.deal === "stay" ? "<small>/night</small>" : ""}</div>
 <div class="meta">${esc(x.deal === "stay" ? `${typeLine(x)} · ${x.guests} guest${x.guests > 1 ? "s" : ""}` : typeLine(x))}</div>
 <div class="loc">${ic("pin")}${esc(x.where)}</div>
-<div class="badges">${x.deal === "stay" ? `<span class="bdg">BnB</span>` : x.fee ? `<span class="bdg fee">Viewing ${kes(x.fee)}</span>` : `<span class="bdg free">Free viewing</span>`}${x.verified ? `<span class="bdg ver">Verified</span>` : ""}</div></a>`;
+<div class="badges">${x.deal === "stay" ? `<span class="bdg">BnB</span>` : x.fee ? `<span class="bdg fee">Viewing ${kes(x.fee)}</span>` : `<span class="bdg free">Free viewing</span>`}${x.verified ? `<span class="bdg ver">✓ Identity verified</span>` : ""}</div></a>`;
 }
 const skeleton = (n) => Array.from({ length: n }, () => `<div class="card skel"><div class="ph"></div><div class="ln"></div><div class="ln s"></div></div>`).join("");
 
@@ -467,7 +467,7 @@ ${scam}
 <h3 style="margin:16px 0 6px">Description</h3><div class="d-desc clip" id="dd">${esc(d.description)}</div><button class="link" id="ddm" hidden>Read more</button>
 ${d.stay?.rules ? `<h3 style="margin:16px 0 6px">House rules</h3><div class="d-desc">${esc(d.stay.rules)}</div>` : ""}
 ${d.amenities.length ? `<h3 style="margin:16px 0 8px">Amenities</h3><div class="amen">${d.amenities.map((a) => `<span>${esc(a)}</span>`).join("")}</div>` : ""}
-<div class="d-box"><div class="who"><div class="av">${esc((d.agent || d.by || "?")[0])}</div><div><b>${esc(d.agent || d.by)}</b><span class="small muted">${d.agent ? "Verified agent handling viewings" : esc(d.listerName)}${d.verified ? " · ID checked" : ""} · since ${d.since}</span></div></div>
+<div class="d-box"><div class="who"><div class="av">${esc((d.agent || d.by || "?")[0])}</div><div><b>${esc(d.agent || d.by)}</b>${d.verified ? `<span class="bdg ver">✓ Identity verified</span>` : ""}<span class="small muted">${d.agent ? "Verified agent handling viewings" : esc(d.listerName)} · since ${d.since}</span></div></div>
 ${d.agentId ? `<a class="btn ghost wide" style="margin-top:10px;height:42px" href="/agents/${d.agentId}">View agent profile</a>` : ""}</div>
 ${d.stay ? `<div class="safe">${ic("shield")}<span>Agree the dates, total price and house rules with the host in writing before you pay, and pay only to the host's own number. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a></span></div>` : ""}<div class="safe"${d.stay ? " hidden" : ""}>${ic("shield")}<span>Never pay a deposit or booking fee before you have viewed the house. Pay a viewing fee only to the verified agent, and only the amount shown. <a href="/mulika-mwizi">Check a number on Mulika Mwizi</a></span></div>
 <button class="link" id="drep" style="color:var(--muted);font-weight:600">${ic("flag")} Report this listing</button>
@@ -581,7 +581,7 @@ ${item("/budget-planner", "wallet", "Budget planner")}${item("/#moving-calculato
   }
   const u = me.user, unread = me.inbox.filter((x) => x.unread).length;
   el.innerHTML = `${top("<h1>Account</h1>")}<div class="pad">
-<div class="hello"><div class="av">${esc(u.first[0] || "?")}</div><div><b>${esc(u.name)}</b><span class="small muted">${esc(u.email)}${u.verified ? " · ID checked" : ""}</span></div></div>
+<div class="hello"><div class="av">${esc(u.first[0] || "?")}</div><div><b>${esc(u.name)}</b>${u.verified ? `<span class="bdg ver">✓ Identity verified</span>` : ""}<span class="small muted">${esc(u.email)}</span></div></div>
 <div class="mh">My activity</div><div class="menu">
 ${item("/m/mine", "home", "My listings", me.mine.length ? `<span class="n">${me.mine.length}</span>` : "")}${item("/m/saved", "heart", "Saved properties", me.saved.length ? `<span class="n">${me.saved.length}</span>` : "")}
 ${item("/m/inbox", "msg", "My enquiries", unread ? `<span class="n">${unread}</span>` : "")}${item("/m/recent", "clock", "Recently viewed")}</div>
