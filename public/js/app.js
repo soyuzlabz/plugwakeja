@@ -381,3 +381,68 @@ upd()})();
 (function(){var list=document.getElementById('safety-items');if(!list)return;var boxes=Array.from(list.querySelectorAll('input[type=checkbox]')),progress=document.getElementById('safety-progress'),count=document.getElementById('safety-count'),key='pwk_safety_v1';try{var saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))boxes.forEach(function(b){b.checked=saved.includes(b.value);});}catch(e){}function update(){var done=boxes.filter(function(b){return b.checked;}).map(function(b){return b.value;});progress.value=done.length;count.textContent=done.length+' of '+boxes.length+' checked';try{localStorage.setItem(key,JSON.stringify(done));}catch(e){}}list.addEventListener('change',update);document.getElementById('safety-reset').addEventListener('click',function(){boxes.forEach(function(b){b.checked=false;});update();});update();})();
 
 ;(()=>{const openTool=()=>{const el=document.getElementById("smart-finder");if(location.hash==="#smart-finder"&&el instanceof HTMLDetailsElement)el.open=true;};document.addEventListener("click",e=>{const a=e.target.closest("[data-open-tool]");if(a){const el=document.getElementById(a.dataset.openTool);if(el instanceof HTMLDetailsElement)el.open=true;}});window.addEventListener("hashchange",openTool);openTool();})();
+
+// Inbox chat: send without reloading and show new messages as they arrive.
+;(() => {
+  const box = document.getElementById("msgs"), form = document.getElementById("replyform");
+  if (!box || !form) return;
+  const id = box.dataset.thread, me = +box.dataset.me;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const last = () => { const b = box.querySelectorAll(".bub"); return b.length ? +b[b.length - 1].dataset.id : 0; };
+  const add = (list) => {
+    if (!list || !list.length) return;
+    box.querySelector("p.muted") && box.querySelector("p.muted").remove();
+    for (const m of list) {
+      if (box.querySelector(`.bub[data-id="${m.id}"]`)) continue;
+      const d = document.createElement("div");
+      d.className = "bub " + (m.mine ? "me" : "them"); d.dataset.id = m.id;
+      d.innerHTML = `<div>${esc(m.body).replace(/\n/g, "<br>")}</div><time>just now</time>`;
+      box.append(d);
+    }
+    box.scrollTop = box.scrollHeight; window.scrollTo(0, document.body.scrollHeight);
+  };
+  box.scrollTop = box.scrollHeight;
+  if (location.search.includes("sent=1")) window.scrollTo(0, document.body.scrollHeight);
+  const poll = async () => {
+    if (document.hidden) return;
+    try { const r = await fetch(`/inbox/${id}/poll?after=${last()}`, { headers: { accept: "application/json" } }); if (r.ok) add((await r.json()).messages); } catch {}
+  };
+  setInterval(poll, 6000);
+  document.addEventListener("visibilitychange", poll);
+  const ta = form.querySelector("textarea");
+  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) form.requestSubmit(); });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = ta.value.trim(); if (!body) return;
+    const btn = form.querySelector("button"); btn.disabled = true;
+    try {
+      const r = await fetch(`/inbox/${id}?after=${last()}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Could not send");
+      ta.value = ""; add(d.messages);
+    } catch (err) { alert(err.message || "Could not send. Check your connection."); }
+    btn.disabled = false; ta.focus();
+  });
+})();
+
+// Property video: check the length and size before uploading.
+;(() => {
+  const inp = document.getElementById("videoin"), secs = document.getElementById("videosecs"), note = document.getElementById("videonote");
+  if (!inp) return;
+  const MAX_S = 90, MAX_B = 25 * 1024 * 1024;
+  const say = (t, bad) => { note.hidden = !t; note.textContent = t; note.className = "small" + (bad ? " note note-warn" : " muted"); };
+  inp.addEventListener("change", () => {
+    const f = inp.files[0]; secs.value = ""; say("");
+    if (!f) return;
+    if (f.size > MAX_B) { inp.value = ""; return say(`This video is ${(f.size / 1048576).toFixed(0)} MB. Please use one under 25 MB (about a minute of phone video), or trim it first.`, true); }
+    const v = document.createElement("video"); v.preload = "metadata";
+    v.onloadedmetadata = () => {
+      URL.revokeObjectURL(v.src);
+      const d = Math.round(v.duration || 0); secs.value = d || "";
+      if (d > MAX_S) { inp.value = ""; secs.value = ""; return say(`This video is ${d} seconds long. Please keep it under ${MAX_S} seconds.`, true); }
+      say(`Video ready: ${d ? d + " seconds, " : ""}${(f.size / 1048576).toFixed(1)} MB. It uploads when you submit.`);
+    };
+    v.onerror = () => say(`Video ready: ${(f.size / 1048576).toFixed(1)} MB. It uploads when you submit.`);
+    v.src = URL.createObjectURL(f);
+  });
+})();

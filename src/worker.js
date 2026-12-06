@@ -13,6 +13,8 @@ import * as BL from "./blog.js";
 import * as TEAM from "./team.js";
 import * as J from "./jobs.js";
 import * as T from "./tenant.js";
+import * as IB from "./inbox.js";
+import { serveVideo } from "./video.js";
 export { Database } from "./db.js";
 
 const notFound = (c) => html(page({ title: "Page not found", user: c.user, noindex: true,
@@ -47,6 +49,7 @@ export default {
     const c = { req, env, ctx, url, db, origin: url.origin, secure: url.protocol === "https:" };
     if (req.method === "POST" && !sameOrigin(req)) return new Response("Bad origin", { status: 403 });
     c.user = await currentUser(req, db);
+    if (c.user && req.method === "GET" && !path.startsWith("/m/api/") && !/\.\w+$/.test(path)) c.user.unread = await IB.unreadCount(db, c.user.id).catch(() => 0);
 
     let res;
     try { res = await route(c, path); } catch (e) {
@@ -131,6 +134,7 @@ async function route(c, path) {
   if ((x = m(/^\/([a-z-]+-for-(?:rent|sale)|short-stays)(\/[a-z0-9-]+)?$/))) return redirect(path + "/" + c.url.search);
   if ((x = m(/^\/listing\/(\d+)(?:-[a-z0-9-]*)?$/))) { const out = await P.listing(c, +x[1]); return out ? html(out) : null; }
   if ((x = m(/^\/photo\/(\d+)$/))) return A.photo(c, +x[1]);
+  if ((x = m(/^\/video\/(\d+)$/))) return serveVideo(c, +x[1]);
   if (path === "/locations/" || path === "/locations") return html(await P.locationsIndex(c));
   if (["/safety", "/about", "/terms", "/privacy", "/delete-account"].includes(path)) return html(P.info(c, path.slice(1)));
   if (path === "/contact") return M === "POST" ? A.contactSave(c) : html(P.info(c, "contact"));
@@ -153,6 +157,9 @@ async function route(c, path) {
   if (path === "/post") return M === "POST" ? A.postSave(c) : A.postForm(c);
   if (path === "/listing-action" && M === "POST") return A.listingAction(c);
   if (path === "/enquire" && M === "POST") return A.enquire(c);
+  if (path === "/inbox") return IB.inboxPage(c);
+  if ((x = m(/^\/inbox\/(\d+)$/))) return M === "POST" ? IB.threadReply(c, +x[1]) : IB.threadPage(c, +x[1]);
+  if ((x = m(/^\/inbox\/(\d+)\/poll$/))) return IB.threadPoll(c, +x[1]);
   if (path === "/favourite" && M === "POST") return T.favourite(c);
   if (path === "/feed") return T.feed(c);
   if (path === "/saved.json") return T.savedIds(c);

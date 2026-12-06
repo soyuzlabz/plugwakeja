@@ -20,7 +20,9 @@ const PART = 20 << 20; // 20 MiB per KV value (KV limit is 25 MiB)
 const ROWS_PER_QUERY = 100;
 // Login sessions are live access tokens. They are counted but never copied: a restored site simply
 // asks everyone to sign in again.
-const EXCLUDE_ROWS = new Set(["sessions"]);
+// Video files are large and are not copied either (a restored listing keeps its photos; its video
+// would need uploading again), so backups stay small and fast.
+const EXCLUDE_ROWS = new Set(["sessions", "video_parts"]);
 export const KEEP = { daily: 7, manual: 5, "before-launch": 5 };
 
 const enc = new TextEncoder();

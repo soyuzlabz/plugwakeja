@@ -58,6 +58,16 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS ix_joffers ON job_offers(agent_id, status)`,
   `CREATE TABLE IF NOT EXISTS push_tokens (token TEXT PRIMARY KEY, user_id INTEGER, created INTEGER, seen INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, admin_id INTEGER, action TEXT, target TEXT, created INTEGER)`,
+  // Inbox: one thread per (listing, client). owner_id is whoever answers for the listing (agent or lister).
+  `CREATE TABLE IF NOT EXISTS threads (id INTEGER PRIMARY KEY, listing_id INTEGER, client_id INTEGER, owner_id INTEGER, created INTEGER, last_at INTEGER,
+    last_body TEXT, last_from INTEGER, client_seen INTEGER DEFAULT 0, owner_seen INTEGER DEFAULT 0, client_mailed INTEGER DEFAULT 0, owner_mailed INTEGER DEFAULT 0, UNIQUE(listing_id, client_id))`,
+  `CREATE INDEX IF NOT EXISTS threads_owner ON threads(owner_id, last_at)`,
+  `CREATE INDEX IF NOT EXISTS threads_client ON threads(client_id, last_at)`,
+  `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, thread_id INTEGER, sender_id INTEGER, body TEXT, created INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS messages_thread ON messages(thread_id, id)`,
+  // Short property videos. A row in SQLite can hold at most 2 MB, so the file is kept in 1.5 MB pieces.
+  `CREATE TABLE IF NOT EXISTS videos (id INTEGER PRIMARY KEY, listing_id INTEGER UNIQUE, mime TEXT, size INTEGER, seconds INTEGER, parts INTEGER, created INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS video_parts (video_id INTEGER, n INTEGER, data BLOB, PRIMARY KEY(video_id, n))`,
 ];
 
 export class Database extends DurableObject {

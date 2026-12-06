@@ -6,6 +6,8 @@ import { identityApproved, PUBLIC_STAY } from "./stays.js";
 // endpoints, so moderation, ID checks, rate limits and privacy rules stay exactly as they are.
 import { googleOn } from "./google.js";
 import { saveToken, pushOn } from "./push.js";
+import * as IB from "./inbox.js";
+import { videoFor } from "./video.js";
 import { TYPES, TYPE_ONE, HOME_TYPES, LISTER, AMENITY, AMENITIES, listingUrl } from "./ui.js";
 
 const LIVE = `l.status='live' AND l.expires>? AND ${PUBLIC_STAY}`;
@@ -102,6 +104,9 @@ async function detail(c, id) {
     scam: mm ? (mm.bad ? "bad" : mm.pending ? "pending" : "clear") : null,
     saved: !!fav, mine: !!(user && (user.id === l.user_id || user.id === l.agent_id)), signedIn: !!user,
   };
+  const vid = await videoFor(db, id);
+  out.video = vid ? `/video/${vid.id}` : null;
+  out.thread = user ? await IB.threadIdFor(db, id, user.id) : 0;
   // Same rule as the website: phone and WhatsApp only for signed-in users, never for the lister themselves.
   if (user && !out.mine && l.u_phone) out.phone = l.u_phone;
   return json1(out, NO_STORE);
@@ -123,7 +128,7 @@ async function me(c) {
     db.one(`SELECT ${identityCheckSQL("?")} AS approved`, user.id),
   ]);
   return json1({
-    google: googleOn(c.env), push: pushOn(c.env),
+    google: googleOn(c.env), push: pushOn(c.env), unread: await IB.unreadCount(db, user.id),
     user: { name: user.name, first: String(user.name || "").split(" ")[0], email: user.email, role: user.role, admin: !!user.admin, verified: !!identity?.approved },
     saved: saved.map(card), mine: mine.map((l) => ({ ...card(l), status: l.status, note: l.note, views: l.views })),
     inbox: inbox.map((e) => ({ id: e.id, listing: e.lid, title: e.title, from: String(e.name || "").split(" ")[0], message: e.message, created: e.created, unread: !e.seen })),
@@ -157,6 +162,10 @@ export async function app(c, path) {
   if (path === "/m/api/push-token") return saveToken(c);
   let x;
   if ((x = path.match(/^\/m\/api\/listing\/(\d+)$/))) return detail(c, +x[1]);
+  if (path === "/m/api/inbox") return IB.inboxApi(c);
+  if (path === "/m/api/chat" && c.req.method === "POST") return IB.chatStartApi(c);
+  if ((x = path.match(/^\/m\/api\/thread\/(\d+)$/))) return c.req.method === "POST" ? IB.threadReply(c, +x[1]) : IB.threadApi(c, +x[1]);
+  if ((x = path.match(/^\/m\/api\/thread\/(\d+)\/poll$/))) return IB.threadPoll(c, +x[1]);
   if (path.startsWith("/m/api/")) return json1({ error: "not_found" }, NO_STORE, 404);
   if (/^\/m\/[^.]*$/.test(path)) return shell(c); // screens; files with a dot are static assets
   return null;

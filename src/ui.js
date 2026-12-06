@@ -73,7 +73,7 @@ export function page({ title, desc = "Find verified houses, apartments, bedsitte
   const t = !title ? `${SITE.brand}: Houses & Apartments for Rent and Sale in Kenya` : (title.length + SITE.brand.length + 3 <= 65 ? `${title} | ${SITE.brand}` : title.length <= 70 ? title : title.slice(0, 67).replace(/\s+\S*$/, "") + "…");
   if (!head.includes("application/ld+json") && canonical && !noindex) head += `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebPage", name: title || SITE.full, description: desc, url: (origin || SITE.origin) + canonical, isPartOf: { "@type": "WebSite", name: SITE.brand, url: SITE.origin }, inLanguage: "en-KE" }).replace(/</g, "\\u003c")}</script>`;
   const nav = user
-    ? `${user.role === "agent" ? `<a href="/agents/jobs">Jobs</a>` : ""}<a href="/account">My account</a>${user.admin ? `<a href="/admin">Admin</a>` : ""}<a class="btn btn-sun" href="/post">Post a property</a>`
+    ? `${user.role === "agent" ? `<a href="/agents/jobs">Jobs</a>` : ""}<a href="/inbox" class="nav-inbox">Inbox${user.unread ? `<span class="badge">${user.unread}</span>` : ""}</a><a href="/account">My account</a>${user.admin ? `<a href="/admin">Admin</a>` : ""}<a class="btn btn-sun" href="/post">Post a property</a>`
     : `<a href="/login">Sign in</a><a class="btn btn-sun" href="/post">Post a property</a>`;
   const tabbar = `<nav class="tabbar" aria-label="Quick links"><a href="/">${ICON.home}<span>Home</span></a><a href="/houses-for-rent/">${ICON.search}<span>Search</span></a><a class="tab-post" href="/post">${ICON.plus}<span>Post</span></a><a href="${user ? "/account#saved" : "/login?next=/account%23saved"}">${ICON.heart}<span>Saved</span></a><a href="${user ? "/account" : "/login"}">${ICON.user}<span>${user ? "Account" : "Sign in"}</span></a></nav>`;
   return `<!doctype html><html lang="en-KE" class="__PAL__" data-theme="__THEME__"><head><meta charset="utf-8">
@@ -84,7 +84,7 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#102A43"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=34"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
+<link rel="stylesheet" href="/css/site.css?v=35"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="top${canonical === "/" ? " market-header" : ""}"><div class="wrap top-in">
 ${canonical === "/" ? `<div class="market-brand"><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a><span class="market-tagline"><span class="market-kenya" aria-hidden="true"></span>Plugging Kenyans into better homes</span></div>` : `<a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>`}
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/short-stays/">BnBs</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
@@ -101,7 +101,7 @@ __WA_FAB__${tabbar}
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a class="no-app" href="/app">Get the Android app</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=31" defer></script></body></html>`;
+<script src="/js/app.js?v=32" defer></script></body></html>`;
 }
 
 export const THEMES = {
