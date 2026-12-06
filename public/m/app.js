@@ -48,6 +48,8 @@ const I = {
   out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
   chev: '<path d="M9 5l7 7-7 7"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  send: '<path d="M4 12l16-8-6 16-2-7z"/><path d="M12 13l8-9"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   sort: '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
@@ -115,7 +117,7 @@ const locLabel = (v) => {
   return l ? (l.level === "town" ? l.town : l.name) : "Area";
 };
 function badge() {
-  const n = (S.me?.inbox || []).filter((m) => m.unread).length;
+  const n = S.me?.unread ?? (S.me?.inbox || []).filter((m) => m.unread).length;
   $$(".bell .dot").forEach((d) => { d.textContent = n; d.hidden = !n; });
 }
 
@@ -188,6 +190,7 @@ const routes = [
   [/^\/m\/post$/, post, "post"],
   [/^\/m\/account$/, account, "account"],
   [/^\/m\/inbox$/, inbox, "account"],
+  [/^\/m\/inbox\/(\d+)$/, threadScreen, "account"],
   [/^\/m\/mine$/, mine, "account"],
   [/^\/m\/recent$/, recentScreen, "account"],
   [/^\/m\/login$/, (m, q) => auth("login", q), "account"],
@@ -208,7 +211,7 @@ async function render() {
   const m = path.match(hit[0]);
   if (current) { current.y = scrollY; if (current.keep) current.el.hidden = true; else current.el.remove(); }
   document.body.classList.remove("has-cta");
-  $$(".cta,.sheet-bg,.lbx").forEach((x) => x.remove());
+  $$(".cta,.chatbar,.sheet-bg,.lbx").forEach((x) => x.remove());
   $$(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === hit[2]));
   const key = hit[3] ? path : null;
   if (key && kept[key]) {
@@ -454,6 +457,7 @@ ${d.photos.length ? `<span class="n" id="gn">1 / ${d.photos.length}</span>` : ""
 <div class="acts"><button class="ib" id="dsh" aria-label="Share">${ic("share")}</button><button class="ib${d.saved ? " on" : ""}" data-save="${id}" aria-label="Save">${ic("heart")}</button></div></div>
 <div class="d-main">
 ${d.status === "taken" ? `<div class="err">This property has been let or sold.</div>` : d.expired ? `<div class="err">Not confirmed in the last 30 days. It may no longer be available.</div>` : d.status !== "live" ? `<div class="ok">Only you can see this listing. Status: <b>${esc(d.status)}</b></div>` : ""}
+${d.video ? `<video class="d-vid" src="${d.video}" controls preload="metadata" playsinline></video>` : ""}
 <div class="d-price">${kes(d.price)}${unit}</div>
 <h1 class="d-title">${esc(d.title)}</h1>
 <div class="d-loc">${ic("pin")}${esc(d.where)}</div>
@@ -496,7 +500,7 @@ ${d.stay ? `<div class="safe">${ic("shield")}<span>Agree the dates, total price 
   else if (d.mine) cta.innerHTML = `<a class="btn wide" href="/post?edit=${id}">Edit listing</a>`;
   else {
     const msg = encodeURIComponent(d.stay ? `Hi, I saw your place "${d.title}" on Plug wa Keja (${url}). Is it available on these dates: ?` : `Hi, I saw your listing "${d.title}" on Plug wa Keja (${url}). Is it still available?`);
-    cta.innerHTML = (d.phone ? `<a class="btn ghost" href="tel:+${d.phone}">${ic("phone")}Call</a><a class="btn wa" href="https://wa.me/${d.phone}?text=${msg}" target="_blank" rel="noopener">${ic("wa")}WhatsApp</a>` : "") + `<button class="btn" id="enq">${ic("msg")}Message</button>`;
+    cta.innerHTML = (d.phone ? `<a class="btn ghost" href="tel:+${d.phone}">${ic("phone")}Call</a><a class="btn wa" href="https://wa.me/${d.phone}?text=${msg}" target="_blank" rel="noopener">${ic("wa")}WhatsApp</a>` : "") + (d.thread ? `<a class="btn" href="/m/inbox/${d.thread}">${ic("msg")}Chat</a>` : `<button class="btn" id="enq">${ic("msg")}Message</button>`);
   }
   document.body.append(cta); document.body.classList.add("has-cta");
   const enq = $("#enq", cta);
@@ -508,7 +512,8 @@ ${d.stay ? `<div class="safe">${ic("shield")}<span>Agree the dates, total price 
       const r = await send("/enquire", { listing: id, message: msg }).catch(() => null);
       s.close();
       if (r && r.url.startsWith("/add-phone")) { location.href = r.url; return; }
-      if (r && r.url.includes("sent=1")) { toast("Message sent. The lister will reply by phone or email."); loadMe(true); }
+      const th = r && /^\/inbox\/(\d+)/.exec(r.url);
+      if (th) { toast("Message sent. Replies appear in your inbox."); go(`/m/inbox/${th[1]}`); }
       else if (r && r.status === 429) toast("Too many messages in the last hour. Try again later.");
       else toast("Could not send. Check your connection and try again.");
     };
@@ -541,15 +546,49 @@ async function recentScreen(m, q, el) {
 }
 
 async function inbox(m, q, el) {
-  const me = await needLogin(el, "Messages"); if (!me) return;
-  await loadMe(true);
-  const ago = (t) => new Date(t).toLocaleDateString("en-KE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const row = (e, inc) => `<a class="msg" style="display:block;color:inherit" href="/m/p/${e.listing}"><b>${inc ? `${esc(e.from)} about ` : "You about "}${esc(e.title)}</b>${inc && e.unread ? ' <span class="st pending">New</span>' : ""}<p>${esc(e.message)}</p><span class="muted">${ago(e.created)}</span></a>`;
-  el.innerHTML = `${top(`<a class="ib" href="/m/account" aria-label="Back">${ic("back")}</a><h1>My enquiries</h1>`)}<div class="pad">
-<div class="seg" id="it"><button class="on" data-t="in">Received (${S.me.inbox.length})</button><button data-t="out">Sent (${S.me.sent.length})</button></div>
-<div id="il">${S.me.inbox.map((e) => row(e, 1)).join("") || `<p class="muted">No messages yet. Messages about your listings appear here.</p>`}</div>
-<p class="small muted">Reply by phone or email. Full contact details are on <a href="/account">your account page</a>.</p></div>`;
-  $("#it", el).onclick = (e) => { const b = e.target.closest("[data-t]"); if (!b) return; $$("#it button", el).forEach((x) => x.classList.toggle("on", x === b)); $("#il", el).innerHTML = b.dataset.t === "in" ? S.me.inbox.map((e) => row(e, 1)).join("") || `<p class="muted">No messages yet.</p>` : S.me.sent.map((e) => row(e, 0)).join("") || `<p class="muted">You have not messaged anyone yet.</p>`; };
+  const me = await needLogin(el, "Inbox"); if (!me) return;
+  el.innerHTML = `${top(`<a class="ib" href="/m/account" aria-label="Back">${ic("back")}</a><h1>Inbox</h1>`)}<div class="pad"><div id="il"><div class="skel" style="height:72px;margin-bottom:8px"></div><div class="skel" style="height:72px"></div></div></div>`;
+  const d = await api("/m/api/inbox").catch(() => null);
+  if (!el.isConnected) return;
+  const when = (t) => { const x = new Date(t), n = new Date(); return x.toDateString() === n.toDateString() ? x.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" }) : x.toLocaleDateString("en-KE", { day: "numeric", month: "short" }); };
+  $("#il", el).innerHTML = !d ? `<p class="muted">Could not load your messages. Check your connection.</p>`
+    : d.threads.map((t) => `<a class="thr${t.unread ? " new" : ""}" href="/m/inbox/${t.id}">${t.cover ? `<img src="${t.cover}" alt="" loading="lazy">` : `<div class="noimg"></div>`}<div class="tb"><div class="tt"><b>${esc(t.with)}</b><span>${when(t.at)}</span></div><div class="ts">${esc(t.title)}</div><div class="tl">${t.mine ? "You: " : ""}${esc(t.last)}</div></div></a>`).join("")
+      || `<div class="empty">No chats yet. Tap “Message” on any property to start one. Messages about your own listings appear here too.</div>`;
+  if (d) { S.me.unread = d.threads.filter((t) => t.unread).length; badge(); }
+}
+
+async function threadScreen(m, q, el) {
+  const me = await needLogin(el, "Inbox"); if (!me) return;
+  const id = +m[1];
+  el.innerHTML = `${top(`<a class="ib" href="/m/inbox" aria-label="Back">${ic("back")}</a><h1>Chat</h1>`)}<div class="pad"><div class="skel" style="height:200px"></div></div>`;
+  const d = await api(`/m/api/thread/${id}`).catch(() => null);
+  if (!el.isConnected) return;
+  if (!d || d.error) { $(".pad", el).innerHTML = `<div class="empty">This chat could not be opened.</div>`; return; }
+  const when = (t) => new Date(t).toLocaleString("en-KE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const bub = (x) => `<div class="bub ${x.mine ? "me" : "them"}" data-id="${x.id}"><div>${esc(x.body).replace(/\n/g, "<br>")}</div><time>${when(x.created)}</time></div>`;
+  el.innerHTML = `${top(`<a class="ib" href="/m/inbox" aria-label="Back">${ic("back")}</a><h1 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.with)}</h1>${d.phone ? `<a class="ib" href="tel:+${d.phone}" aria-label="Call">${ic("phone")}</a>` : ""}`)}
+<a class="chat-l" href="/m/p/${d.listing.id}">${d.listing.cover ? `<img src="${d.listing.cover}" alt="">` : `<div class="noimg"></div>`}<div><b>${esc(d.listing.title)}</b><span>${esc(d.listing.place)}${d.listing.live ? "" : " · no longer advertised"}</span></div></a>
+<div class="msgs" id="ms">${d.messages.map(bub).join("")}</div>
+<p class="small muted" style="padding:0 16px 90px">Never pay a deposit or booking fee before you have seen the house and signed an agreement.</p>`;
+  const box = document.createElement("div"); box.className = "chatbar";
+  box.innerHTML = `<textarea id="cm" rows="1" maxlength="1500" placeholder="Write a message"></textarea><button class="btn" id="cs" aria-label="Send">${ic("send")}</button>`;
+  document.body.append(box); document.body.classList.add("has-cta");
+  const ms = $("#ms", el), cm = $("#cm", box), down = () => scrollTo(0, document.body.scrollHeight);
+  const last = () => { const b = $$(".bub", ms); return b.length ? +b[b.length - 1].dataset.id : 0; };
+  const add = (list) => { let n = 0; for (const x of list || []) if (!$(`.bub[data-id="${x.id}"]`, ms)) { ms.insertAdjacentHTML("beforeend", bub(x)); n++; } if (n) down(); };
+  requestAnimationFrame(down);
+  cm.oninput = () => { cm.style.height = "auto"; cm.style.height = Math.min(120, cm.scrollHeight) + "px"; };
+  $("#cs", box).onclick = async () => {
+    const body = cm.value.trim(); if (!body) return;
+    $("#cs", box).disabled = true;
+    const r = await fetch(`/m/api/thread/${id}?after=${last()}`, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ body }) }).then((x) => x.json()).catch(() => null);
+    $("#cs", box).disabled = false;
+    if (!r || r.error) return toast(r?.error || "Could not send. Check your connection.");
+    cm.value = ""; cm.oninput(); add(r.messages);
+  };
+  const poll = async () => { if (!el.isConnected || document.hidden) return; const r = await api(`/m/api/thread/${id}/poll?after=${last()}`).catch(() => null); add(r?.messages); };
+  const t = setInterval(() => (el.isConnected ? poll() : clearInterval(t)), 5000);
+  loadMe(true).then(badge);
 }
 
 async function mine(m, q, el) {
@@ -579,12 +618,12 @@ ${item("/budget-planner", "wallet", "Budget planner")}${item("/#moving-calculato
 <div class="mh">Browsing</div><div class="menu">${item("/m/recent", "clock", "Recently viewed")}</div>${services}</div>`;
     return;
   }
-  const u = me.user, unread = me.inbox.filter((x) => x.unread).length;
+  const u = me.user, unread = me.unread ?? me.inbox.filter((x) => x.unread).length;
   el.innerHTML = `${top("<h1>Account</h1>")}<div class="pad">
 <div class="hello"><div class="av">${esc(u.first[0] || "?")}</div><div><b>${esc(u.name)}</b><span class="small muted">${esc(u.email)}${u.verified ? " · ID checked" : ""}</span></div></div>
 <div class="mh">My activity</div><div class="menu">
 ${item("/m/mine", "home", "My listings", me.mine.length ? `<span class="n">${me.mine.length}</span>` : "")}${item("/m/saved", "heart", "Saved properties", me.saved.length ? `<span class="n">${me.saved.length}</span>` : "")}
-${item("/m/inbox", "msg", "My enquiries", unread ? `<span class="n">${unread}</span>` : "")}${item("/m/recent", "clock", "Recently viewed")}</div>
+${item("/m/inbox", "msg", "Inbox", unread ? `<span class="n">${unread}</span>` : "")}${item("/m/recent", "clock", "Recently viewed")}</div>
 ${services}
 <div class="mh">Settings</div><div class="menu">${P.PushNotifications && S.push ? `<button id="pn-on">${ic("bell")}<span>Notifications for messages and new homes</span><span class="small muted" id="pn-st" style="margin-left:auto">Turn on</span></button>` : ""}${item("/account", "cog", "Profile and settings")}${u.admin ? item("/admin", "shield", "Admin panel") : ""}<button id="lo">${ic("out")}<span>Sign out</span></button></div></div>`;
   if ($("#pn-on", el)) {
@@ -664,7 +703,18 @@ async function googleSignIn(next) {
 }
 
 // ---------- posting ----------
-const draft = { deal: "rent", guests: "2", min_nights: "1", checkin: "2 pm", checkout: "11 am", rules: "", type: "", lister: "owner", location_id: "", locName: "", title: "", price: "", deposit: "", bedrooms: "", bathrooms: "1", furnished: false, description: "", earb: "", viewing_fee: "", consent: false, photos: [] };
+// The post being written. It lives in memory only, so a half-finished post survives moving between
+// screens. It is cleared after a successful post, when the user taps "Start a new post", and on its own
+// after 3 hours untouched, so photos from an old post never turn up in a new one.
+const freshDraft = () => ({ at: 0, deal: "rent", guests: "2", min_nights: "1", checkin: "2 pm", checkout: "11 am", rules: "", type: "", lister: "owner", location_id: "", locName: "", title: "", price: "", deposit: "", bedrooms: "", bathrooms: "1", furnished: false, description: "", earb: "", viewing_fee: "", consent: false, photos: [], video: null });
+const draft = freshDraft();
+function resetDraft() {
+  draft.photos.forEach((p) => URL.revokeObjectURL(p.url));
+  if (draft.video) URL.revokeObjectURL(draft.video.url);
+  Object.assign(draft, freshDraft());
+}
+const VIDEO_MAX = 25 * 1024 * 1024, VIDEO_SECS = 90;
+const videoSecs = (file) => new Promise((res) => { const v = document.createElement("video"); v.preload = "metadata"; v.onloadedmetadata = () => res(v.duration || 0); v.onerror = () => res(0); v.src = URL.createObjectURL(file); setTimeout(() => res(0), 8000); });
 async function shrink(file) {
   // Phones take big photos. Make them at most 1600 px and well under the 2 MB limit, as JPEG.
   const img = await createImageBitmap(file).catch(() => null);
@@ -683,6 +733,9 @@ async function post(m, q, el) {
   const me = await needLogin(el, "Post a property"); if (!me) return;
   await loadLocs();
   let step = +(q.get("step") || 1);
+  const busy = () => draft.photos.length || draft.video || draft.title || draft.location_id || draft.description;
+  if (busy() && Date.now() - draft.at > 3 * 3600000) resetDraft();
+  if (!busy()) step = 1;
   const types = (S.types || []).filter((t) => t.s !== "houses");
   const TI = { apartments: "home", bedsitters: "bed", "single-rooms": "bed", studios: "bed", maisonettes: "home", bungalows: "home", townhouses: "home", land: "land", mansions: "home", commercial: "shop" };
   const land = () => ["land", "commercial"].includes(draft.type);
@@ -690,7 +743,7 @@ async function post(m, q, el) {
   const paint = (error = "") => {
     const D = draft;
     let body = "";
-    if (step === 1) body = `<div class="f"><span>I want to</span><div class="seg" id="pdeal"><button type="button" data-v="rent" class="${D.deal === "rent" ? "on" : ""}">Rent it out</button><button type="button" data-v="sale" class="${D.deal === "sale" ? "on" : ""}">Sell it</button><button type="button" data-v="stay" class="${D.deal === "stay" ? "on" : ""}">BnB</button></div>
+    if (step === 1) body = `${busy() ? `<div class="ok" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>You are continuing an unfinished post${D.photos.length ? ` with ${D.photos.length} photo${D.photos.length > 1 ? "s" : ""}` : ""}.</span><button type="button" class="btn ghost" id="pfresh" style="height:36px;flex:0 0 auto">Start a new post</button></div>` : ""}<div class="f"><span>I want to</span><div class="seg" id="pdeal"><button type="button" data-v="rent" class="${D.deal === "rent" ? "on" : ""}">Rent it out</button><button type="button" data-v="sale" class="${D.deal === "sale" ? "on" : ""}">Sell it</button><button type="button" data-v="stay" class="${D.deal === "stay" ? "on" : ""}">BnB</button></div>
 ${D.deal === "stay" ? `<p class="small muted" style="margin-top:-6px">A BnB: a furnished place guests book by the night. Hosts complete a quick ID check before the place goes live.</p>` : ""}</div>
 <div class="f"><span>Property type</span><div class="pick" id="ptype">${types.map((t) => `<button type="button" data-v="${t.s}" class="${D.type === t.s ? "on" : ""}">${ic(TI[t.s] || "home")}${esc(t.one)}</button>`).join("")}</div></div>
 <label class="f"><span>I am the</span><select id="plister"><option value="owner"${D.lister === "owner" ? " selected" : ""}>Owner</option><option value="caretaker"${D.lister === "caretaker" ? " selected" : ""}>Caretaker</option><option value="tenant"${D.lister === "tenant" ? " selected" : ""}>Tenant moving out</option><option value="agent"${D.lister === "agent" ? " selected" : ""}>Registered estate agent</option></select></label>`;
@@ -711,7 +764,11 @@ ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="
     if (step === 4) body = `<p class="muted small" style="margin-top:0">Add up to 12 clear photos. The first photo is the cover.</p>
 <div class="addph"><label class="btn ghost">${ic("camera")}Camera<input type="file" accept="image/*" capture="environment" id="pcam"></label><label class="btn ghost">${ic("image")}Gallery<input type="file" accept="image/*" multiple id="pgal"></label></div>
 <div class="thumbs" id="pth">${D.photos.map((p, i) => `<div><img src="${p.url}" alt="">${i ? "" : '<span class="cover">Cover</span>'}<button type="button" data-rm="${i}" aria-label="Remove photo">${ic("close")}</button></div>`).join("")}</div>
-<p class="small muted" id="pcount">${D.photos.length} of 12 photos</p>`;
+<p class="small muted" id="pcount">${D.photos.length} of 12 photos</p>
+<h3 style="font-size:15px;margin:18px 0 6px">Short video (optional)</h3>
+${D.video ? `<div class="pvid"><video src="${D.video.url}" controls playsinline preload="metadata"></video><button type="button" class="btn ghost" id="pvrm">${ic("close")}Remove video</button></div>`
+  : `<div class="addph"><label class="btn ghost">${ic("video")}Record<input type="file" accept="video/*" capture="environment" id="pvcam"></label><label class="btn ghost">${ic("video")}Choose video<input type="file" accept="video/*" id="pvgal"></label></div>`}
+<p class="small muted">A walk-through helps tenants decide. Up to ${VIDEO_SECS} seconds and 25 MB.</p>`;
     if (step === 5) {
       const t = types.find((x) => x.s === D.type);
       body = `<div class="card" style="max-width:320px"><div class="ph">${D.photos[0] ? `<img class="ok" src="${D.photos[0].url}" alt="">` : ""}</div>
@@ -753,13 +810,13 @@ ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="
     if ((D.furnished || D.deal === "stay") && !land()) f.append("furnished", "1");
     if (D.consent) f.append("consent", "1");
     D.photos.forEach((p) => f.append("photos", p.file));
-    const b = $("#pn", el); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    if (D.video) { f.append("video", D.video.file); f.append("video_secs", String(Math.round(D.video.secs || 0))); }
+    const b = $("#pn", el); b.disabled = true; b.innerHTML = '<span class="spin"></span>' + (D.video ? ' Uploading video…' : '');
     const r = await send("/post", f).catch(() => null);
     if (r && r.ok && r.url.startsWith("/add-phone")) { location.href = r.url; return; }
-    if (r && r.ok && r.url.startsWith("/host/verify")) { Object.assign(D, { type: "", location_id: "", locName: "", title: "", price: "", description: "", rules: "", photos: [] }); location.href = r.url; return; }
+    if (r && r.ok && r.url.startsWith("/host/verify")) { resetDraft(); location.href = r.url; return; }
     if (r && r.ok && r.url.startsWith("/account")) {
-      D.photos.forEach((p) => URL.revokeObjectURL(p.url));
-      Object.assign(D, { type: "", location_id: "", locName: "", title: "", price: "", deposit: "", description: "", earb: "", viewing_fee: "", consent: false, photos: [] });
+      resetDraft();
       await loadMe(true); go("/m/mine?posted=1", true); return;
     }
     b.disabled = false; b.textContent = "Submit for review";
@@ -769,6 +826,17 @@ ${["tenant", "caretaker"].includes(D.lister) ? `<label class="chk"><input type="
   }
   function wire() {
     const D = draft;
+    D.at = Date.now();
+    $("#pfresh", el) && ($("#pfresh", el).onclick = () => { resetDraft(); goStep(1); toast("Started a new post"); });
+    const addVideo = async (file) => {
+      if (!file) return;
+      if (file.size > VIDEO_MAX) return toast(`Video is ${(file.size / 1048576).toFixed(0)} MB. Use one under 25 MB.`);
+      const secs = await videoSecs(file);
+      if (secs > VIDEO_SECS + 1) return toast(`Video is ${Math.round(secs)} seconds. Keep it under ${VIDEO_SECS} seconds.`);
+      D.video = { file, url: URL.createObjectURL(file), secs }; paint();
+    };
+    ["#pvcam", "#pvgal"].forEach((sel) => $(sel, el) && ($(sel, el).onchange = (e) => addVideo(e.target.files[0])));
+    $("#pvrm", el) && ($("#pvrm", el).onclick = () => { URL.revokeObjectURL(D.video.url); D.video = null; paint(); });
     const nxt = async () => { read(); const e = check(); if (e) return paint(e); if (step === 5) return submit(); goStep(step + 1); };
     $("#pn", el).onclick = nxt;
     [$("#pb", el), $("#pb2", el)].forEach((b) => b && (b.onclick = () => { read(); goStep(step - 1); }));

@@ -6,6 +6,8 @@ import { hashPass, checkPass, startSession, redirect, html, cleanPhone, cleanEma
 import { send } from "./mail.js";
 import { listingJob } from "./jobs.js";
 import { alertsSection, viewingsSection, notifyMatches } from "./tenant.js";
+import { startChat } from "./inbox.js";
+import { checkVideo, saveVideo, deleteVideo, videoFor, VIDEO_SECONDS, VIDEO_MAX } from "./video.js";
 
 const ROLES = [["tenant", "Looking for a home"], ["landlord", "Landlord or owner"], ["agent", "Estate agent"], ["mover", "Moving company"]];
 const DAY = 86400000;
@@ -115,6 +117,7 @@ export async function postForm(c, err = "", v = null) {
     l.amen = JSON.parse(l.amenities || "[]");
   }
   if (editId) photos = await db.all("SELECT id FROM photos WHERE listing_id=? ORDER BY ord", editId);
+  const video = editId ? await videoFor(db, editId) : null;
   const locs = await db.all("SELECT id,name,town,level,lat,lng FROM locations WHERE hidden=0 ORDER BY town, level DESC, name");
   let lg = "", town = null;
   for (const o of locs) {
@@ -136,7 +139,10 @@ ${editId ? `<input type="hidden" name="id" value="${editId}">` : ""}
 <p class="small muted">Start with photos. Homes with clear photos get more calls. They are shrunk on your phone before upload to save data.</p>
 ${photos.length ? `<div class="thumbs">${photos.map((p) => `<label><img src="/photo/${p.id}" alt=""><span class="chk"><input type="checkbox" name="remove" value="${p.id}"> Remove</span></label>`).join("")}</div>` : ""}
 ${field("Add photos", `<input type="file" name="photos" accept="image/*" multiple id="photoin">`, "Up to 12 clear photos: living room, bedrooms, kitchen, bathroom and outside. Real photos only.")}
-<div class="thumbs" id="preview"></div></fieldset>
+<div class="thumbs" id="preview"></div>
+${video ? `<div class="vid-have"><video src="/video/${video.id}" controls preload="metadata" playsinline></video><label class="chk"><input type="checkbox" name="remove_video" value="1"> Remove this video</label></div>` : ""}
+${field(video ? "Replace the video (optional)" : "Add a short video (optional)", `<input type="file" name="video" accept="video/*" id="videoin"><input type="hidden" name="video_secs" id="videosecs">`, `A walk-through helps tenants decide. Up to ${VIDEO_SECONDS} seconds and ${VIDEO_MAX / 1048576} MB.`)}
+<p class="small" id="videonote" hidden></p></fieldset>
 <fieldset data-step="2" data-name="The basics"><legend>The basics</legend>
 <div class="f"><span>Who is listing?</span><div class="seg seg-3">${Object.entries(LISTER).map(([k, t]) => `<label><input type="radio" name="lister" value="${k}"${defLister === k ? " checked" : ""}><span>${k === "owner" ? "Owner / landlord" : t}</span></label>`).join("")}</div></div>
 <div data-show="agent">${field("EARB registration number / ID number", `<input name="earb" value="${esc(l.earb || "")}" placeholder="EARB number or national ID number">`, "We check it against the EARB register or the national register.")}</div>
@@ -205,13 +211,15 @@ export async function postSave(c) {
   const loc = v.location_id && await db.one("SELECT * FROM locations WHERE id=?", v.location_id);
   const removed = f.getAll("remove").map(Number);
   const files = f.getAll("photos").filter((x) => typeof x === "object" && x.size > 0);
+  const vfile = (() => { const x = f.get("video"); return typeof x === "object" && x && x.size > 0 ? x : null; })();
+  const vsecs = parseFloat(g("video_secs")) || 0;
   const keep = id ? (await db.all("SELECT id FROM photos WHERE listing_id=?", id)).filter((p) => !removed.includes(p.id)).length : 0;
   const single = ["tenant", "caretaker"].includes(v.lister) && !user.admin
     ? (await db.one("SELECT COUNT(*) AS n FROM listings WHERE user_id=? AND lister IN ('tenant','caretaker') AND status IN ('live','pending') AND id<>?", user.id, id)).n : 0;
   const err = single ? "Caretakers and outgoing tenants can have one listing at a time. Mark your other listing as let, or delete it, then post this one."
     : !v.title ? "Please add a title." : !v.price ? "Please add the price." : !v.description || v.description.length < 30 ? "Please describe the property (at least 30 characters)." : !loc ? "Please choose the estate or area."
     : v.lister === "agent" && !v.earb ? "Agents must give their EARB registration number or ID number." : v.lister === "tenant" && !v.consent ? "Please confirm the landlord knows you are listing the house." : v.lister === "caretaker" && !v.consent ? "Please confirm the owner knows you are listing the house."
-    : keep + files.length > 12 ? "You can have at most 12 photos." : files.some((x) => x.size > 1900000) ? "One photo is too large. Please use photos under 2 MB." : files.some((x) => !/^image\//.test(x.type)) ? "Photos must be images." : "";
+    : keep + files.length > 12 ? "You can have at most 12 photos." : files.some((x) => x.size > 1900000) ? "One photo is too large. Please use photos under 2 MB." : files.some((x) => !/^image\//.test(x.type)) ? "Photos must be images." : checkVideo(vfile, vsecs);
   if (err) return postForm(c, err, v);
   // Pin: must be within ~25 km of the chosen area, otherwise use the area centre.
   const near = Number.isFinite(v.lat) && Number.isFinite(v.lng) && Math.abs(v.lat - loc.lat) < 0.25 && Math.abs(v.lng - loc.lng) < 0.25;
@@ -240,7 +248,7 @@ export async function postSave(c) {
   let lid = id;
   if (id) {
     await db.run(`UPDATE listings SET lister=?,deal=?,type=?,title=?,description=?,price=?,bedrooms=?,bathrooms=?,furnished=?,location_id=?,lat=?,lng=?,exact_pin=?,amenities=?,viewing_fee=?,deposit=?,status=?,note=?,updated=? WHERE id=?`,
-      ...cols, old.status === "live" && !note && !files.length ? "live" : status, note || null, now, id);
+      ...cols, old.status === "live" && !note && !files.length && !vfile ? "live" : status, note || null, now, id);
     for (const r of removed) await db.run("DELETE FROM photos WHERE id=? AND listing_id=?", r, id);
   } else {
     lid = (await db.run(`INSERT INTO listings (lister,deal,type,title,description,price,bedrooms,bathrooms,furnished,location_id,lat,lng,exact_pin,amenities,viewing_fee,deposit,status,note,created,updated,expires,user_id)
@@ -250,6 +258,8 @@ export async function postSave(c) {
   for (let i = 0; i < files.length; i++) {
     await db.run("INSERT INTO photos (listing_id,ord,mime,hash,data) VALUES (?,?,?,?,?)", lid, ord++, files[i].type, hashes[i], await files[i].arrayBuffer());
   }
+  if (vfile) await saveVideo(db, lid, vfile, vsecs);
+  else if (id && f.get("remove_video")) await deleteVideo(db, lid);
   const cover = await db.one("SELECT id FROM photos WHERE listing_id=? ORDER BY ord LIMIT 1", lid);
   await db.run("UPDATE listings SET cover=? WHERE id=?", cover?.id || null, lid);
   await db.run("UPDATE listings SET extras=? WHERE id=?", v.deal === "rent" ? JSON.stringify(v.extras) : v.deal === "stay" ? JSON.stringify(v.stay) : null, lid);
@@ -278,25 +288,17 @@ export async function listingAction(c) {
   const now = Date.now();
   if (act === "renew") await db.run("UPDATE listings SET expires=?, updated=?, status=CASE WHEN status='taken' THEN 'live' ELSE status END WHERE id=?", now + 30 * DAY, now, id);
   if (act === "taken") await db.run("UPDATE listings SET status='taken', updated=? WHERE id=?", now, id);
-  if (act === "delete") await db.tx([["DELETE FROM photos WHERE listing_id=?", id], ["DELETE FROM listings WHERE id=?", id], ["DELETE FROM favourites WHERE listing_id=?", id]]);
+  if (act === "delete") { await deleteVideo(db, id); await db.tx([["DELETE FROM photos WHERE listing_id=?", id], ["DELETE FROM listings WHERE id=?", id], ["DELETE FROM favourites WHERE listing_id=?", id]]); }
   return redirect("/account#listings");
 }
 
 export async function enquire(c) {
-  const { db, user } = c;
+  const { user } = c;
   if (!user) return redirect("/login");
   const f = await c.req.formData();
-  const id = +f.get("listing");
-  const msg = String(f.get("message") || "").trim().slice(0, 1500);
-  const l = await db.one("SELECT l.id,l.title,COALESCE(l.agent_id,l.user_id) AS user_id,u.email AS u_email,u.name AS u_name FROM listings l JOIN users u ON u.id=COALESCE(l.agent_id,l.user_id) WHERE l.id=? AND l.status='live'", id);
-  if (!l || !msg) return redirect("/");
-  const recent = await db.one("SELECT COUNT(*) AS n FROM enquiries WHERE from_user=? AND created>?", user.id, Date.now() - 3600000);
-  if (recent.n > 20) return html(page({ title: "Slow down", body: `<div class="wrap narrow">${empty("You have sent many messages in the last hour. Please try again later.")}</div>`, user }), 429);
-  await db.run("INSERT INTO enquiries (listing_id,to_user,from_user,message,created) VALUES (?,?,?,?,?)", id, l.user_id, user.id, msg, Date.now());
-  c.ctx.waitUntil(pushTo(c, l.user_id, { title: `New message from ${user.name.split(" ")[0]}`, body: `About "${l.title}": ${msg.slice(0, 120)}`, url: "/m/inbox" }));
-  send(c, { to: l.u_email, subject: `New message about "${l.title}"`, title: "You have a new message",
-    lines: [`${user.name.split(" ")[0]} sent a message about "${l.title}":`, msg.slice(0, 500), "Their phone number and email are in your account. Reply quickly: fast replies get the tenant."], cta: ["Read and reply", "/account#messages"] });
-  return redirect(listingUrl(l) + "?sent=1");
+  const r = await startChat(c, +f.get("listing"), f.get("message"));
+  if (r.error) return html(page({ title: "Message not sent", body: `<div class="wrap narrow">${empty(r.error, `<a class="btn" href="/inbox">Open inbox</a>`)}</div>`, user }), 400);
+  return redirect(`/inbox/${r.thread}?sent=1`);
 }
 
 export async function favourite(c) {
@@ -330,7 +332,9 @@ export async function profileSave(c) {
   if (f.get("act") === "delete") {
     if (String(f.get("confirm")) !== "DELETE") return redirect("/account?err=confirm#profile");
     const ids = (await db.all("SELECT id FROM listings WHERE user_id=?", user.id)).map((r) => r.id);
+    for (const i of ids) await deleteVideo(db, i);
     const ops = ids.flatMap((i) => [["DELETE FROM photos WHERE listing_id=?", i], ["DELETE FROM favourites WHERE listing_id=?", i]]);
+    ops.push(["DELETE FROM messages WHERE thread_id IN (SELECT id FROM threads WHERE client_id=? OR owner_id=?)", user.id, user.id], ["DELETE FROM threads WHERE client_id=? OR owner_id=?", user.id, user.id]);
     await db.tx([...ops, ["DELETE FROM listings WHERE user_id=?", user.id], ["DELETE FROM favourites WHERE user_id=?", user.id], ["DELETE FROM agents WHERE user_id=?", user.id],
       ["DELETE FROM movers WHERE user_id=?", user.id], ["DELETE FROM sessions WHERE user_id=?", user.id], ["DELETE FROM push_tokens WHERE user_id=?", user.id], ["DELETE FROM users WHERE id=?", user.id]]);
     return redirect("/", { "set-cookie": "pk_s=; Path=/; Max-Age=0" });
@@ -382,6 +386,7 @@ ${mine.length ? `<div class="rows">${mine.map((l) => `<div class="row">${l.cover
 <a class="btn btn-ghost sm" href="/post?edit=${l.id}">Edit</a><button name="act" value="delete" class="btn btn-ghost sm" data-confirm="Delete this listing for good?">Delete</button></form></div>`).join("")}</div>`
     : empty("You have not posted anything yet.", `<a class="btn" href="/post">Post your first property</a>`)}</section>
 <section id="messages" class="sec"><h2>Messages about your listings</h2>
+<p><a class="btn" href="/inbox">Open inbox${user.unread ? ` (${user.unread} new)` : ""}</a> <span class="small muted">Reply to clients and agents in one place.</span></p>
 ${inbox.length ? `<div class="rows">${inbox.map((e) => `<div class="row msg${e.seen ? "" : " new"}"><div class="row-b"><b>${esc(e.name)}</b> about <a href="/listing/${e.lid}">${esc(e.title)}</a> <span class="muted small">${ago(e.created)}</span><p>${esc(e.message)}</p>
 <span class="small"><a href="tel:+${e.phone}">+${e.phone}</a> · <a href="https://wa.me/${e.phone}" target="_blank" rel="noopener">WhatsApp</a> · <a href="mailto:${esc(e.email)}">${esc(e.email)}</a></span></div></div>`).join("")}</div>` : empty("No messages yet.")}
 ${sent.length ? `<h3>Messages you sent</h3><div class="rows">${sent.map((e) => `<div class="row"><div class="row-b"><a href="/listing/${e.lid}">${esc(e.title)}</a> <span class="muted small">${ago(e.created)}</span><p class="small">${esc(e.message)}</p></div></div>`).join("")}</div>` : ""}</section>

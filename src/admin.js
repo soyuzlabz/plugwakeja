@@ -1,4 +1,5 @@
 // Admin panel. Only users with admin=1. The first admin claims access with a one-time key.
+import { deleteVideo } from "./video.js";
 import { page, esc, kes, ago, listingUrl, field, opts, empty, plural } from "./ui.js";
 import { pushTo } from "./push.js";
 import { html, redirect, sha256, cleanPhone } from "./auth.js";
@@ -162,7 +163,7 @@ async function act(c, tab) {
         : { to: o.email, from: "hello", subject: "Your listing needs a change", title: "Your listing was not approved yet", lines: [`Hello ${o.name.split(" ")[0]}, "${o.title}" was not approved.`, `Reason: ${o.note || "It did not meet our listing rules."}`, "You can fix it and send it again."], cta: ["Edit your listing", `/post?edit=${id}`] });
     }
     if (a === "approve") { await J.listingJob(c, id); await notifyMatches(c, id); const o = await db.one("SELECT user_id, title FROM listings WHERE id=?", id); if (o) c.ctx.waitUntil(pushTo(c, o.user_id, { title: "Your listing is live", body: `"${o.title}" is now live on Plug wa Keja.`, url: `/m/p/${id}` })); }
-    if (a === "delete") await db.tx([["DELETE FROM photos WHERE listing_id=?", id], ["DELETE FROM listings WHERE id=?", id], ["DELETE FROM favourites WHERE listing_id=?", id]]);
+    if (a === "delete") { await deleteVideo(db, id); await db.tx([["DELETE FROM photos WHERE listing_id=?", id], ["DELETE FROM listings WHERE id=?", id], ["DELETE FROM favourites WHERE listing_id=?", id]]); }
     await log(`listing #${id}`);
   }
   if (tab === "agents" || tab === "movers") {

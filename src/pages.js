@@ -2,6 +2,8 @@
 import { latestPosts, blogCards } from "./blog.js";
 import { sitemapUrls } from "./blog.js";
 import { isSaved, myViewing, nextDays, SLOTS } from "./tenant.js";
+import { videoFor } from "./video.js";
+import { threadIdFor } from "./inbox.js";
 import { page, card, esc, kes, ago, plural, listingUrl, empty, opts, SITE, TYPES, TYPE_ONE, TYPE_PLURAL, HOME_TYPES, AMENITIES, AMENITY, LISTER, ICON } from "./ui.js";
 
 const LIVE = "l.status='live' AND l.expires>?";
@@ -281,6 +283,8 @@ export async function listing(c, id) {
   if (!l || (!["live", "taken"].includes(l.status) && !mine)) return null;
   if (!mine) c.ctx.waitUntil(db.run("UPDATE listings SET views=views+1 WHERE id=?", id));
   const photos = await db.all("SELECT id FROM photos WHERE listing_id=? ORDER BY ord", id);
+  const video = await videoFor(db, id);
+  const thread = user ? await threadIdFor(db, id, user.id) : 0;
   const pt = publicPoint(l);
   const amen = JSON.parse(l.amenities || "[]");
   const fav = user ? await db.one("SELECT 1 AS y FROM favourites WHERE user_id=? AND listing_id=?", user.id, id) : null;
@@ -330,7 +334,7 @@ ${user ? `<form method="post" action="/viewing" class="enq"><input type="hidden"
   const contact = !user
     ? `<a class="btn btn-sun wide" href="/login?next=${encodeURIComponent(listingUrl(l))}">Sign in to contact</a><p class="muted small">A free account keeps scammers out and lets you save homes.</p>`
     : user.id === l.user_id ? `<a class="btn wide" href="/post?edit=${l.id}">Edit listing</a>`
-    : `<form method="post" action="/enquire" class="enq"><input type="hidden" name="listing" value="${l.id}">
+    : `${thread ? `<a class="btn btn-ghost wide" href="/inbox/${thread}">Open your chat about this home</a>` : ""}<form method="post" action="/enquire" class="enq"><input type="hidden" name="listing" value="${l.id}">
 <label class="f"><span>Message ${esc((l.ag_name || l.u_name).split(" ")[0])}</span><textarea name="message" rows="4" required>Hi, is this home still available? I would like to book a viewing.</textarea></label>
 <button class="btn btn-sun wide">Send message</button></form>
 ${l.u_phone ? `<div class="reveal"><a class="btn btn-ghost wide" href="tel:+${l.u_phone}">Call +${l.u_phone}</a><a class="btn btn-wa wide" href="https://wa.me/${l.u_phone}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}`;
@@ -338,6 +342,7 @@ ${l.u_phone ? `<div class="reveal"><a class="btn btn-ghost wide" href="tel:+${l.
 <div class="wrap">${status}${flash}
 ${l.status === "live" && l.expires > Date.now() ? `<div hidden id="recent-property" data-url="${esc(listingUrl(l))}" data-title="${esc(l.title)}" data-price="${esc(kes(l.price) + (l.deal === "rent" ? "/month" : l.deal === "stay" ? "/night" : ""))}" data-location="${esc(l.loc_name + ", " + l.town)}" data-photo="${photos[0] ? esc("/photo/" + photos[0].id) : ""}"></div>` : ""}
 <div class="gallery" id="gallery">${photos.length ? photos.map((p, i) => `<img src="/photo/${p.id}" alt="${esc(l.title)} photo ${i + 1}"${i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high" decoding="async"'}>`).join("") : `<div class="noimg big">No photos yet</div>`}</div>
+${video ? `<div class="vtour"><h2>Video tour</h2><video src="/video/${video.id}" controls preload="metadata" playsinline></video></div>` : ""}
 <div class="detail"><div>
 <div class="d-head"><div><span class="tag tag-${l.lister}">${LISTER[l.lister]}</span><h1>${esc(l.title)}</h1><p class="muted">${esc(l.loc_name)}, ${esc(l.town)}</p></div>
 <div class="price big">${kes(l.price)}${l.deal === "rent" ? "<small>/month</small>" : l.deal === "stay" ? "<small>/night</small>" : ""}</div></div>
