@@ -163,6 +163,14 @@ export async function app(c, path) {
   let x;
   if ((x = path.match(/^\/m\/api\/listing\/(\d+)$/))) return detail(c, +x[1]);
   if (path === "/m/api/inbox") return IB.inboxApi(c);
+  if (path === "/m/api/perf" && c.req.method === "POST") {
+    if (!c.user?.admin) return new Response(null, { status: 204 });
+    const rows = (await c.req.json().catch(() => [])).slice(0, 20);
+    await c.db.run("CREATE TABLE IF NOT EXISTS perf (id INTEGER PRIMARY KEY, created INTEGER, data TEXT)");
+    for (const r of rows) await c.db.run("INSERT INTO perf (created,data) VALUES (?,?)", Date.now(), JSON.stringify(r).slice(0, 600));
+    await c.db.run("DELETE FROM perf WHERE id < (SELECT MAX(id) - 500 FROM perf)");
+    return new Response(null, { status: 204 });
+  }
   if (path === "/m/api/chat" && c.req.method === "POST") return IB.chatStartApi(c);
   if ((x = path.match(/^\/m\/api\/thread\/(\d+)$/))) return c.req.method === "POST" ? IB.threadReply(c, +x[1]) : IB.threadApi(c, +x[1]);
   if ((x = path.match(/^\/m\/api\/thread\/(\d+)\/poll$/))) return IB.threadPoll(c, +x[1]);

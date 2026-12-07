@@ -38,6 +38,15 @@ export async function admin(c, tab) {
   const { db, user } = c;
   if (!user) return redirect("/login?next=/admin");
   if (!user.admin) return null;
+  if (tab === "perf") {
+    await db.run("CREATE TABLE IF NOT EXISTS perf (id INTEGER PRIMARY KEY, created INTEGER, data TEXT)");
+    const rows = await db.all("SELECT created,data FROM perf ORDER BY id DESC LIMIT 200");
+    if (c.url.searchParams.get("json")) return new Response(JSON.stringify(rows.map((r) => ({ at: r.created, ...JSON.parse(r.data) }))), { headers: { "content-type": "application/json" } });
+    const td = (x) => `<td>${esc(String(x ?? ""))}</td>`;
+    return html(page({ title: "App speed", user, noindex: true, body: `<div class="wrap"><h1>App speed (bottom buttons)</h1><p class="muted">Measured on admins' phones. Times in milliseconds from touching the button.</p>
+<table class="tbl"><tr><th>When</th><th>Button</th><th>Ready screen</th><th>Built</th><th>Drawn</th><th>Photos shown</th><th>Slow script</th><th>Network</th><th>Width×DPR</th><th>In app</th></tr>
+${rows.map((r) => { const d = JSON.parse(r.data); return `<tr>${td(new Date(r.created).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" }))}${td(d.tab)}${td(d.kept ? "yes" : "no")}${td(d.built)}${td(d.painted)}${td(d.photos)}${td(d.slowjs)}${td(d.net)}${td(`${d.w}×${d.dpr}`)}${td(d.app ? "yes" : "no")}</tr>`; }).join("") || `<tr><td colspan="10">No measurements yet.</td></tr>`}</table></div>` }));
+  }
   if (tab === "backups") return c.req.method === "POST" ? BA.backupsAct(c, shell) : BA.backupsTab(c, shell, BA.doneMsg[c.url.searchParams.get("done")] || "");
   if (c.req.method === "POST") return act(c, tab);
   const q = c.url.searchParams;

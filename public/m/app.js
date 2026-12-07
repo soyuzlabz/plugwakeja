@@ -206,6 +206,24 @@ function go(href, replace) {
   history[replace ? "replaceState" : "pushState"]({ y: 0 }, "", u.pathname + u.search);
   render();
 }
+// Speed check (admins only): how long a bottom-button tap takes on a real phone, step by step.
+// Sent in small batches to /m/api/perf; the admin page /admin/perf shows the results.
+const perf = { q: [], t0: 0, tab: "", lt: 0 };
+try { new PerformanceObserver((l) => { for (const e of l.getEntries()) perf.lt += e.duration; }).observe({ type: "longtask", buffered: false }); } catch {}
+function perfDone(kept) {
+  if (!perf.t0 || !S.me?.user?.admin) { perf.t0 = 0; return; }
+  const t0 = perf.t0, tab = perf.tab, lt0 = perf.lt0, built = performance.now() - t0; perf.t0 = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const painted = performance.now() - t0;
+    const imgs = [...current.el.querySelectorAll("img")].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).slice(0, 6);
+    const fin = () => {
+      perf.q.push({ tab, kept, built: Math.round(built), painted: Math.round(painted), photos: Math.round(performance.now() - t0), imgs: imgs.length, slowjs: Math.round(perf.lt - lt0),
+        net: navigator.connection?.effectiveType || "", w: innerWidth, dpr: devicePixelRatio, app: !!window.Capacitor?.isNativePlatform?.() });
+      if (perf.q.length >= 5) { const b = perf.q.splice(0); fetch("/m/api/perf", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(b), keepalive: true }).catch(() => {}); }
+    };
+    Promise.race([Promise.all(imgs.map((i) => (i.complete ? 1 : new Promise((r) => { i.addEventListener("load", r, { once: true }); i.addEventListener("error", r, { once: true }); })))), new Promise((r) => setTimeout(r, 15000))]).then(fin);
+  }));
+}
 async function render() {
   const path = location.pathname, q = new URLSearchParams(location.search);
   const hit = routes.find(([re]) => re.test(path)) || routes[0];
@@ -220,6 +238,7 @@ async function render() {
     current.onShow && current.onShow(q);
     const y = current.y || 0;
     scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => scrollY !== y && scrollTo(0, y), 60);
+    perfDone(true);
     return;
   }
   const el = document.createElement("section");
@@ -228,13 +247,14 @@ async function render() {
   current = { el, keep: !!key, y: 0 };
   if (key) kept[key] = current;
   scrollTo(0, 0);
-  try { await hit[1](m, q, el, current); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">${ic("help")}<b>Something went wrong</b>Check your connection and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; }
+  try { await hit[1](m, q, el, current); perfDone(false); } catch (e) { console.error(e); el.innerHTML = `<div class="empty">${ic("help")}<b>Something went wrong</b>Check your connection and try again.<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; }
 }
 let tabAt = 0;
 $(".tabs").addEventListener("pointerdown", (e) => {
   const a = e.target.closest("a[href]");
   if (!a || e.button) return;
   tabAt = Date.now();
+  perf.t0 = performance.now(); perf.tab = a.dataset.tab; perf.lt0 = perf.lt;
   const u = new URL(a.href, location.href);
   if (u.pathname !== location.pathname) go(u.href); else scrollTo({ top: 0, behavior: "smooth" });
 });
