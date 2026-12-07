@@ -275,7 +275,7 @@ export async function postSave(c) {
 export async function photo(c, id) {
   const p = await c.db.one("SELECT mime,data FROM photos WHERE id=?", id);
   if (!p) return new Response("Not found", { status: 404 });
-  return new Response(p.data, { headers: { "content-type": p.mime || "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
+  return new Response(p.data, { headers: { "content-type": p.mime || "image/jpeg", "cache-control": "public, max-age=31536000, immutable", "content-length": String(p.data.byteLength) } });
 }
 
 // ---------- Actions ----------
