@@ -47,9 +47,21 @@ export default {
 
     const db = env.DB.get(env.DB.idFromName("main"));
     const c = { req, env, ctx, url, db, origin: url.origin, secure: url.protocol === "https:" };
+    // Photos and videos never change once uploaded and need no sign-in. Serve them straight away and keep
+    // photos in Cloudflare's cache near the visitor, so lists of homes do not wait on the database.
+    const media = /^\/(photo|video)\/(\d+)$/.exec(path);
+    if (media && (req.method === "GET" || req.method === "HEAD")) {
+      if (media[1] === "video") return serveVideo(c, +media[2]);
+      const key = new Request(`${url.origin}/photo/${media[2]}`);
+      const hit = await caches.default.match(key);
+      if (hit) return hit;
+      const res = await A.photo(c, +media[2]);
+      if (res.status === 200) ctx.waitUntil(caches.default.put(key, res.clone()));
+      return res;
+    }
     if (req.method === "POST" && !sameOrigin(req)) return new Response("Bad origin", { status: 403 });
     c.user = await currentUser(req, db);
-    if (c.user && req.method === "GET" && !path.startsWith("/m/api/") && !/\.\w+$/.test(path)) c.user.unread = await IB.unreadCount(db, c.user.id).catch(() => 0);
+    if (c.user && req.method === "GET" && !path.startsWith("/m/") && !/\.\w+$/.test(path)) c.user.unread = await IB.unreadCount(db, c.user.id).catch(() => 0);
 
     let res;
     try { res = await route(c, path); } catch (e) {

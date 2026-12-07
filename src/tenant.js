@@ -14,7 +14,7 @@ const backTo = (c, fallback) => { try { const u = new URL(c.req.headers.get("ref
 export async function feed(c) {
   const pg = Math.max(1, parseInt(c.url.searchParams.get("page")) || 1), per = 12;
   const rows = await c.db.all(`SELECT ${LIST_COLS} FROM listings l JOIN locations loc ON loc.id=l.location_id WHERE l.status='live' AND l.expires>? AND ${PUBLIC_STAY} ORDER BY l.featured DESC, l.created DESC LIMIT ${per + 1} OFFSET ${8 + (pg - 2) * per}`, Date.now());
-  return html(rows.slice(0, per).map(card).join(""), 200, { "x-more": rows.length > per ? "1" : "0", "cache-control": "public, max-age=60" });
+  return html(rows.slice(0, per).map((l) => card(l)).join(""), 200, { "x-more": rows.length > per ? "1" : "0", "cache-control": "public, max-age=60" });
 }
 
 export async function savedIds(c) {

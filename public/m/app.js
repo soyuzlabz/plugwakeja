@@ -123,9 +123,9 @@ function badge() {
 
 // ---------- cards ----------
 const typeLine = (x) => (["land", "commercial"].includes(x.type) ? x.typeName : x.beds ? `${x.beds} bed ${String(x.typeName).toLowerCase()}` : x.typeName);
-function cardHtml(x) {
+function cardHtml(x, i = 99) {
   return `<a class="card" href="/m/p/${x.id}" data-id="${x.id}">
-<div class="ph">${x.photo ? `<img src="${x.photo}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')">` : `<div class="noph">No photo</div>`}
+<div class="ph">${x.photo ? `<img src="${x.photo}" alt=""${i < 4 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" onload="this.classList.add('ok')">` : `<div class="noph">No photo</div>`}
 <button class="save${S.saved.has(x.id) ? " on" : ""}" data-save="${x.id}" aria-label="Save">${ic("heart")}</button></div>
 <div class="price">${kes(x.price)}${x.deal === "rent" ? "<small>/mo</small>" : x.deal === "stay" ? "<small>/night</small>" : ""}</div>
 <div class="meta">${esc(x.deal === "stay" ? `${typeLine(x)} · ${x.guests} guest${x.guests > 1 ? "s" : ""}` : typeLine(x))}</div>
@@ -146,7 +146,8 @@ function feed(el, query, onTotal) {
       const d = await api(`/m/api/search?${query()}&page=${page + 1}`);
       if (page === 0) grid.innerHTML = "";
       page++;
-      grid.insertAdjacentHTML("beforeend", d.items.map(cardHtml).join(""));
+      const first = page === 1;
+      grid.insertAdjacentHTML("beforeend", d.items.map((x, i) => cardHtml(x, first ? i : 99)).join(""));
       done = !d.more;
       onTotal && onTotal(d.total);
       if (page === 1 && !d.items.length) grid.innerHTML = "";
@@ -363,7 +364,7 @@ async function home(m, q, el, me) {
   const showRecent = async () => {
     const ids = recent.get();
     if (!ids.length) return;
-    try { const d = await api(`/m/api/cards?ids=${ids.slice(0, 10).join(",")}`); $("#rv", el).hidden = !d.items.length; $("#rv .hrow", el).innerHTML = d.items.map(cardHtml).join(""); } catch {}
+    try { const d = await api(`/m/api/cards?ids=${ids.slice(0, 10).join(",")}`); $("#rv", el).hidden = !d.items.length; $("#rv .hrow", el).innerHTML = d.items.map((x) => cardHtml(x)).join(""); } catch {}
   };
   showRecent();
   loadLocs().then(() => ($("#hloc span", el).textContent = locLabel(S.search.loc)));
@@ -542,7 +543,7 @@ async function recentScreen(m, q, el) {
   el.innerHTML = `${top(`<a class="ib" href="/m/account" aria-label="Back">${ic("back")}</a><h1>Recently viewed</h1>`)}<div class="sec"><div class="grid">${ids.length ? skeleton(4) : ""}</div></div>`;
   if (!ids.length) { $(".sec", el).innerHTML = `<div class="empty">${ic("clock")}<b>Nothing viewed yet</b>Properties you open appear here.</div>`; return; }
   const d = await api(`/m/api/cards?ids=${ids.join(",")}`);
-  $(".grid", el).innerHTML = d.items.map(cardHtml).join("") || `<div class="empty">These properties are no longer listed.</div>`;
+  $(".grid", el).innerHTML = d.items.map((x) => cardHtml(x)).join("") || `<div class="empty">These properties are no longer listed.</div>`;
 }
 
 async function inbox(m, q, el) {
