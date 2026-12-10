@@ -84,13 +84,13 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#102A43"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=35"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
+<link rel="stylesheet" href="/css/site.css?v=36"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="top${canonical === "/" ? " market-header" : ""}"><div class="wrap top-in">
 ${canonical === "/" ? `<div class="market-brand"><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a><span class="market-tagline"><span class="market-kenya" aria-hidden="true"></span>Plugging Kenyans into better homes</span></div>` : `<a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>`}
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/short-stays/">BnBs</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
 <button class="menu" type="button" aria-controls="nav" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
-<div class="appbar no-app" id="appbar" hidden><img src="/img/icon-192.png" alt="" width="40" height="40"><div><b>Plug wa Keja app</b><span>Faster on your phone. Free on Google Play.</span></div><a class="btn btn-sun sm" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dbanner">Get the app</a><button type="button" aria-label="Close" id="appbar-x">×</button></div>
+<div class="appbar no-app" id="appbar" hidden><img src="/img/app-icon-192.png" alt="" width="40" height="40"><div><b>Plug wa Keja app</b><span>Faster on your phone. Free on Google Play.</span></div><a class="btn btn-sun sm" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dbanner">Get the app</a><button type="button" aria-label="Close" id="appbar-x">×</button></div>
 <main id="main-content" tabindex="-1">${body}</main>
 __WA_FAB__${tabbar}
 <footer class="foot"><div class="wrap foot-in">
@@ -111,6 +111,13 @@ export const themeHead = (t) => `<link href="https://fonts.googleapis.com/css2?$
 
 // The first few cards on a page are on screen straight away, so their photos load first and at once;
 // the rest wait until the visitor scrolls near them.
+// Promotes the Android app. Hidden inside the app itself (.no-app). "from" tells Google Play where the install came from.
+export function appPromo(from, title = "Get the Plug wa Keja app") {
+  return `<aside class="apppromo no-app"><img src="/img/app-icon-192.png" alt="" width="64" height="64" loading="lazy">
+<div><h2>${title}</h2><p>Free on Google Play. Save homes, get alerts for new listings, chat with agents and owners, and watch video tours, all on your phone.</p>
+<a class="btn btn-sun" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3D${from}">Get it on Google Play</a> <a class="small" href="/app">Learn more</a></div></aside>`;
+}
+
 export function card(l, i = 99) {
   const photo = l.cover ? `<img src="/photo/${l.cover}" alt=""${i < 4 ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">` : `<div class="noimg">No photo yet</div>`;
   const beds = l.type === "land" || l.type === "commercial" ? TYPE_ONE[l.type] : l.bedrooms == 0 ? TYPE_ONE[l.type] : `${l.bedrooms} bed ${TYPE_ONE[l.type]?.toLowerCase()}`;

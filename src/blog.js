@@ -1,6 +1,6 @@
 // Blog: /blog/, /blog/<category>/, /blog/<slug>/, /blog/feed.xml
 import { POSTS } from "./blog-data.js";
-import { page, esc, SITE } from "./ui.js";
+import { page, esc, SITE, appPromo } from "./ui.js";
 
 export const CATS = {
   renting: "Renting", buying: "Buying", scams: "Avoiding scams", moving: "Moving house", areas: "Areas & estates",
@@ -52,7 +52,7 @@ export function post(c, slug) {
   const body = `<div class="wrap narrow-l bpost"><p class="crumbs"><a href="/">Home</a> › <a href="/blog/">Blog</a> › <a href="/blog/${p.category}/">${esc(CATS[p.category])}</a></p>
 <article><span class="bcat">${esc(CATS[p.category])}</span><h1>${esc(p.title)}</h1>
 <p class="muted small">By the ${SITE.brand} team · ${fmt(p.date)} · ${mins(p.words)} min read</p>
-<div class="bbody">${p.html}</div></article>${cta}
+<div class="bbody">${p.html}</div></article>${appPromo("blog", "House hunting is easier on the app")}${cta}
 <p class="small"><a href="https://wa.me/?text=${encodeURIComponent(p.title + " " + url)}" target="_blank" rel="noopener">Share on WhatsApp</a> · <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener">Share on Facebook</a> · <a href="https://x.com/intent/post?url=${encodeURIComponent(url)}&text=${encodeURIComponent(p.title)}" target="_blank" rel="noopener">Share on X</a></p>
 ${[...related, ...more].length ? `<section class="sec"><h2>Keep reading</h2>${blogCards([...related, ...more])}</section>` : ""}</div>`;
   return page({ title: p.title, desc: p.description, body, user: c.user, canonical: `/blog/${p.slug}/`, origin: c.origin, ogType: "article",

@@ -1,4 +1,4 @@
-import { identityCheckSQL, identityBadge } from "./ui.js";
+import { identityCheckSQL, identityBadge, appPromo } from "./ui.js";
 import { identityApproved, PUBLIC_STAY } from "./stays.js";
 // Public pages: home, search and location pages, listing details, info pages, sitemap.
 import { latestPosts, blogCards } from "./blog.js";
@@ -51,6 +51,7 @@ ${latest.length ? `<div class="grid" id="feed" data-more="${counts.live > latest
 <details class="smart-finder tool-disclosure" id="smart-finder"><summary>Advanced property finder <span>Choose bedrooms, location and budget</span></summary><div class="finder-intro"><span class="hp-eyebrow">YOUR HOME, YOUR TERMS</span><h2 id="finder-title">Find my kind of keja.</h2><p>Tell us what matters. We’ll show you available listings that fit your choices.</p></div><form action="/search" method="get" class="finder-form"><label class="f"><span>I'm looking to</span><select name="deal"><option value="rent">Rent a home</option><option value="sale">Buy property</option></select></label><label class="f"><span>Preferred estate or town</span><input name="loc" list="loclist" placeholder="Anywhere in Kenya"></label><label class="f"><span>Property type</span><select name="type">${opts(TYPES.map(([s,p])=>[s,p]),"houses")}</select></label><label class="f"><span>Bedrooms</span><select name="beds">${opts([["","Any"],["0","Bedsitter / studio"],["1","1"],["2","2"],["3","3"],["4","4 or more"]],"")}</select></label><label class="f"><span>Maximum budget (KES)</span><input name="max" type="number" min="0" step="1" inputmode="numeric" placeholder="No limit"></label><button class="btn btn-sun" type="submit">Show matching properties →</button></form></details>
 </section>
 ${latestPosts(3).length ? `<section class="wrap hp-sec"><div class="hp-h hp-row"><div><h2>Property guides</h2></div><a class="hp-more" href="/blog/">All guides →</a></div>${blogCards(latestPosts(3))}</section>` : ""}
+<section class="wrap hp-sec">${appPromo("home")}</section>
 <section class="wrap market-section"><div class="market-post"><h2>Have a property to list?</h2><a href="/post" class="btn btn-sun">Post a property</a></div></section>
 </div>`;
   const ld = [{ "@context": "https://schema.org", "@type": "Organization", name: SITE.brand, alternateName: SITE.name, url: c.origin, logo: `${c.origin}/img/icon-512.png`, email: SITE.email, slogan: SITE.tagline, areaServed: "KE",
