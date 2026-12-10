@@ -1022,3 +1022,16 @@ body:has(.sticky-cta) .wa-fab{bottom:calc(144px + env(safe-area-inset-bottom))}
 .apppromo p{margin:0 0 10px;color:#d9e4f5}
 .apppromo a.small{color:#fff;margin-left:8px}
 @media(max-width:560px){.apppromo{flex-direction:column;align-items:flex-start}}
+
+/* Thin app strip above the header. Scrolls away with the page, never covers anything. */
+.apptop{display:flex;align-items:center;background:#0f2c5c;color:#fff;font-size:.85rem;line-height:1.2}
+.apptop[hidden]{display:none}
+.apptop a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px;color:#fff;text-decoration:none;min-width:0}
+.apptop a img{border-radius:5px;flex:none}
+.apptop a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.apptop a u{font-weight:800;color:#ffd166;white-space:nowrap}
+.apptop button{width:36px;height:32px;flex:none;border:0;background:transparent;color:#cfdaf0;font-size:1.25rem;cursor:pointer}
+.apptop a,.apptop a:visited,.apptop a span,.apptop a b{color:#fff!important}
+.apptop a u{color:#ffd166!important}
+.apptop .at-short{display:none}
+@media(max-width:600px){.apptop .at-long{display:none}.apptop .at-short{display:inline}}

@@ -84,13 +84,14 @@ ${canonical ? `<link rel="canonical" href="${origin}${canonical}">` : ""}${noind
 <meta name="theme-color" content="#102A43"><link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/img/favicon-64.png" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 __FONTS__
-<link rel="stylesheet" href="/css/site.css?v=36"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
+<link rel="stylesheet" href="/css/site.css?v=37"><link rel="stylesheet" href="/css/premium.css?v=39">${head}</head><body><a class="skip-link" href="#main-content">Skip to main content</a>
+<div class="apptop no-app" id="apptop"><a href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dtopbar"><img src="/img/app-icon-192.png" alt="" width="20" height="20"><span class="at-long"><b>New:</b> the Plug wa Keja app is free on Google Play</span><span class="at-short">Free Plug wa Keja app</span><u>Get the app</u></a><button type="button" aria-label="Close" id="apptop-x">×</button></div>
+<script>try{var b=document.getElementById("apptop"),c=window.Capacitor;if((c&&c.isNativePlatform&&c.isNativePlatform())||matchMedia("(display-mode: standalone)").matches||location.pathname==="/app"||Date.now()-(+localStorage.getItem("pk_apptop")||0)<12096e5)b.hidden=true}catch(e){}</script>
 <header class="top${canonical === "/" ? " market-header" : ""}"><div class="wrap top-in">
 ${canonical === "/" ? `<div class="market-brand"><a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a><span class="market-tagline"><span class="market-kenya" aria-hidden="true"></span>Plugging Kenyans into better homes</span></div>` : `<a class="brand" href="/" aria-label="Plug wa Keja home">${LOGO}</a>`}
 <nav class="nav" id="nav"><a href="/houses-for-rent/">Rent</a><a href="/houses-for-sale/">Buy</a><a href="/short-stays/">BnBs</a><a href="/find-an-agent">Find an agent</a><a href="/movers/">Movers</a><a class="nav-check" href="/mulika-mwizi">${ICON.shield}Mulika Mwizi</a><a class="nav-more no-app" href="/app">Get the app</a><a class="nav-more" href="/budget-planner">Budget planner</a><a class="nav-more" href="/blog/">Guides</a>${nav}</nav>
 <button class="menu" type="button" aria-controls="nav" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.getElementById('nav').classList.toggle('open'))"><span></span><span></span><span></span></button>
 </div></header>
-<div class="appbar no-app" id="appbar" hidden><img src="/img/app-icon-192.png" alt="" width="40" height="40"><div><b>Plug wa Keja app</b><span>Faster on your phone. Free on Google Play.</span></div><a class="btn btn-sun sm" href="${SITE.play}&referrer=utm_source%3Dsite%26utm_medium%3Dbanner">Get the app</a><button type="button" aria-label="Close" id="appbar-x">×</button></div>
 <main id="main-content" tabindex="-1">${body}</main>
 __WA_FAB__${tabbar}
 <footer class="foot"><div class="wrap foot-in">
@@ -101,7 +102,7 @@ __WA_FAB__${tabbar}
 <div><h4>For professionals</h4><a href="/post">List a property</a><a href="/agents/join">Join as an agent</a><a href="/movers/join">Join as a mover</a></div>
 <div><h4>Company</h4><a href="/about">About</a><a href="/blog/">Blog</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete-account">Delete account</a><a class="no-app" href="/app">Get the Android app</a><a href="/contact">Contact us</a>__WA_FOOTER__<a href="mailto:${SITE.email}">${SITE.email}</a></div>
 </div><div class="wrap small">© ${new Date().getFullYear()} ${SITE.company}. ${SITE.full}.</div></footer>
-<script src="/js/app.js?v=32" defer></script></body></html>`;
+<script src="/js/app.js?v=33" defer></script></body></html>`;
 }
 
 export const THEMES = {

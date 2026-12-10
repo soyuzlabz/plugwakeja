@@ -158,12 +158,8 @@ const PAL = document.documentElement.classList.contains("pal-coast") ? { c: "#1D
   // Keeps styles and photos on the phone, and shows a friendly page when offline
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
   // "Get the app" bar: Android browsers only, never inside the app, and it stays closed once dismissed
-  const bar = $("#appbar"), inApp = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()), standalone = matchMedia("(display-mode: standalone)").matches;
-  if (bar && /Android/i.test(navigator.userAgent) && !inApp && !standalone) {
-    let off = 0; try { off = +localStorage.getItem("pk_appbar") || 0; } catch {}
-    if (Date.now() - off > 14 * 86400000 && location.pathname !== "/app") { bar.hidden = false;
-      $("#appbar-x").addEventListener("click", () => { bar.hidden = true; try { localStorage.setItem("pk_appbar", Date.now()); } catch {} }); }
-  }
+  const top = $("#apptop");
+  top && $("#apptop-x").addEventListener("click", () => { top.hidden = true; try { localStorage.setItem("pk_apptop", Date.now()); } catch {} });
 
   // Homepage: rotating word in the headline
   const rot = $(".rot");
