@@ -198,9 +198,9 @@ export function budgetPage(c) {
 export function appPage(c) {
   const link = SITE.play + "&referrer=utm_source%3Dsite%26utm_medium%3Dapp-page";
   const body = `<div class="wrap narrow-l sec"><h1>Get the Plug wa Keja app</h1>
-<p class="lead">The same verified homes, in an app that opens fast and stays signed in. Free for Android on Google Play, where it is listed as “House Hunting Kenya: Homes”.</p>
+<p class="lead">The same verified homes, in an app that opens fast and stays signed in. Free for Android on Google Play, where it is listed as “Plug wa Keja: Kenya Homes”.</p>
 <p class="no-app"><a class="btn btn-sun app-get" href="${link}">Get it on Google Play</a></p>
-<ul class="rules"><li>Scroll fresh homes and save the ones you like with one tap.</li><li>Get alerts when a new home matches your search.</li><li>Book viewings and message listers.</li><li>Check any phone, till or paybill number on Mulika Mwizi before you pay.</li><li>Post a listing from your phone, photos first.</li></ul>
+<ul class="rules"><li>Scroll fresh homes and save the ones you like with one tap.</li><li>Chat with agents and owners about a property in your inbox, and get a notification when they reply.</li><li>Watch video tours of homes before you go for a viewing.</li><li>Find BnBs by the night, and sign in with Google in one tap.</li><li>Get alerts when a new home matches your search.</li><li>Book viewings and message listers.</li><li>Check any phone, till or paybill number on Mulika Mwizi before you pay.</li><li>Post a listing from your phone, photos first.</li></ul>
 <div class="box mt"><h2>No space for another app?</h2><p>Add the website to your home screen: open the browser menu and tap “Add to Home screen” or “Install app”. It works like an app and uses very little storage.</p></div>
 <p class="small muted mt">An iPhone app is not available yet. On iPhone, use the website and add it to your home screen from the Share menu.</p></div>`;
   return html(page({ title: "Get the Plug wa Keja app for Android", desc: "Download the free Plug wa Keja house hunting app for Android on Google Play: verified homes for rent and sale across Kenya.", body, user: c.user, canonical: "/app", origin: c.origin }));

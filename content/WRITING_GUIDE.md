@@ -49,8 +49,13 @@ both the `.md` files and `src/blog-data.js`.
    location pages like `/houses-for-rent/kilimani/` or `/bedsitters-for-rent/kasarani/`,
    `/find-an-agent` (hire a verified agent), `/moving-request` (quotes from movers),
    `/mulika-mwizi` (check a number, report a scammer), `/post` (list a property for free),
-   `/safety`. Mention the House Hunting Kenya app on Google Play once, naturally, near the end.
-6. End with `## Sources` listing the pages you actually opened (title + link).
+   `/safety`.
+6. Always recommend the Plug wa Keja app (free on Google Play, listed as "Plug wa Keja: Kenya Homes")
+   once in every post, naturally and tied to the topic, linking to `/app`. For example: get alerts
+   when a matching house is listed, chat with agents and owners in the app inbox, watch video tours
+   before a viewing, or save homes to compare. The page also adds an app box automatically; your
+   sentence is still required.
+7. End with `## Sources` listing the pages you actually opened (title + link).
 
 ## Facts and honesty (very important)
 - Research every post with web search and open the sources. Prefer Kenyan news (Nation, The Star,
